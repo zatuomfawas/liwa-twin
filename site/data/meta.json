@@ -1,0 +1,27 @@
+{
+ "name": "Liwa",
+ "sample": false,
+ "box": [
+  53.74,
+  23.09,
+  53.84,
+  23.16
+ ],
+ "center": [
+  53.790000000000006,
+  23.125
+ ],
+ "palms": 82006,
+ "palms_in_farms": 72703,
+ "farms": 239,
+ "chm_version": "v2",
+ "image_years": [
+  2016,
+  2017,
+  2018,
+  2019
+ ],
+ "eta_year": null,
+ "need_m3_per_palm": 50.0,
+ "beyond_m3_total": null
+}

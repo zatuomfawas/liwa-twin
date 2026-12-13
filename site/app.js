@@ -130,7 +130,7 @@ const PHONE = matchMedia('(max-width: 760px) and (orientation: portrait)'), phon
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
 /* ---------- colours ---------- */
-const PALM_LIGHT = [245, 207, 95];
+const PALM_LIGHT = [245, 207, 95], PALM_FILL = [...PALM_LIGHT, 140];
 const LINE = [243, 245, 244];
 // Water beyond need, as a depth, in layer tints like a sea chart: five steps of one hue, each 30 cm
 // deeper than the last, brighter and more opaque as the depth grows. Steps can be read off exactly,
@@ -196,7 +196,7 @@ const PERSON = (() => {
 const S = {meta: null, farms: [], n: 0, lon: null, lat: null, h: null, farm: null, pos: null, tint: null, grid: new Map(),
   view: {...CONFIG.start, longitude: 54.3, latitude: 24.0}, near: [], selected: -1, mode: 'palms', entered: false, hinted: false,
   stage: 'intro', reticle: 0, liwaH: 0, placed: false,
-  palmsAlpha: 0, waterAlpha: 0, sheetAlpha: 0, sheetFade: 1, etoDay: null, etoLive: false, landReady: 0,
+  palmsAlpha: 0, waterAlpha: 0, sheetAlpha: 0, sheetFade: 1, etoDay: null, etoLive: false,
   dist: null, ranked: null, bloomR: Infinity, rise: 0, risePending: false, checks: null, story: 0};
 const terrainExt = new TerrainExtension(), filterExt = new DataFilterExtension({filterSize: 1});
 
@@ -243,6 +243,8 @@ async function loadData() {
     S.dist = new Float32Array(n);
     for (let i = 0; i < n; i++) S.dist[i] = Math.hypot((S.lon[i] - cx) * kx, (S.lat[i] - cy) * 110.57);
     S.ranked = Float32Array.from(S.dist).sort();
+    // made once: a new object each frame would make deck.gl rebuild every light on every frame
+    S.palmData = {length: n, attributes: {getPosition: {value: S.pos, size: 3}, getFilterValue: {value: S.dist, size: 1}}};
     S.checks = checks;
     renderSources();
     if (meta.sample) notice('sample');
@@ -274,15 +276,16 @@ const lighting = new LightingEffect({
   sun: new SunLight({timestamp: CONFIG.sun, color: [255, 206, 160], intensity: 1.45})});
 
 /* ---------- layers ---------- */
+// made once: deck.gl reloads every land tile whenever it is handed a new decoder object, which a fresh
+// object each frame did, cancelling the tiles on their way and loading them again
+const ELEVATION = {rScaler: 256 * CONFIG.exaggeration, gScaler: CONFIG.exaggeration, bScaler: CONFIG.exaggeration / 256, offset: -32768 * CONFIG.exaggeration};
 function layers() {
-  const z = S.view.zoom, k = CONFIG.exaggeration, close = z >= 15.2;
+  const z = S.view.zoom, close = z >= 15.2;
   const dot = clamp(1.1 + (z - 12) * 0.45, 1.1, 2.4);
   const out = [new Terrain({id: 'terrain', minZoom: 0, maxZoom: 14, operation: 'terrain+draw',
-    elevationData: CONFIG.terrain, texture: CONFIG.imagery, meshMaxError: 2.5,
-    elevationDecoder: {rScaler: 256 * k, gScaler: k, bScaler: k / 256, offset: -32768 * k},
+    elevationData: CONFIG.terrain, texture: CONFIG.imagery, meshMaxError: 2.5, elevationDecoder: ELEVATION,
     material: {ambient: 0.62, diffuse: 0.72, shininess: 4, specularColor: [25, 20, 15]},
     pickable: '3d', color: [196, 170, 132], onViewportLoad: () => {
-      S.landReady = performance.now();                                // when the land in view last finished loading
       if (S.selected >= 0 && S.view.zoom >= 15) setTimeout(measureGround, 100);   // finer land arrived: measure again
     }})];
   if (!S.n) return out;
@@ -298,9 +301,10 @@ function layers() {
       filled: false, stroked: true, visible: z >= 12.8 || S.selected >= 0, lineWidthMinPixels: 1, getLineWidth: 1.5,
       getLineColor: (f, {index}) => index === S.selected ? [...LINE, 235] : [...LINE, 55],
       updateTriggers: {getLineColor: S.selected}}),
-    new ScatterplotLayer({id: 'palms', data: {length: S.n, attributes: {getPosition: {value: S.pos, size: 3}, getFilterValue: {value: S.dist, size: 1}}},
-      extensions: [terrainExt, filterExt], billboard: true, radiusUnits: 'pixels', getRadius: dot, getFillColor: [...PALM_LIGHT, 140],
-      opacity: palmsOn, visible: !close && palmsOn > 0, pickable: true, updateTriggers: {getRadius: dot},
+    new ScatterplotLayer({id: 'palms', data: S.palmData,
+      // the size grows with zoom through radiusScale (one number), not getRadius (one per palm, rebuilt on every change)
+      extensions: [terrainExt, filterExt], billboard: true, radiusUnits: 'pixels', getRadius: 1, radiusScale: dot, getFillColor: PALM_FILL,
+      opacity: palmsOn, visible: !close && palmsOn > 0, pickable: true,
       // the lights come on as a wave from the heart of the oasis: lit up to bloomR km, the front fading in
       filterRange: [0, Math.min(S.bloomR, 1e6)], filterSoftRange: [0, Math.min(Math.max(0, S.bloomR - Math.max(0.3, S.bloomR * 0.15)), 1e6)],
       filterTransformColor: true, filterTransformSize: true,
@@ -422,7 +426,10 @@ function schedule() {
   frame = requestAnimationFrame(() => {
     frame = 0;
     const v = S.view;
-    if (v.zoom >= 15.2 && S.n) S.near = palmsNear(v.longitude, v.latitude);
+    // the palms drawn in 3D: found again only when the view has moved about 20 m, so turning on the spot costs nothing
+    if (v.zoom >= 15.2 && S.n && !(S.nearAt && Math.abs(v.longitude - S.nearAt[0]) < 2e-4 && Math.abs(v.latitude - S.nearAt[1]) < 2e-4)) {
+      S.near = palmsNear(v.longitude, v.latitude); S.nearAt = [v.longitude, v.latitude];
+    }
     S.sheetAlpha = S.selected >= 0 && v.zoom >= 15 ? 1 : 0;
     // on the way down, measure the ground under the farm as soon as it is close (then again once landed)
     if (S.sheetAlpha && S.farms[S.selected].ground == null && performance.now() - lastMeasure > 400) {
@@ -897,7 +904,7 @@ async function enter() {
   S.stage = 'flight'; renderText(); page('flight');
   document.documentElement.classList.add('entered');
   const [lon, lat] = liwa();
-  await flyTo(lon, lat, CONFIG.arrive, 7500);
+  await flyTo(lon, lat, CONFIG.arrive, 4500);
   const bloom = () => {
     S.stage = 'ledger'; page('ledger'); fade('reticle', 0, 900);
     S.bloomR = reduced ? Infinity : 0; S.palmsAlpha = reduced ? 0 : 1;
@@ -906,13 +913,19 @@ async function enter() {
     lightUp();
   };
   const t0 = performance.now(), wait = () => {
-    // the palms come on once the land under the end of the flight has loaded (or after 10 s, whatever happens)
-    const flown = performance.now() - t0 > (reduced ? 0 : 6400), landed = S.landReady > t0 + (reduced ? 0 : 6000);
-    if (flown && (landed || performance.now() - t0 > (reduced ? 2500 : 10400))) bloom(); else setTimeout(wait, 150);
+    // the palms come on once the flight is nearly over and every land tile in view has loaded, so they never
+    // light over blank ground (or after 30 s, whatever happens: slow 4G needs about 16 s)
+    const flown = performance.now() - t0 > (reduced ? 0 : 3800), landed = landLoaded();
+    if (flown && (landed || performance.now() - t0 > (reduced ? 2500 : 30000))) bloom(); else setTimeout(wait, 150);
   };
   wait();
 }
 $('#enter').onclick = enter;
+/* every land tile in view has loaded, at its own detail (not a coarser tile standing in for it) */
+function landLoaded() {
+  const tiles = map.isInitialized && map.layerManager.getLayers().find(l => l.id === 'terrain-tiles')?.state.tileset?.selectedTiles;
+  return !!tiles?.length && tiles.every(tile => tile.isLoaded);
+}
 /* The palms come on as a wave from the heart of the oasis, and the count is exactly the lights that are
    on: the wave reaches the k-th nearest palm when the count reads k. With reduced motion, they fade in. */
 function lightUp() {

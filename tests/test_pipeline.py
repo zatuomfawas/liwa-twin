@@ -1,0 +1,90 @@
+"""Offline checks for the pipeline. Run: python tests/test_pipeline.py
+They use made-up maps, so they need no internet. If one fails after you change the
+pipeline, your change broke palm finding, farm finding or the water sums."""
+import math
+import os
+import sys
+import tempfile
+
+import numpy as np
+import rasterio
+from rasterio.transform import from_origin
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "pipeline"))
+from palms import quadkey, find_peaks          # noqa: E402
+from farms import find_farms, farm_water       # noqa: E402
+
+failed = 0
+
+
+def check(ok, msg):
+    global failed
+    print(("pass " if ok else "FAIL ") + msg)
+    failed += not ok
+
+
+# 1. tile names: a point in Liwa sits in the zoom-10 tile 1230233200 (checked against the mercantile library)
+check(quadkey(53.71, 23.1275, 10) == "1230233200", "quadkey for Liwa at zoom 10")
+check(quadkey(53.71, 23.1275, 9) == "123023320", "quadkey for Liwa at zoom 9")
+
+# 2. palm finding on a made-up 1 m height map: rows of palms 8.5 m apart, 6-12 m tall, whole metres
+rng = np.random.default_rng(1)
+H = W = 400
+chm = np.zeros((H, W), np.float32)
+truth = []
+for y in np.arange(20, 380, 8.5):
+    for x in np.arange(20, 380, 8.5):
+        if rng.random() < 0.05:
+            continue
+        ht, sg = rng.uniform(6, 12), rng.uniform(1.8, 2.3)
+        yy, xx = np.mgrid[0:H, 0:W]
+        r = int(3 * sg) + 1
+        y0, y1, x0, x1 = int(y) - r, int(y) + r + 1, int(x) - r, int(x) + r + 1
+        gy, gx = np.mgrid[y0:y1, x0:x1]
+        dome = ht * np.exp(-(((gx + .5 - x) ** 2 + (gy + .5 - y) ** 2) / (2 * sg * sg)))
+        chm[y0:y1, x0:x1] = np.maximum(chm[y0:y1, x0:x1], dome)
+        truth.append((y, x))
+chm = np.round(chm)
+rows, cols, heights = find_peaks(chm, px_m=1.0)
+found = np.column_stack([rows + .5, cols + .5])
+t = np.array(truth)
+d = np.sqrt(((found[:, None, :] - t[None, :, :]) ** 2).sum(-1))
+matched = (d.min(axis=1) < 2.5).sum()
+recall = len(set(d.argmin(axis=1)[d.min(axis=1) < 2.5])) / len(t)
+check(recall > 0.97, f"palm finding: {recall * 100:.1f}% of {len(t)} palms found")
+check(matched == len(found), f"palm finding: {len(found) - matched} false palms")
+check(5.5 <= np.median(heights) <= 12, f"palm heights look right (median {np.median(heights):.0f} m)")
+
+# 3. farm finding: three blocks of palms far apart, plus four stray trees
+lat0, lon0 = 23.12, 53.75
+kx, ky = 111320 * math.cos(math.radians(lat0)), 110574.0
+pts = []
+for bx, by in [(0, 0), (600, 0), (0, 500)]:
+    for y in np.arange(0, 200, 8.5):
+        for x in np.arange(0, 240, 8.5):
+            pts.append((lon0 + (bx + x) / kx, lat0 + (by + y) / ky))
+for sx, sy in [(400, 400), (430, 260), (900, 450), (300, 300)]:
+    pts.append((lon0 + sx / kx, lat0 + sy / ky))
+lon = np.array([p[0] for p in pts]); lat = np.array([p[1] for p in pts])
+farm, outlines = find_farms(lon, lat)
+check(len(outlines) == 3, f"farm finding: {len(outlines)} farms (expected 3)")
+check((farm[-4:] == -1).all(), "farm finding: stray trees are not farms")
+area_ha = sorted(round(a / 1e4, 1) for _, a in outlines)
+check(all(4.5 < a < 7.5 for a in area_ha), f"farm areas about 5 ha each plus a margin: {area_ha}")
+
+# 4. water: a made-up yearly water map of 1,000 mm everywhere, with one no-data pixel
+with tempfile.TemporaryDirectory() as tmp:
+    path = os.path.join(tmp, "eta.tif")
+    d = 0.00027
+    west, north = lon0 - 0.003, lat0 + 0.008
+    arr = np.full((60, 60), 1000.0, np.float32)
+    arr[0, 0] = -9999
+    with rasterio.open(path, "w", driver="GTiff", width=60, height=60, count=1, dtype="float32",
+                       crs="EPSG:4326", transform=from_origin(west, north, d, d)) as ds:
+        ds.write(arr[None])
+    water = farm_water(path, outlines[:1])
+    mm = water[0][0]
+    check(mm is not None and abs(mm - 1000) < 1, f"water: farm average {mm:.0f} mm (expected 1,000)")
+
+print("\nall checks passed" if not failed else f"\n{failed} check(s) failed")
+sys.exit(1 if failed else 0)

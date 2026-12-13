@@ -1,0 +1,17 @@
+# secrets and personal settings: never commit these
+.env
+.env.*
+CLAUDE.local.md
+.claude/settings.local.json
+
+# working files: big, and made again by the pipeline
+work/
+*.tif
+
+# Python and editors
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+.vscode/

@@ -1,0 +1,1011 @@
+/* Liwa Twin: every palm in Liwa, in 3D, with the water its farm loses to the air.
+   Built on deck.gl (loaded in index.html). The data comes from site/data/, made by the pipeline:
+     meta.json   the area, totals and sources
+     farms.json  one entry per farm: outline, palms, water
+     palms.bin   every palm as four 32-bit floats: longitude, latitude, height (m), farm index
+   Open it through a local web server (python -m http.server), not by double-clicking. */
+'use strict';
+const {Deck, TerrainLayer, ScatterplotLayer, SimpleMeshLayer, PolygonLayer, SolidPolygonLayer, PathLayer, IconLayer, FlyToInterpolator, WebMercatorViewport,
+  LightingEffect, AmbientLight, _SunLight: SunLight, _TerrainExtension: TerrainExtension, DataFilterExtension} = deck;
+
+/* ---------- settings you may change ---------- */
+const CONFIG = {
+  // heights: AWS Terrain Tiles (free, no key), Terrarium encoding
+  terrain: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
+  // picture: Sentinel-2 cloudless 2024 by EOX, free for non-commercial use with credit
+  imagery: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg',
+  exaggeration: 1.5,                                    // dunes drawn 1.5 times taller; the credits say so
+  liwa: [53.78, 23.12],                                 // used until data/meta.json gives the real centre
+  start: {zoom: 6.3, pitch: 0, bearing: 0},             // the opening: the whole emirate, Liwa marked
+  arrive: {zoom: 12.4, pitch: 60, bearing: 18},
+  close: {height: 22, pitch: 62, bearing: 62},          // close up: 22 m up, outside the farm, facing east-north-east with the sun behind
+  person: 1.75,                                         // m: the height of the person drawn for scale
+  needPerPalm: 50,                                      // m³ a palm a year (EAD sap-flow studies: 43–57)
+  pool: 2500,                                           // m³ in an Olympic pool
+  sun: Date.UTC(2026, 11, 27, 13, 5),                   // 27 Dec 2026, 5:05 pm in Liwa, half an hour before sunset
+};
+
+/* ---------- words, English and Arabic ----------
+   Numbers and units are joined by a no-break space so they never split across lines.
+   Inside Arabic, Latin names sit in <bdi> so they keep their order; names with a hyphen never split. */
+const NB = ' ';                                    // no-break space
+const TX = {
+  en: {
+    about: `Each point of light is one real palm in Liwa, Al Dhafra, found in a 1${NB}m <span class="nw">tree-height</span> map made by Meta and the World Resources Institute. The water comes from Landsat’s heat readings, measured in <span class="nw">Google Earth Engine</span>.`,
+    flight: 'Flying to Liwa…', alt: `{v}${NB}km above the ground`,
+    lead: '{palmsN} counted from space, on <b>{farms}</b> {farmsN}. Beyond what the palms need, the farms lose <b>{beyond}</b> of water to the air each year, about <b>{pools}</b> Olympic pools.',
+    leadDry: '{palmsN} counted from space, on <b>{farms}</b> {farmsN}. Their water is not measured yet.',
+    m3: 'm³', million: `{v}${NB}million${NB}m³`, cm: 'cm', m: 'm', km: 'km',
+    mPalms: 'Palms', mWater: 'Water', mPalmsKey: 'Palms (key 1)', mWaterKey: 'Water (key 2)',
+    legendPalms: 'Each point of light is one palm, at the top of its crown.',
+    legendWater: 'Water each farm loses to the air in a year beyond what its palms need, as a depth over the farm.',
+    hintClick: 'Click a farm to read its water.', hintTap: 'Tap a farm to read its water.',
+    farm: 'Farm {id}', sub: `{n} palms on {ha}${NB}ha`,
+    depthL: 'of water a year lost to the air, beyond what its palms need.', within: 'All of it within what its palms need.',
+    notMeasured: 'Water not measured yet (Step 4 of the guide).',
+    rLost: 'Lost to the air', rNeed: 'What the palms need', rBeyond: 'Beyond need', eq: 'about {pools} Olympic pools',
+    weekLive: 'This week each palm needs about {l} litres a day (<span class="nw">Open-Meteo</span> forecast for Liwa).',
+    weekTyp: 'This week each palm needs about {l} litres a day, typical for {mon}; the live forecast was not reachable.',
+    noteFar: 'Fly down to watch the water rise around the palms to that depth, to scale.',
+    noteClose: `The water is that deep, to scale: it reaches the {part} of the person standing in it, 1.75${NB}m tall.`,
+    noteOver: `The water is that deep, to scale: over the head of the person standing in it, 1.75${NB}m tall.`,
+    body: ['ankles', 'knees', 'waist', 'chest', 'shoulders', 'chin'],
+    story: 'Watch it play by itself, 40 seconds', stop: 'Stop',
+    checkFarm: 'Counted by hand on a {pic} picture: {n} palms (ours: {ours}).',
+    checkPalms: 'Checked by hand on {k} {farmsN}: our counts differ by {p}% on average.',
+    checkWater: `Checked against FAO WaPOR for the same area in {year}: {ours}${NB}mm a year here, {theirs}${NB}mm in WaPOR.`,
+    more: 'Show the sum', less: 'Hide the sum', worst: 'Show the farm that loses the most', view: 'View',
+    fly: 'Fly down to the palms', back: 'Back up to the farms', close: 'Close', lang: 'عربي', north: 'Point north',
+    noData: 'No palm data yet. Run Step 2 of the build guide.', sample: 'Test data: these are not real palms.',
+    noWebgl: 'This view needs WebGL 2, which is off or missing in this browser. Open it in a recent Chrome, Edge, Safari or Firefox.',
+    credits: [`Palms: CHMv2 1${NB}m canopy height map by Meta and WRI <span class="nw">(CC BY 4.0)</span>`,
+      'Water: <span class="nw">Landsat 8/9</span>, <span class="nw">ERA5-Land</span>, FAO WaPOR. Terrain: <span class="nw">AWS Terrain Tiles</span>, heights ×{x}',
+      'Picture: <a class="nw" href="https://s2maps.eu">Sentinel-2 cloudless 2024</a> by <span class="nw">EOX IT Services</span> (contains modified Copernicus Sentinel data)']},
+  ar: {
+    about: 'كل نقطة ضوء نخلة حقيقية في ليوا بمنطقة الظفرة، وُجدت في خريطة لارتفاع الأشجار بدقة متر واحد من إعداد ميتا ومعهد الموارد العالمية. والمياه من قراءات الحرارة التي يلتقطها القمر الصناعي لاندسات، محسوبة في <bdi>Google Earth Engine</bdi>.',
+    flight: 'في الطريق إلى ليوا…', alt: `{v}${NB}كم فوق الأرض`,
+    lead: '{palmsN} معدودة من الفضاء، في <b>{farms}</b> {farmsN}. وفوق حاجة النخيل، تفقد المزارع في الهواء <b>{beyond}</b> من المياه سنوياً، أي نحو <b>{pools}</b> {poolsN}.',
+    leadDry: '{palmsN} معدودة من الفضاء، في <b>{farms}</b> {farmsN}. لم تُقَس مياهها بعد.',
+    m3: 'م³', million: `{v}${NB}مليون${NB}م³`, cm: 'سم', m: 'م', km: 'كم',
+    mPalms: 'النخيل', mWater: 'المياه', mPalmsKey: 'النخيل (المفتاح 1)', mWaterKey: 'المياه (المفتاح 2)',
+    legendPalms: 'كل نقطة ضوء نخلة واحدة، عند قمة تاجها.',
+    legendWater: 'المياه التي تفقدها كل مزرعة في الهواء سنوياً فوق حاجة نخيلها، كعمق فوق المزرعة.',
+    hintClick: 'اضغط على مزرعة لتقرأ مياهها.', hintTap: 'المس مزرعة لتقرأ مياهها.',
+    farm: 'المزرعة {id}', sub: `{n} {palmsN} على {ha}${NB}هكتار`,
+    depthL: 'من المياه سنوياً تفقدها المزرعة في الهواء، فوق حاجة نخيلها.', within: 'كلها ضمن حاجة نخيلها.',
+    notMeasured: 'لم تُقَس المياه بعد (الخطوة 4 من الدليل).',
+    rLost: 'المفقود في الهواء', rNeed: 'حاجة النخيل', rBeyond: 'فوق الحاجة', eq: 'أي نحو {pools} {poolsN}',
+    weekLive: 'تحتاج كل نخلة هذا الأسبوع نحو {l} {litresN} يومياً (توقعات <bdi class="nw">Open-Meteo</bdi> لليوا).',
+    weekTyp: 'تحتاج كل نخلة هذا الأسبوع نحو {l} {litresN} يومياً، وهي قيمة معتادة في {mon}؛ لم تتوفر التوقعات الحية.',
+    noteFar: 'انزل لترى الماء يرتفع حول النخيل إلى هذا العمق، بمقياس حقيقي.',
+    noteClose: `الماء بهذا العمق، بمقياس حقيقي: يبلغ مستوى {part} لشخص يقف فيه طوله 1.75${NB}م.`,
+    noteOver: `الماء بهذا العمق، بمقياس حقيقي: يغمر رأس شخص يقف فيه طوله 1.75${NB}م.`,
+    body: ['الكاحلين', 'الركبتين', 'الخصر', 'الصدر', 'الكتفين', 'الذقن'],
+    story: 'شاهده يعرض نفسه، 40 ثانية', stop: 'إيقاف',
+    checkFarm: 'عُدّت يدوياً على صورة {pic}: {n} {palmsN} (عدّنا: {ours}).',
+    checkPalms: 'تحققنا يدوياً في {k} {farmsN}: يختلف عدّنا بنسبة {p}% في المتوسط.',
+    checkWater: `قارنّاها بـ<bdi>FAO WaPOR</bdi> للمنطقة نفسها في {year}: {ours}${NB}مم سنوياً هنا، و{theirs}${NB}مم في <bdi>WaPOR</bdi>.`,
+    more: 'اعرض الحساب', less: 'أخفِ الحساب', worst: 'اعرض المزرعة التي تفقد أكثر المياه', view: 'العرض',
+    fly: 'انزل إلى النخيل', back: 'اصعد إلى المزارع', close: 'إغلاق', lang: 'English', north: 'اتجه شمالاً',
+    noData: 'لا توجد بيانات نخيل بعد. نفّذ الخطوة 2 من دليل البناء.', sample: 'بيانات اختبار: هذه ليست نخيلاً حقيقياً.',
+    noWebgl: 'يحتاج هذا العرض إلى WebGL 2، وهو متوقف أو غير متاح في هذا المتصفح. افتحه في إصدار حديث من Chrome أو Edge أو Safari أو Firefox.',
+    credits: ['النخيل: خريطة <bdi>CHMv2</bdi> لارتفاع الأشجار بدقة متر من ميتا ومعهد الموارد العالمية <bdi>(CC BY 4.0)</bdi>',
+      'المياه: <bdi class="nw">Landsat 8/9</bdi> و<bdi class="nw">ERA5-Land</bdi> و<bdi>FAO WaPOR</bdi>. التضاريس: <bdi class="nw">AWS Terrain Tiles</bdi>، الارتفاعات ×{x}',
+      'الصورة: <a class="nw" href="https://s2maps.eu"><bdi>Sentinel-2 cloudless 2024</bdi></a> من <bdi class="nw">EOX IT Services</bdi> (تتضمن بيانات معدّلة من <bdi class="nw">Copernicus Sentinel</bdi>)']},
+};
+/* Arabic nouns after a number change form with its last two digits:
+   3–10 take the plural, 11–99 the singular with -an, whole hundreds the plain singular. */
+function arN(n, [one, two, few, many]) {
+  n = Math.round(Math.abs(n)); const r = n % 100;
+  return n === 2 ? two : r >= 3 && r <= 10 ? few : r >= 11 ? many : one;
+}
+const NOUNS = {
+  en: {palms: n => n === 1 ? 'date palm' : 'date palms', farms: n => n === 1 ? 'farm' : 'farms', pools: () => '', litres: () => '', palm: () => ''},
+  ar: {palms: n => arN(n, ['نخلة', 'نخلتان', 'نخلات', 'نخلة']), farms: n => arN(n, ['مزرعة', 'مزرعتين', 'مزارع', 'مزرعة']),
+    pools: n => arN(n, ['مسبح أولمبي', 'مسبحين أولمبيين', 'مسابح أولمبية', 'مسبحاً أولمبياً']),
+    litres: n => arN(n, ['لتر', 'لترين', 'لترات', 'لتراً']), palm: n => arN(n, ['نخلة', 'نخلتين', 'نخلات', 'نخلة'])},
+};
+/* The language to open in: a link can say (#lang=ar), otherwise the browser's own first language.
+   The address keeps the language, the view and the farm you chose, so a link opens the same place. */
+const HASH = new URLSearchParams(location.hash.slice(1));
+const firstLang = ((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
+let lang = ['ar', 'en'].includes(HASH.get('lang')) ? HASH.get('lang') : firstLang.startsWith('ar') ? 'ar' : 'en';
+function remember() {
+  const p = new URLSearchParams({lang});
+  if (S.mode === 'water') p.set('mode', 'water');
+  if (S.selected >= 0) p.set('farm', S.farms[S.selected].id);
+  history.replaceState(null, '', `#${p}`);
+}
+const webgl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })();
+const t = (k, v = {}) => Object.entries(v).reduce((s, [a, b]) => s.split(`{${a}}`).join(b), TX[lang][k] ?? TX.en[k] ?? k);
+const nf = new Intl.NumberFormat('en-US'), fmt = n => nf.format(Math.round(n));
+const approx = n => n < 100 ? Math.round(n) : Number(n.toPrecision(2));     // "about" numbers: 1,098 -> 1,100
+const $ = s => document.querySelector(s);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const coarse = matchMedia('(pointer: coarse)').matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const PHONE = matchMedia('(max-width: 760px) and (orientation: portrait)'), phone = () => PHONE.matches;   // as in index.html
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+/* ---------- colours ---------- */
+const PALM_LIGHT = [245, 207, 95];
+const LINE = [243, 245, 244];
+// Water beyond need, as a depth, in layer tints like a sea chart: five steps of one hue, each 30 cm
+// deeper than the last, brighter and more opaque as the depth grows. Steps can be read off exactly,
+// and a farm's step matches the key in the sheet. Farms within their palms' need stay clear.
+const TINTS = [[300, [38, 150, 178, 150]], [600, [52, 182, 206, 190]], [900, [86, 208, 228, 215]], [1200, [146, 230, 242, 235]], [Infinity, [214, 249, 255, 250]]];
+const waterColor = mm => mm > 0 ? TINTS.find(([top]) => mm < top)[1] : [0, 0, 0, 0];
+const depthMm = f => f.beyond_mm ?? (f.beyond_m3 != null ? f.beyond_m3 / (f.area_ha * 1e4) * 1000 : null);
+
+/* ---------- a date palm, 1 m tall, scaled to each palm's real height ----------
+   Trunk in bands like old leaf bases; three tiers of fronds, each folded into a shallow V
+   so the light catches one side, like real pinnate leaves. About 330 triangles. */
+function palmMesh() {
+  const P = [], N = [], C = [];
+  const tri = (a, b, c, col, out) => {
+    const u = b.map((x, i) => x - a[i]), v = c.map((x, i) => x - a[i]);
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const l = Math.hypot(...n) || 1; n = n.map(x => x / l);
+    if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = n.map(x => -x);
+    for (const p of [a, b, c]) { P.push(...p); N.push(...n); C.push(...col); }
+  };
+  const quad = (a, b, c, d, col, out) => { tri(a, b, c, col, out); tri(a, c, d, col, out); };
+  const SIDES = 6, BANDS = 5, TOP = 0.7;
+  for (let r = 0; r < BANDS; r++) {
+    const z0 = r / BANDS * TOP, z1 = (r + 1) / BANDS * TOP, r0 = 0.034 - 0.01 * r / BANDS, r1 = 0.034 - 0.01 * (r + 1) / BANDS;
+    const bark = r % 2 ? [0.40, 0.29, 0.20] : [0.46, 0.34, 0.23];
+    for (let i = 0; i < SIDES; i++) {
+      const a0 = i / SIDES * 2 * Math.PI, a1 = (i + 1) / SIDES * 2 * Math.PI, out = [Math.cos((a0 + a1) / 2), Math.sin((a0 + a1) / 2), 0];
+      quad([r0 * Math.cos(a0), r0 * Math.sin(a0), z0], [r0 * Math.cos(a1), r0 * Math.sin(a1), z0],
+        [r1 * Math.cos(a1), r1 * Math.sin(a1), z1], [r1 * Math.cos(a0), r1 * Math.sin(a0), z1], bark, out);
+    }
+  }
+  const tiers = [{n: 7, rise: 0.26, droop: 0.02, len: 0.36}, {n: 6, rise: 0.15, droop: 0.12, len: 0.42}, {n: 5, rise: 0.05, droop: 0.24, len: 0.40}];
+  const leaf = [0.50, 0.58, 0.40], leafUnder = [0.40, 0.47, 0.32], SEG = 4;
+  tiers.forEach((tier, ti) => {
+    for (let k = 0; k < tier.n; k++) {
+      const ang = (k + ti * 0.37) / tier.n * 2 * Math.PI, ca = Math.cos(ang), sa = Math.sin(ang);
+      const at = s => [ca * tier.len * s, sa * tier.len * s, TOP + 0.02 + tier.rise * s - (tier.rise + tier.droop) * s * s];
+      const wide = s => 0.055 * Math.pow(Math.sin(Math.PI * Math.min(1, s * 1.1)), 0.7);
+      for (let s = 0; s < SEG; s++) {
+        const s0 = s / SEG, s1 = (s + 1) / SEG, m0 = at(s0), m1 = at(s1), w0 = wide(s0), w1 = wide(s1);
+        const side = (m, w, dir) => [m[0] - sa * w * dir, m[1] + ca * w * dir, m[2] - 0.35 * w];
+        quad(m0, side(m0, w0, 1), side(m1, w1, 1), m1, leaf, [0, 0, 1]);
+        quad(m0, m1, side(m1, w1, -1), side(m0, w0, -1), leafUnder, [0, 0, 1]);
+      }
+    }
+  });
+  return {positions: {value: new Float32Array(P), size: 3}, normals: {value: new Float32Array(N), size: 3}, colors: {value: new Float32Array(C), size: 3}};
+}
+const PALM = palmMesh();
+
+/* The person who stands in the water for scale, 1.75 m tall: a plain standing figure in paper with an
+   ink edge, as on survey and architectural drawings. Drawn facing the camera at its true size. */
+const PERSON = (() => {
+  const parts = '<circle cx="32" cy="13" r="11"/><rect x="28" y="20" width="8" height="10"/><rect x="18" y="28" width="28" height="70" rx="9"/>'
+    + '<rect x="9" y="31" width="9" height="64" rx="4.5"/><rect x="46" y="31" width="9" height="64" rx="4.5"/>'
+    + '<rect x="19.5" y="90" width="11.5" height="108" rx="5"/><rect x="33" y="90" width="11.5" height="108" rx="5"/>';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="400" viewBox="0 0 64 200">`
+    + `<g fill="#12202a" stroke="#12202a" stroke-width="3" stroke-linejoin="round">${parts}</g><g fill="#f4f5f2">${parts}</g></svg>`;
+  return {url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, id: 'person', width: 128, height: 400, anchorY: 400, mask: false};
+})();
+
+/* ---------- state ---------- */
+const S = {meta: null, farms: [], n: 0, lon: null, lat: null, h: null, farm: null, pos: null, tint: null, grid: new Map(),
+  view: {...CONFIG.start, longitude: 54.3, latitude: 24.0}, near: [], selected: -1, mode: 'palms', entered: false, hinted: false,
+  stage: 'intro', reticle: 0, liwaH: 0, placed: false,
+  palmsAlpha: 0, waterAlpha: 0, sheetAlpha: 0, sheetFade: 1, etoDay: null, etoLive: false, landReady: 0,
+  dist: null, ranked: null, bloomR: Infinity, rise: 0, risePending: false, checks: null, story: 0};
+const terrainExt = new TerrainExtension(), filterExt = new DataFilterExtension({filterSize: 1});
+
+/* deck.gl 9.4's TerrainLayer learns how high the land is as its tiles load, but its tiles keep the old range
+   (none) until one of its props changes, and it never calls onViewportLoad. Without the range, a close view
+   looks for land at sea level and leaves the ground near the camera undrawn. This hands the range on. */
+class Terrain extends TerrainLayer {
+  onViewportLoad(tiles) {
+    const was = this.state.zRange;
+    super.onViewportLoad(tiles);
+    // ask again on the next frame: this runs inside deck.gl's own update, which forgets requests made during it
+    if (this.state.zRange !== was) { this.setNeedsUpdate(); requestAnimationFrame(() => this.setNeedsUpdate()); }
+    this.props.onViewportLoad?.(tiles);
+  }
+}
+Terrain.layerName = 'Terrain';
+const liwa = () => S.meta?.center || CONFIG.liwa;
+
+/* ---------- load the data (if the files are missing you still get the land) ---------- */
+async function loadData() {
+  try {
+    const [meta, farms, bin, checks] = await Promise.all([
+      fetch('data/meta.json').then(r => r.ok ? r.json() : null),
+      fetch('data/farms.json').then(r => r.ok ? r.json() : null),
+      fetch('data/palms.bin').then(r => r.ok ? r.arrayBuffer() : null),
+      fetch('data/checks.json').then(r => r.ok ? r.json() : null).catch(() => null)]);   // hand counts: optional
+    if (!meta || !farms || !bin) throw new Error('missing');
+    const f = new Float32Array(bin), n = f.length / 4;
+    farms.forEach(fm => { fm.depth = depthMm(fm); fm.lifted = fm.outline.map(([x, y]) => [x, y, 3]); });
+    Object.assign(S, {meta, farms, n, lon: new Float64Array(n), lat: new Float64Array(n), h: new Float32Array(n),
+      farm: new Int32Array(n), pos: new Float64Array(n * 3), tint: new Uint8Array(n * 3)});
+    for (let i = 0; i < n; i++) {
+      const lon = f[i * 4], lat = f[i * 4 + 1], h = f[i * 4 + 2];
+      S.lon[i] = lon; S.lat[i] = lat; S.h[i] = h; S.farm[i] = f[i * 4 + 3];
+      S.pos.set([lon, lat, h], i * 3);                              // the light sits at the top of the crown
+      const v = ((i * 2654435761) >>> 0) / 4294967296;              // a steady per-palm variation in leaf colour
+      S.tint.set([232 + v * 23, 236 + v * 19, 222 + v * 30], i * 3);
+      const key = `${Math.floor(lon / 0.004)},${Math.floor(lat / 0.004)}`;
+      if (!S.grid.has(key)) S.grid.set(key, []);
+      S.grid.get(key).push(i);
+    }
+    // how far each palm stands from the heart of the oasis (km): the lights come on in that order
+    const [cx, cy] = meta.center || CONFIG.liwa, kx = 111.32 * Math.cos(cy * Math.PI / 180);
+    S.dist = new Float32Array(n);
+    for (let i = 0; i < n; i++) S.dist[i] = Math.hypot((S.lon[i] - cx) * kx, (S.lat[i] - cy) * 110.57);
+    S.ranked = Float32Array.from(S.dist).sort();
+    S.checks = checks;
+    if (meta.sample) notice('sample');
+  } catch (e) { notice('noData'); }
+  $('#sheet').classList.toggle('empty', !S.n);
+  renderLegend();
+  if (S.stage === 'ledger') ledgerReady();
+}
+let noticeKey = null;
+function notice(key) {
+  noticeKey = key;
+  $('#notice').textContent = t(key); $('#notice').hidden = false;
+}
+
+/* palms within about 800 m of the centre of the view, nearest first, for the 3D trees */
+function palmsNear(lon, lat, max = 12000) {
+  const out = [], gx = Math.floor(lon / 0.004), gy = Math.floor(lat / 0.004), kx = Math.cos(lat * Math.PI / 180);
+  for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) {
+    const cell = S.grid.get(`${gx + dx},${gy + dy}`); if (!cell) continue;
+    for (const i of cell) { const ex = (S.lon[i] - lon) * kx, ey = S.lat[i] - lat, d = ex * ex + ey * ey; if (d < 5.3e-5) out.push([d, i]); }
+  }
+  out.sort((a, b) => a[0] - b[0]);
+  return out.slice(0, max).map(p => p[1]);
+}
+
+/* ---------- light: the real sun over Liwa half an hour before sunset, and a cool sky ---------- */
+const lighting = new LightingEffect({
+  sky: new AmbientLight({color: [150, 165, 205], intensity: 0.5}),
+  sun: new SunLight({timestamp: CONFIG.sun, color: [255, 206, 160], intensity: 1.45})});
+
+/* ---------- layers ---------- */
+function layers() {
+  const z = S.view.zoom, k = CONFIG.exaggeration, close = z >= 15.2;
+  const dot = clamp(1.1 + (z - 12) * 0.45, 1.1, 2.4);
+  const out = [new Terrain({id: 'terrain', minZoom: 0, maxZoom: 14, operation: 'terrain+draw',
+    elevationData: CONFIG.terrain, texture: CONFIG.imagery, meshMaxError: 2.5,
+    elevationDecoder: {rScaler: 256 * k, gScaler: k, bScaler: k / 256, offset: -32768 * k},
+    material: {ambient: 0.62, diffuse: 0.72, shininess: 4, specularColor: [25, 20, 15]},
+    pickable: '3d', color: [196, 170, 132], onViewportLoad: () => {
+      S.landReady = performance.now();                                // when the land in view last finished loading
+      if (S.selected >= 0 && S.view.zoom >= 15) setTimeout(measureGround, 100);   // finer land arrived: measure again
+    }})];
+  if (!S.n) return out;
+  const sel = S.farms[S.selected], palmsOn = S.palmsAlpha * (1 - S.waterAlpha);       // one meaning per view
+  out.push(
+    // each farm's water as a flat colour 3 m above the ground, unlit so the dusk light doesn't grey it.
+    // Up close it goes, and only the chosen farm stands in its sheet.
+    new PolygonLayer({id: 'farm-water', data: S.farms, extensions: [terrainExt], terrainDrawMode: 'offset', getPolygon: f => f.lifted,
+      filled: true, stroked: false,
+      getFillColor: (f, {index}) => f.depth == null || (index === S.selected && S.sheetAlpha > 0) ? [0, 0, 0, 0] : waterColor(f.depth),
+      opacity: S.waterAlpha, visible: !close && S.waterAlpha > 0, updateTriggers: {getFillColor: [S.selected, S.sheetAlpha > 0]}}),
+    new PolygonLayer({id: 'farm-lines', data: S.farms, extensions: [terrainExt], getPolygon: f => f.outline,
+      filled: false, stroked: true, visible: z >= 12.8 || S.selected >= 0, lineWidthMinPixels: 1, getLineWidth: 1.5,
+      getLineColor: (f, {index}) => index === S.selected ? [...LINE, 235] : [...LINE, 55],
+      updateTriggers: {getLineColor: S.selected}}),
+    new ScatterplotLayer({id: 'palms', data: {length: S.n, attributes: {getPosition: {value: S.pos, size: 3}, getFilterValue: {value: S.dist, size: 1}}},
+      extensions: [terrainExt, filterExt], billboard: true, radiusUnits: 'pixels', getRadius: dot, getFillColor: [...PALM_LIGHT, 140],
+      opacity: palmsOn, visible: !close && palmsOn > 0, pickable: true, updateTriggers: {getRadius: dot},
+      // the lights come on as a wave from the heart of the oasis: lit up to bloomR km, the front fading in
+      filterRange: [0, Math.min(S.bloomR, 1e6)], filterSoftRange: [0, Math.min(Math.max(0, S.bloomR - Math.max(0.3, S.bloomR * 0.15)), 1e6)],
+      filterTransformColor: true, filterTransformSize: true,
+      // each light is part see-through and none hides another, so thick groves glow brighter than thin ones
+      parameters: {depthWriteEnabled: false}}));
+  if (close && S.near.length) out.push(new SimpleMeshLayer({id: 'palms-3d', data: S.near, mesh: PALM, extensions: [terrainExt],
+    getPosition: i => [S.lon[i], S.lat[i], 0], getScale: i => [S.h[i], S.h[i], S.h[i]],
+    getOrientation: i => [((i * 7919) % 7) - 3, (i * 137.5) % 360, 0],
+    getColor: i => [S.tint[i * 3], S.tint[i * 3 + 1], S.tint[i * 3 + 2], 255],
+    material: {ambient: 0.5, diffuse: 0.75, shininess: 10, specularColor: [30, 30, 25]}, pickable: true}));
+  // Close up: a person 1.75 m tall stands in the farm, and the water lost beyond need rises around the
+  // palms and the person to its depth, following the land: a surface, a waterline, and the side of the
+  // water along the edge of the farm, like a cut through a model. The water is not lit by the dusk sun, so
+  // it keeps the pale colour of water catching the sky. All of it stands on the land as drawn (the terrain
+  // extension lifts each point by the height of the land under it).
+  if (close && sel && S.sheetAlpha > 0 && sel.ground != null) {
+    const spot = sel.spot || sel.center, a = S.sheetAlpha * S.sheetFade;
+    out.push(new IconLayer({id: 'person', data: [sel], getPosition: () => [spot[0], spot[1], 0], getIcon: () => PERSON,
+      extensions: [terrainExt], sizeUnits: 'meters', getSize: CONFIG.person, billboard: true, opacity: a,
+      updateTriggers: {getPosition: spot[0]}}));
+    if (sel.depth > 0 && S.rise > 0.005) {                         // no water until it starts to rise
+      const up = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, S.rise, 0, 0, 0, 0, 1], cells = waterCells(sel);
+      const water = {extensions: [terrainExt], terrainDrawMode: 'offset', modelMatrix: up, opacity: a, parameters: {depthWriteEnabled: false}};
+      out.push(
+        new SolidPolygonLayer({id: 'water-side', data: sel.wall, getPolygon: q => q, _full3d: true, getFillColor: [92, 186, 212, 150], ...water}),
+        new SolidPolygonLayer({id: 'water', data: cells, getPolygon: c => c, getFillColor: [150, 226, 240, 112], ...water}),
+        new PathLayer({id: 'waterline', data: [sel], getPath: f => f.line, getColor: [222, 252, 255, 235], widthUnits: 'pixels', getWidth: 1.5, ...water}));
+    }
+  }
+  return out;
+}
+
+/* The height of the land as drawn under the person: the camera circles it, and the sounding beside the
+   person is measured up from it. The land on screen is a simplified mesh, a few metres off the raw
+   heights, so read the mesh itself, again whenever finer land arrives. */
+function measureGround(tries = 8) {
+  const f = S.farms[S.selected];
+  if (!f || !map.isInitialized || S.view.zoom < 15 || f.rawGround == null) return;
+  const spot = f.spot || f.center, z = landAt(spot[0], spot[1]) ?? (tries > 0 ? null : f.rawGround);
+  if (z == null) {                                               // land not loaded yet: try again shortly
+    setTimeout(() => measureGround(tries - 1), 500);
+    return;
+  }
+  const first = f.ground == null;
+  f.ground = z;
+  if (first) { S.sheetFade = 0; fade('sheetFade', 1, 600); }    // the person and the water appear once there is land to stand on
+  maybeRise();                                                   // then the water rises to its depth
+  schedule();
+}
+let lastMeasure = 0;
+
+/* The water up close, cut into cells a few metres across so it can follow the land at its depth: the
+   terrain extension lifts each corner by the height of the land under it, where one flat sheet would sink
+   into a slope at one end and float above it at the other. The shore is the outline with a point every
+   4 m; the side of the water and the waterline stand on it, so they follow the land too. Everything is
+   built at the full depth and scaled up from the land as the water rises. */
+function waterCells(f) {
+  if (f.cells) return f.cells;
+  const H = Math.max(0, f.depth ?? 0) / 1000;                                       // full depth, metres
+  const ring = f.outline, xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const ky = 1 / 111320, kx = ky / Math.cos(f.center[1] * Math.PI / 180);
+  const size = Math.max(5, Math.sqrt((x1 - x0) / kx * (y1 - y0) / ky / 2500));      // at most about 2,500 cells
+  const nx = Math.ceil((x1 - x0) / kx / size), ny = Math.ceil((y1 - y0) / ky / size), dx = (x1 - x0) / nx, dy = (y1 - y0) / ny;
+  f.cells = [];
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+    const c = clipRing(ring, x0 + i * dx, y0 + j * dy, x0 + (i + 1) * dx, y0 + (j + 1) * dy);
+    if (c.length > 2) f.cells.push(c.map(([x, y]) => [x, y, H]));
+  }
+  f.shore = [];
+  for (let k = 0; k < ring.length; k++) {
+    const p = ring[k], q = ring[(k + 1) % ring.length], n = Math.max(1, Math.ceil(Math.hypot((q[0] - p[0]) / kx, (q[1] - p[1]) / ky) / 4));
+    for (let t = 0; t < n; t++) f.shore.push([p[0] + (q[0] - p[0]) * t / n, p[1] + (q[1] - p[1]) * t / n]);
+  }
+  f.shore.push(f.shore[0]);
+  // the side of the water: one upright panel per stretch of shore, from the land up to the surface
+  f.wall = f.shore.slice(1).map((q, k) => { const p = f.shore[k]; return [[p[0], p[1], 0], [q[0], q[1], 0], [q[0], q[1], H], [p[0], p[1], H]]; });
+  f.line = f.shore.map(([x, y]) => [x, y, H]);
+  return f.cells;
+}
+// the part of a ring inside one box (Sutherland–Hodgman; the box is convex, the ring needn't be)
+function clipRing(ring, ax, ay, bx, by) {
+  const edges = [[p => p[0] >= ax, (p, q) => [ax, p[1] + (q[1] - p[1]) * (ax - p[0]) / (q[0] - p[0])]],
+    [p => p[0] <= bx, (p, q) => [bx, p[1] + (q[1] - p[1]) * (bx - p[0]) / (q[0] - p[0])]],
+    [p => p[1] >= ay, (p, q) => [p[0] + (q[0] - p[0]) * (ay - p[1]) / (q[1] - p[1]), ay]],
+    [p => p[1] <= by, (p, q) => [p[0] + (q[0] - p[0]) * (by - p[1]) / (q[1] - p[1]), by]]];
+  let out = ring;
+  for (const [inside, cut] of edges) {
+    const src = out; out = [];
+    for (let k = 0; k < src.length; k++) {
+      const p = src[k], q = src[(k + 1) % src.length];
+      if (inside(q)) { if (!inside(p)) out.push(cut(p, q)); out.push(q); } else if (inside(p)) out.push(cut(p, q));
+    }
+    if (!out.length) break;
+  }
+  return out;
+}
+
+/* ---------- the map ---------- */
+let frame = 0;
+const VIEW_LIMITS = {maxPitch: 80, minZoom: 4, maxZoom: 22};
+const map = new Deck({
+  parent: $('#map'), effects: [lighting],
+  initialViewState: {...S.view, ...VIEW_LIMITS},
+  controller: {inertia: true},
+  onViewStateChange: ({viewState}) => { S.view = viewState; schedule(); return viewState; },
+  getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
+  onClick: info => {
+    if (!S.n || !info.coordinate) return;
+    let fi = -1;
+    if (info.layer?.id === 'palms') fi = S.farm[info.index];
+    else if (info.layer?.id === 'palms-3d') fi = S.farm[info.object];
+    if (fi < 0) fi = farmAt(info.coordinate[0], info.coordinate[1]);
+    select(fi);
+  },
+  layers: []});
+function schedule() {
+  if (frame) return;
+  frame = requestAnimationFrame(() => {
+    frame = 0;
+    const v = S.view;
+    if (v.zoom >= 15.2 && S.n) S.near = palmsNear(v.longitude, v.latitude);
+    S.sheetAlpha = S.selected >= 0 && v.zoom >= 15 ? 1 : 0;
+    // on the way down, measure the ground under the farm as soon as it is close (then again once landed)
+    if (S.sheetAlpha && S.farms[S.selected].ground == null && performance.now() - lastMeasure > 400) {
+      lastMeasure = performance.now(); measureGround(0);
+    }
+    map.setProps({layers: layers()});
+    $('#compass svg').style.transform = `rotate(${-v.bearing}deg)`;
+    if (S.stage === 'flight') $('#altitude').textContent = t('alt', {v: altitudeKm()});
+    renderMarks();
+    if (S.selected >= 0) renderLive();
+  });
+}
+function fly(target, ms) {
+  const dur = reduced ? 0 : ms;
+  map.setProps({initialViewState: {...S.view, ...target, ...VIEW_LIMITS,
+    transitionDuration: dur, transitionInterpolator: new FlyToInterpolator({speed: 1.2})}});
+  if (!dur) { S.view = {...S.view, ...target}; schedule(); }   // a jump reports no view change of its own
+}
+/* The camera aims at sea level. Liwa's ground stands 150–250 m up (drawn 1.5 times taller), enough to
+   push a farm a third of the screen off target up close. So read the ground height from the same
+   terrain tiles, and aim so the farm itself lands where we want it. */
+const tilePixels = new Map();
+async function groundHeight(lon, lat, z = 12) {
+  const n = 2 ** z, s = Math.sin(lat * Math.PI / 180);
+  const x = (lon + 180) / 360 * n, y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n, tx = Math.floor(x), ty = Math.floor(y);
+  const key = `${z}/${tx}/${ty}`;
+  if (!tilePixels.has(key)) tilePixels.set(key, (async () => {
+    const res = await fetch(CONFIG.terrain.replace('{z}', z).replace('{x}', tx).replace('{y}', ty));
+    const img = await createImageBitmap(await res.blob()), c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(img, 0, 0);
+    return {w: img.width, h: img.height, px: g.getImageData(0, 0, img.width, img.height).data};
+  })());
+  const tile = await tilePixels.get(key);
+  const i = (Math.min(tile.h - 1, Math.floor((y - ty) * tile.h)) * tile.w + Math.min(tile.w - 1, Math.floor((x - tx) * tile.w))) * 4;
+  return (tile.px[i] * 256 + tile.px[i + 1] + tile.px[i + 2] / 256 - 32768) * CONFIG.exaggeration;
+}
+/* Where on screen the place we fly to should land: in the middle of the scene left clear by the
+   paper. Beside the sheet (and the farm label, when open) on wide screens, above them on phones. */
+function aimPoint() {
+  const W = innerWidth, H = innerHeight, top = $('#top').getBoundingClientRect().bottom;
+  const card = $('#card').classList.contains('on') ? $('#card').getBoundingClientRect() : null;
+  const sheet = $('#sheet').getBoundingClientRect();
+  if (phone()) return [W / 2, (top + (card ? card.top : S.entered ? H * 0.55 : sheet.top)) / 2];
+  const rtl = lang === 'ar';
+  const x0 = rtl ? (card ? card.right : 0) : sheet.right, x1 = rtl ? sheet.left : (card ? card.left : W);
+  if (x1 - x0 >= 240) return [(x0 + x1) / 2, H / 2];
+  // too narrow to sit between them (tablets): above the sheet, beside the label
+  const xa = rtl && card ? card.right : 0, xb = !rtl && card ? card.left : W;
+  return [(xa + xb) / 2, (top + sheet.top) / 2];
+}
+/* The height of the land as drawn at a point, read off the mesh of the finest land tile loaded there:
+   exact, instant, and right at any zoom (reading it off the screen fails up close). */
+const FLAT = new WebMercatorViewport();
+function landAt(lon, lat) {
+  const tileset = map.isInitialized && map.layerManager.getLayers().find(l => l.id === 'terrain-tiles')?.state.tileset;
+  if (!tileset) return null;
+  const [px, py] = FLAT.projectFlat([lon, lat]);
+  let z = null, best = -1;
+  for (const t of [...tileset.selectedTiles, ...tileset.tiles]) {
+    const m = t.content?.[0], box = m?.header?.boundingBox;
+    if (!box || t.index.z <= best || px < box[0][0] || px > box[1][0] || py < box[0][1] || py > box[1][1]) continue;
+    const P = m.attributes.POSITION.value, I = m.indices.value;
+    for (let i = 0; i < I.length; i += 3) {
+      const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3;
+      const d = (P[b + 1] - P[c + 1]) * (P[a] - P[c]) + (P[c] - P[b]) * (P[a + 1] - P[c + 1]);
+      if (!d) continue;
+      const u = ((P[b + 1] - P[c + 1]) * (px - P[c]) + (P[c] - P[b]) * (py - P[c + 1])) / d;
+      const v = ((P[c + 1] - P[a + 1]) * (px - P[c]) + (P[a] - P[c]) * (py - P[c + 1])) / d;
+      if (u >= -1e-9 && v >= -1e-9 && u + v <= 1 + 1e-9) { z = u * P[a + 2] + v * P[b + 2] + (1 - u - v) * P[c + 2]; best = t.index.z; break; }
+    }
+  }
+  return z;
+}
+async function flyTo(lon, lat, view, ms, farm) {
+  // Close up the camera stands only metres above the land, so it must know the height there: from the
+  // screen if the place is in view, else from the height tiles (waiting longer, as a wrong guess would
+  // put the camera inside a dune).
+  const picked = landAt(lon, lat);
+  const raw = await Promise.race([groundHeight(lon, lat).catch(() => null), new Promise(r => setTimeout(() => r(null), picked == null && farm ? 3000 : 600))]);
+  const h = picked ?? raw ?? 0;
+  if (farm) { farm.rawGround = raw ?? h; farm.ground = null; } else if (!S.entered || S.selected < 0) S.liwaH = h;
+  aim(lon, lat, h, view, ms);
+  if (farm) setTimeout(measureGround, (reduced ? 0 : ms) + 400);   // once landed and the land has drawn
+  return h;
+}
+/* Fly so that a point h metres up lands at the aim point on screen. The camera circles a point at the
+   height of the ground (position), not at sea level. */
+function aim(lon, lat, h, view, ms) {
+  const W = innerWidth, H = innerHeight, bearing = view.bearing ?? S.view.bearing, [ax, ay] = aimPoint();
+  const vp = new WebMercatorViewport({width: W, height: H, longitude: lon, latitude: lat, zoom: view.zoom, pitch: view.pitch, bearing, position: [0, 0, h]});
+  const [aimLon, aimLat] = vp.unproject([W - ax, H - ay], {targetZ: h});
+  fly({...view, bearing, longitude: aimLon, latitude: aimLat, position: [0, 0, h]}, ms);
+}
+/* the opening view: the whole emirate, with Liwa in the clear part of the screen */
+function placeStart() {
+  if (S.entered) return;
+  const [lon, lat] = liwa(), W = innerWidth, H = innerHeight, [ax, ay] = aimPoint();
+  const vp = new WebMercatorViewport({width: W, height: H, longitude: lon, latitude: lat, zoom: CONFIG.start.zoom});
+  const [cLon, cLat] = vp.unproject([W - ax, H - ay]);
+  map.setProps({initialViewState: {...CONFIG.start, longitude: cLon, latitude: cLat, ...VIEW_LIMITS}});
+  S.view = {...S.view, ...CONFIG.start, longitude: cLon, latitude: cLat};
+  if (!S.placed) { S.placed = true; fade('reticle', 1, 700); } else schedule();
+}
+function fade(key, to, ms, done) {
+  const from = S[key], t0 = performance.now(), dur = reduced ? Math.min(ms, 250) : ms;   // reduced motion: short fades only
+  const step = now => { const u = clamp((now - t0) / dur, 0, 1), e = 1 - (1 - u) ** 3;
+    S[key] = from + (to - from) * e; schedule(); if (u < 1) requestAnimationFrame(step); else if (done) done(); };
+  requestAnimationFrame(step);
+}
+
+/* which farm is under a point: test the farms whose box holds it */
+function insideFarm(f, lon, lat) {
+  const [x0, y0, x1, y1] = f.bbox;
+  if (lon < x0 || lon > x1 || lat < y0 || lat > y1) return false;
+  let inside = false; const r = f.outline;
+  for (let a = 0, b = r.length - 1; a < r.length; b = a++) {
+    if ((r[a][1] > lat) !== (r[b][1] > lat) && lon < (r[b][0] - r[a][0]) * (lat - r[a][1]) / (r[b][1] - r[a][1]) + r[a][0]) inside = !inside;
+  }
+  return inside;
+}
+function farmAt(lon, lat) { return S.farms.findIndex(f => insideFarm(f, lon, lat)); }
+
+/* ---------- marks drawn on the scene ----------
+   Geometry, not reading: where Liwa is, which farm the label belongs to, the scale and the
+   position of the centre of the view. Each line has a dark halo so it holds on sand and on sky. */
+const metresPerPixel = (lat, zoom) => 40075016.686 * Math.cos(lat * Math.PI / 180) / (512 * 2 ** zoom);
+function altitudeKm() {
+  // deck.gl's camera stands 1.5 screen heights from the point it looks at
+  const v = S.view, km = 1.5 * innerHeight * metresPerPixel(v.latitude, v.zoom) * Math.cos(v.pitch * Math.PI / 180) / 1000;
+  return km >= 100 ? fmt(km) : km.toFixed(1);
+}
+const deg = (v, pos, neg, d = 4) => `${Math.abs(v).toFixed(d)}°${NB}${v >= 0 ? pos : neg}`;
+const at = (lat, lon, d) => `${deg(lat, 'N', 'S', d)}<tspan dx="10">${deg(lon, 'E', 'W', d)}</tspan>`;
+const line = (d, cls = '') => `<path class="h ${cls}" d="${d}"/><path class="l ${cls}" d="${d}"/>`;
+const ring = (x, y, r) => `<circle class="h" cx="${x}" cy="${y}" r="${r}"/><circle class="l" cx="${x}" cy="${y}" r="${r}"/>`;
+const label = (x, y, txt, cls, anchor) => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${txt}</text>`;
+const BOX = {card: null, sheet: null};
+function measureBoxes() {
+  BOX.sheet = $('#sheet').getBoundingClientRect();
+  BOX.card = $('#card').classList.contains('on') ? $('#card').getBoundingClientRect() : null;
+  schedule();
+}
+function renderMarks() {
+  const vp = map.isInitialized && map.getViewports()[0]; if (!vp) return;
+  const W = innerWidth, H = innerHeight, rtl = lang === 'ar', out = [];
+  const onScreen = (x, y, m = 0) => Number.isFinite(x) && Number.isFinite(y) && x > m && y > m && x < W - m && y < H - m;
+  // Liwa, marked on the opening view and followed down until the palms come on
+  if (S.reticle > 0.01) {
+    const [lon, lat] = liwa(), [x, y] = vp.project([lon, lat, S.liwaH]);
+    if (onScreen(x, y)) {
+      // its name in both languages, the one you are reading nearest the mark
+      const r = 14, a = 26, lx = x + (rtl ? -1 : 1) * (a + 10);
+      const en = w => `<tspan font-size="17" font-weight="${w}"${w < 700 ? ' fill-opacity=".8"' : ''}>Liwa</tspan>`;
+      const names = rtl ? `${en(400)}<tspan dx="10" font-size="21" font-weight="700">ليوا</tspan>` : `${en(700)}<tspan dx="10" font-size="21" font-weight="400" fill-opacity=".8">ليوا</tspan>`;
+      out.push(`<g opacity="${S.reticle.toFixed(2)}">`, ring(x, y, r),
+        line(`M${x} ${y - r - 4}V${y - a}M${x} ${y + r + 4}V${y + a}M${x - r - 4} ${y}H${x - a}M${x + r + 4} ${y}H${x + a}`),
+        `<text x="${lx}" y="${y - 3}" text-anchor="${rtl ? 'end' : 'start'}">${names}</text>`,
+        label(lx, y + 15, at(lat, lon, 2), 'sm', rtl ? 'end' : 'start'), '</g>');
+    }
+  }
+  // the leader from the farm label to its farm
+  const c = BOX.card, sh = BOX.sheet;
+  if (S.selected >= 0 && c && sh) {
+    const f = S.farms[S.selected], close = S.sheetAlpha > 0 && f.spot, spot = close ? f.spot : f.center;
+    // up close the leader ends just over the person's head, clear of it
+    let [x, y] = vp.project([spot[0], spot[1], (f.ground ?? f.rawGround ?? 0) + (close ? CONFIG.person : 0)]);
+    if (close) y -= 14;
+    const inside = (b, m) => x > b.left - m && x < b.right + m && y > b.top - m && y < b.bottom + m;
+    if (onScreen(x, y, 4) && !inside(c, 12) && !(inside(sh, 4) && sh.height > 0)) {
+      let ax, ay, ex, ey;
+      if (phone()) { ax = rtl ? c.right - 32 : c.left + 32; ay = c.top; ex = ax; ey = ay - 20; }
+      else { ax = rtl ? c.right : c.left; ay = c.top + 38; ex = ax + (rtl ? 24 : -24); ey = ay; }
+      const dx = x - ex, dy = y - ey, d = Math.hypot(dx, dy), r = 7;
+      if (d > r + 8 && (phone() ? y < ey : rtl ? x > ex : x < ex)) {
+        const bx = x - dx / d * (r + 3), by = y - dy / d * (r + 3);
+        out.push(line(`M${ax} ${ay}L${ex} ${ey}L${bx.toFixed(1)} ${by.toFixed(1)}`), ring(x, y, r));
+      }
+    }
+  }
+  // close up: the depth of the water marked beside the person, like a sounding on a survey sheet
+  if (S.selected >= 0 && S.sheetAlpha > 0) {
+    const f = S.farms[S.selected], spot = f.spot || f.center, h = f.depth > 0 ? f.depth / 1000 * S.rise : 0;
+    if (f.ground != null && h > 0.02) {
+      const [px, y0] = vp.project([spot[0], spot[1], f.ground]), [, y1] = vp.project([spot[0], spot[1], f.ground + h]);
+      const [, yp] = vp.project([spot[0], spot[1], f.ground + CONFIG.person]), x = px + Math.max(4, (y0 - yp) * 0.17) + 10;
+      if (onScreen(px, y0) && y0 - y1 > 6) {
+        out.push(line(`M${x - 4} ${y0}H${x + 4}M${x} ${y0}V${y1}M${x - 4} ${y1}H${x + 4}`),
+          `<text x="${x + 8}" y="${y1 + 4}" font-size="15" font-weight="700"${rtl ? ' direction="rtl" text-anchor="end"' : ''}>${fmt(h * 100)}${NB}${esc(t('cm'))}</text>`);
+      }
+    }
+  }
+  // the scale and the position of the centre of the view, in the bottom corner (not on phones)
+  if (innerWidth > 760 && innerHeight > 500 && S.placed && sh) {
+    const v = S.view, mpp = metresPerPixel(v.latitude, v.zoom), max = mpp * 150, p = 10 ** Math.floor(Math.log10(max));
+    const m = [5, 2, 1].map(k => k * p).find(k => k <= max), px = m / mpp;
+    const ex = rtl ? W - sh.right : sh.left, eb = H - sh.bottom;               // the same edges as the paper
+    const right = rtl ? ex + px : W - ex, x0 = right - px, y0 = H - eb - 22;
+    const unit = m >= 1000 ? `${fmt(m / 1000)}${NB}${t('km')}` : `${fmt(m)}${NB}${t('m')}`;
+    const seg = [0, 1, 2, 3].map(i => `<rect x="${(x0 + i * px / 4).toFixed(1)}" y="${y0}" width="${(px / 4).toFixed(1)}" height="6" fill="${i % 2 ? '#f3f5f4' : '#12202a'}"/>`).join('');
+    out.push(`<rect x="${x0 - 1.5}" y="${y0 - 1.5}" width="${px + 3}" height="9" fill="none" stroke="#0b141b" stroke-opacity=".6" stroke-width="3"/>`, seg,
+      `<rect x="${x0}" y="${y0}" width="${px}" height="6" fill="none" stroke="#f3f5f4" stroke-width="1"/>`,
+      label(x0, y0 + 20, '0', 'sm', 'start'),
+      rtl ? `<text class="sm" x="${right}" y="${y0 + 20}" direction="rtl" text-anchor="start">${unit}</text>` : label(right, y0 + 20, unit, 'sm', 'end'),
+      label(rtl ? x0 : right, y0 - 10, at(v.latitude, v.longitude, 4), 'sm', rtl ? 'start' : 'end'));
+  }
+  $('#marks').innerHTML = out.join('');
+}
+
+/* ---------- palms or water ---------- */
+function setMode(m) {
+  if (!S.n) return;
+  S.mode = m;
+  $('#mPalms').setAttribute('aria-pressed', String(m === 'palms'));
+  $('#mWater').setAttribute('aria-pressed', String(m === 'water'));
+  fade('waterAlpha', m === 'water' ? 1 : 0, 600);
+  renderLegend(); remember();
+}
+$('#mPalms').onclick = () => setMode('palms');
+$('#mWater').onclick = () => setMode('water');
+/* Proof the team has gathered (site/data/checks.json): palms counted by hand on a few farms, and the
+   area's yearly water set against FAO WaPOR's own figure. Shown only when present. */
+const picture = v => {
+  const m = /^(\d{4})-(\d{2})/.exec(v || '');
+  return m ? new Intl.DateTimeFormat(lang === 'ar' ? 'ar-AE' : 'en-GB', {month: 'long', year: 'numeric', numberingSystem: 'latn'}).format(new Date(+m[1], +m[2] - 1, 15)) : (v || '');
+};
+function proofLines() {
+  const c = S.checks || {}, out = {};
+  const pairs = (c.palms || []).map(x => [x, S.farms.find(f => String(f.id) === String(x.farm))]).filter(([x, f]) => f && x.by_hand > 0);
+  if (pairs.length) {
+    const p = pairs.reduce((sum, [x, f]) => sum + Math.abs(f.palms - x.by_hand) / x.by_hand, 0) / pairs.length * 100;
+    out.palms = t('checkPalms', {k: fmt(pairs.length), farmsN: NOUNS[lang].farms(pairs.length), p: p < 10 ? p.toFixed(1) : fmt(p)});
+  }
+  if (c.water?.ours_mm > 0 && c.water?.wapor_mm > 0 && c.water?.year) out.water = t('checkWater', {year: c.water.year, ours: fmt(c.water.ours_mm), theirs: fmt(c.water.wapor_mm)});
+  return out;
+}
+function renderLegend() {
+  if (!S.n) { $('#legend').innerHTML = ''; return; }
+  const proof = proofLines(), more = k => proof[k] ? `<p class="proof">${proof[k]}</p>` : '';
+  if (S.mode === 'palms') { $('#legend').innerHTML = `<p class="key"><span class="sw"></span><span>${t('legendPalms')}</span></p>${more('palms')}`; return; }
+  // the same five steps as the map, each as it looks laid over the night, marked where it begins
+  const ink = [18, 32, 42], over = c => c.slice(0, 3).map((v, k) => Math.round(v * c[3] / 255 + ink[k] * (1 - c[3] / 255))).join(',');
+  const starts = ['0', '30', '60', '90', `120+${NB}${t('cm')}`];
+  $('#legend').innerHTML = `<div class="steps">${TINTS.map(([, c]) => `<span style="background:rgb(${over(c)})"></span>`).join('')}</div>
+    <div class="ticks num">${starts.map(x => `<span>${x}</span>`).join('')}</div><p>${t('legendWater')}</p>${more('water')}`;
+}
+
+/* ---------- the farm label ---------- */
+function select(fi) {
+  S.selected = fi; schedule();
+  document.body.classList.toggle('carding', fi >= 0);
+  if (fi < 0) { $('#card').classList.remove('on'); measureBoxes(); remember(); return; }
+  if (!S.hinted) { S.hinted = true; $('#hint').hidden = true; }
+  openSum(false);                                                   // on phones a new label opens on its summary
+  const f = S.farms[fi];
+  if (!f.spot) f.spot = farmSpot(f);
+  // chosen while already close up: read its ground so its water can show
+  if (f.rawGround == null) groundHeight(f.center[0], f.center[1]).then(h => { f.rawGround = h; measureGround(); schedule(); }).catch(() => {});
+  renderCard(); $('#card').classList.add('on');
+  requestAnimationFrame(measureBoxes); remember();
+}
+/* Where the person stands: just inside the edge of the farm that faces the camera, at least 2.6 m from any
+   trunk, with as few palms as possible between them and the camera. Nothing hides them, and the side of
+   the water runs right in front of them, so the eye can hold one against the other. */
+function farmSpot(f, bearing = CONFIG.close.bearing) {
+  waterCells(f);
+  const [cx, cy] = f.center, kx = 111320 * Math.cos(cy * Math.PI / 180), ky = 110570;
+  const b = bearing * Math.PI / 180, ux = -Math.sin(b), uy = -Math.cos(b);        // towards the camera, in metres east and north
+  const reach = Math.max(...f.shore.map(([x, y]) => Math.hypot((x - cx) * kx, (y - cy) * ky))) + 30;
+  const near = palmsNear(cx, cy).filter(i => Math.hypot((S.lon[i] - cx) * kx, (S.lat[i] - cy) * ky) < reach);
+  let best = null, score = Infinity;
+  for (const [sx, sy] of f.shore) {
+    if (insideFarm(f, sx + 3 * ux / kx, sy + 3 * uy / ky)) continue;             // this stretch of edge faces away
+    for (const inset of [3, 4.5, 6]) {
+      const x = sx - inset * ux / kx, y = sy - inset * uy / ky;
+      if (!insideFarm(f, x, y)) continue;
+      let blocked = 0, clear = true;
+      for (const i of near) {
+        const ex = (S.lon[i] - x) * kx, ey = (S.lat[i] - y) * ky;
+        if (ex * ex + ey * ey < 6.76) { clear = false; break; }
+        const along = ex * ux + ey * uy;
+        if (along > 0.5 && along < 22 && Math.abs(ex * uy - ey * ux) < 4) blocked++;
+      }
+      if (!clear) continue;
+      const sc = blocked * 1000 + Math.abs((x - cx) * kx * uy - (y - cy) * ky * ux);  // then as near the middle of that edge as can be
+      if (sc < score) { score = sc; best = [x, y]; }
+      break;
+    }
+  }
+  return best || f.center;
+}
+/* The close-up view: the camera stands outside the farm, CONFIG.close.height above it, looking at the
+   person over the side of the water. The zoom that puts it at that height depends on the screen's height.
+   The sun is behind the camera; if a dune would rise between the camera and the person, look from another
+   side (and stand the person on the edge that faces it). */
+async function closeView(f) {
+  const c = CONFIG.close, tilt = c.pitch * Math.PI / 180, lat = f.center[1], kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110570;
+  const reach = c.height / Math.cos(tilt), run = c.height * Math.tan(tilt);
+  const zoom = Math.min(VIEW_LIMITS.maxZoom, Math.log2(40075016.686 * Math.cos(lat * Math.PI / 180) / (512 * reach / (1.5 * innerHeight))));
+  for (const turn of [0, 90, -90, 180]) {
+    const bearing = c.bearing + turn, b = bearing * Math.PI / 180, p = farmSpot(f, bearing);
+    const g0 = landAt(p[0], p[1]) ?? await groundHeight(p[0], p[1]).catch(() => null);
+    let clear = true;
+    if (g0 != null) for (const k of [0.4, 0.7, 1, 1.25]) {   // the line of sight climbs from the person (0) to the camera (1)
+      const g = await groundHeight(p[0] - Math.sin(b) * run * k / kx, p[1] - Math.cos(b) * run * k / ky).catch(() => null);
+      if (g != null && g > g0 + c.height * k - 4) { clear = false; break; }
+    }
+    if (clear || turn === 180) { f.spot = p; return {zoom, pitch: c.pitch, bearing}; }
+  }
+}
+function renderCard() {
+  const f = S.farms[S.selected]; if (!f) return;
+  const N = NOUNS[lang], unit = `${NB}${t('m3')}`;
+  $('#cName').textContent = t('farm', {id: f.id});
+  $('#cSub').textContent = t('sub', {n: fmt(f.palms), palmsN: N.palm(f.palms), ha: f.area_ha.toFixed(1)});
+  const has = f.depth != null, cm = has ? Math.max(0, f.depth) / 10 : 0;
+  $('#cDepthBox').classList.toggle('none', !has);
+  $('#cDepth').textContent = has ? (cm >= 10 ? fmt(cm) : cm.toFixed(1)) : '–';
+  $('#cUnit').textContent = has ? t('cm') : '';
+  $('#cDepthL').textContent = !has ? t('notMeasured') : f.beyond_m3 > 0 ? t('depthL') : t('within');
+  $('#cBal').hidden = !has;
+  $('#cEq').hidden = !(has && f.beyond_m3 > 0);
+  if (has) {
+    // the sum the depth comes from: lost to the air, minus what the palms need
+    $('#cLost').textContent = fmt(f.eta_m3) + unit;
+    $('#cNeed').textContent = fmt(f.need_m3) + unit;
+    $('#cBeyond').textContent = fmt(Math.max(0, f.beyond_m3)) + unit;
+    const pools = approx(f.beyond_m3 / CONFIG.pool);
+    $('#cEq').textContent = t('eq', {pools: fmt(pools), poolsN: N.pools(pools)});
+  }
+  $('#cCoord').textContent = `${deg(f.center[1], 'N', 'S')}, ${deg(f.center[0], 'E', 'W')}`;
+  // proof: this farm's palms counted by hand, if the team has (site/data/checks.json)
+  const chk = S.checks?.palms?.find(c => String(c.farm) === String(f.id) && c.by_hand > 0);
+  $('#cCheck').hidden = !chk;
+  if (chk) $('#cCheck').textContent = t('checkFarm', {pic: picture(chk.picture), n: fmt(chk.by_hand), palmsN: N.palm(chk.by_hand), ours: fmt(f.palms)});
+  renderWeek(); renderLive();
+}
+function renderWeek() {
+  const mon = new Date().getMonth(), typical = [3.3, 4.3, 6.0, 8.0, 9.8, 10.5, 10.2, 9.6, 8.2, 6.3, 4.3, 3.3];
+  const eto = S.etoDay ?? typical[mon], etoYear = S.meta?.eto_year_mm || 2554;
+  const l = Math.round(CONFIG.needPerPalm * 1000 * eto / etoYear / 5) * 5;
+  const month = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-AE' : 'en-GB', {month: 'long'}).format(new Date(2026, mon, 15));
+  $('#cWeek').innerHTML = t(S.etoLive ? 'weekLive' : 'weekTyp', {l: fmt(l), litresN: NOUNS[lang].litres(l), mon: month});
+}
+/* what changes as you fly: the note about the sheet, and the one action (down, or back up) */
+function renderLive() {
+  const f = S.farms[S.selected]; if (!f) return;
+  const down = S.view.zoom >= 15;
+  let note = '';
+  if (f.depth > 0 && !down) note = t('noteFar');
+  else if (f.depth > 0) {                                     // the depth against a person 1.75 m tall
+    const i = [0.12, 0.5, 1.0, 1.3, 1.5, 1.65].findIndex(x => f.depth / 1000 <= x);
+    note = i < 0 ? t('noteOver') : t('noteClose', {part: TX[lang].body[i]});
+  }
+  $('#cNote').hidden = !note; $('#cNote').textContent = note;
+  const label = t(down ? 'back' : 'fly');
+  if ($('#fly').textContent !== label) $('#fly').textContent = label;
+  $('#card').classList.toggle('compact', down);
+}
+/* on phones the sum and the notes stay folded until asked for, so the farm stays in view */
+function openSum(open) {
+  $('#card').classList.toggle('open', open);
+  $('#more').setAttribute('aria-expanded', String(open));
+  $('#more').textContent = t(open ? 'less' : 'more');
+  schedule();
+}
+$('#more').onclick = () => openSum(!$('#card').classList.contains('open'));
+$('#close').onclick = () => select(-1);
+$('#fly').onclick = () => {
+  const f = S.farms[S.selected]; if (!f) return;
+  if (S.view.zoom >= 15) { S.risePending = false; flyTo(f.center[0], f.center[1], {...CONFIG.arrive, bearing: S.view.bearing - 30}, 3200); }
+  else {
+    const ms = reduced ? 0 : 3800;
+    S.rise = 0; S.risePending = true; S.landAt = Infinity;
+    // the flight starts once the height of the land is known; the water waits until it has landed
+    closeView(f).then(view => flyTo(f.spot[0], f.spot[1], view, ms, f)).then(() => { S.landAt = performance.now() + ms; setTimeout(maybeRise, ms + 80); });
+  }
+};
+/* the water rises once the camera has landed and the ground under the person is known */
+function maybeRise() {
+  const f = S.farms[S.selected];
+  if (!S.risePending || !f || f.ground == null) return;
+  const wait = S.landAt - performance.now();
+  if (wait > 0) { setTimeout(maybeRise, wait + 60); return; }
+  // landed: circle the ground exactly as drawn under the person, then let the water rise
+  if (Math.abs((S.view.position?.[2] ?? 0) - f.ground) > 0.3) {
+    S.view = {...S.view, position: [0, 0, f.ground]};
+    map.setProps({initialViewState: {...S.view, ...VIEW_LIMITS, transitionDuration: 0}});
+  }
+  S.risePending = false; S.rise = 0; fade('rise', 1, 3000);
+}
+$('#compass').onclick = () => fly({bearing: 0}, 900);
+
+/* Farms in order of the water they lose beyond need. The sheet offers the first; with a label open,
+   ] and [ step to the next and the one before, so the farms can be read without a mouse. */
+const ranked = () => S.farms.map((f, i) => [f.depth ?? -1, i]).filter(([d]) => d > 0).sort((a, b) => b[0] - a[0]).map(([, i]) => i);
+function showRank(k) {
+  const r = ranked(); if (!r.length) return;
+  const fi = r[(k % r.length + r.length) % r.length], f = S.farms[fi];
+  if (S.mode !== 'water') setMode('water');
+  select(fi);
+  flyTo(f.center[0], f.center[1], {zoom: 14.2, pitch: 58, bearing: S.view.bearing}, 1800, f);
+}
+$('#worst').onclick = () => showRank(0);
+
+/* ---------- the sheet: the title, the flight, then one number and one sentence ---------- */
+function page(id) {
+  const next = $(`#p-${id}`), cur = [...document.querySelectorAll('.page')].find(p => !p.hidden);
+  if (cur === next) return;
+  if (!cur) { next.hidden = false; return; }
+  cur.classList.add('out');
+  setTimeout(() => {
+    cur.hidden = true; cur.classList.remove('out');
+    next.classList.add('out'); next.hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => { next.classList.remove('out'); schedule(); }));
+  }, 240);
+}
+function renderCount(shown) { $('#count').textContent = fmt(shown); }
+function renderLead() {
+  if (!S.n) { $('#lead').innerHTML = ''; return; }
+  const N = NOUNS[lang], measured = S.farms.filter(f => f.beyond_m3 != null);
+  const v = {palmsN: N.palms(S.n), farms: fmt(S.farms.length), farmsN: N.farms(S.farms.length)};
+  if (!measured.length) { $('#lead').innerHTML = t('leadDry', v); return; }
+  const beyond = measured.reduce((s, f) => s + Math.max(0, f.beyond_m3), 0), pools = approx(beyond / CONFIG.pool);
+  $('#lead').innerHTML = t('lead', {...v, beyond: beyond >= 1e6 ? t('million', {v: (beyond / 1e6).toFixed(1)}) : fmt(beyond) + NB + t('m3'),
+    pools: fmt(pools), poolsN: N.pools(pools)});
+}
+
+/* ---------- language ---------- */
+function renderText() {
+  const html = document.documentElement;
+  html.lang = lang; html.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = t(el.dataset.t); });
+  $('#lang').textContent = t('lang'); $('#lang').lang = lang === 'ar' ? 'en' : 'ar';
+  $('#compass').setAttribute('aria-label', t('north'));
+  $('#close').setAttribute('aria-label', t('close'));
+  $('#mPalms').title = t('mPalmsKey'); $('#mWater').title = t('mWaterKey');
+  $('#sources').innerHTML = TX[lang].credits.map(line => `<p>${line.split('{x}').join(CONFIG.exaggeration)}</p>`).join('');
+  $('#hint').textContent = t(coarse ? 'hintTap' : 'hintClick');
+  $('#more').textContent = t($('#card').classList.contains('open') ? 'less' : 'more');
+  $('#worst').textContent = t('worst'); $('#modes').setAttribute('aria-label', t('view'));
+  $('#story').textContent = t('story'); $('#stop').textContent = t('stop');
+  if (noticeKey) notice(noticeKey);
+  if (S.stage === 'flight') $('#altitude').textContent = t('alt', {v: altitudeKm()});
+  if (S.stage === 'ledger') { renderCount(S.n * S.palmsAlpha); renderLead(); }
+  renderLegend();
+  if (S.selected >= 0) renderCard();
+  schedule();
+}
+$('#lang').onclick = () => {
+  lang = lang === 'en' ? 'ar' : 'en'; renderText(); remember(); requestAnimationFrame(measureBoxes);
+  // the paper swaps sides with the language, so move what you are looking at to the side left clear
+  const f = S.farms[S.selected];
+  if (!S.entered) placeStart();
+  else if (f && !phone()) {
+    const here = {zoom: S.view.zoom, pitch: S.view.pitch, bearing: S.view.bearing};
+    // up close, keep the person where they were looked at; further out, the farm
+    if (S.view.zoom >= 15 && f.spot && f.ground != null) aim(f.spot[0], f.spot[1], f.ground, here, 900);
+    else flyTo(f.center[0], f.center[1], here, 900);
+  }
+};
+
+/* ---------- the entrance: from orbit down into Liwa, then the palms come on ---------- */
+async function enter() {
+  if (S.entered) return; S.entered = true;
+  S.stage = 'flight'; renderText(); page('flight');
+  document.documentElement.classList.add('entered');
+  const [lon, lat] = liwa();
+  await flyTo(lon, lat, CONFIG.arrive, 7500);
+  const bloom = () => {
+    S.stage = 'ledger'; page('ledger'); fade('reticle', 0, 900);
+    S.bloomR = reduced ? Infinity : 0; S.palmsAlpha = reduced ? 0 : 1;
+    ledgerReady();
+    if (HASH.get('mode') === 'water') setMode('water');
+    lightUp();
+  };
+  const t0 = performance.now(), wait = () => {
+    // the palms come on once the land under the end of the flight has loaded (or after 10 s, whatever happens)
+    const flown = performance.now() - t0 > (reduced ? 0 : 6400), landed = S.landReady > t0 + (reduced ? 0 : 6000);
+    if (flown && (landed || performance.now() - t0 > (reduced ? 2500 : 10400))) bloom(); else setTimeout(wait, 150);
+  };
+  wait();
+}
+$('#enter').onclick = enter;
+/* The palms come on as a wave from the heart of the oasis, and the count is exactly the lights that are
+   on: the wave reaches the k-th nearest palm when the count reads k. With reduced motion, they fade in. */
+function lightUp() {
+  const t0 = performance.now(), dur = reduced ? 600 : 3400;
+  const step = now => {
+    const u = Math.min(1, (now - t0) / dur);
+    if (reduced) { S.palmsAlpha = u; renderCount(S.n); }
+    else {
+      const e = u < .5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2, k = Math.round(e * S.n);
+      S.bloomR = !S.n || k >= S.n ? Infinity : S.ranked[k];
+      renderCount(k);
+    }
+    schedule();
+    if (u < 1) requestAnimationFrame(step); else { S.bloomR = Infinity; S.palmsAlpha = 1; renderCount(S.n); schedule(); }
+  };
+  requestAnimationFrame(step);
+}
+/* the sheet once you have arrived: the count, the sentence, the hint and the way to the worst farm */
+function ledgerReady() {
+  $('#sheet').classList.toggle('empty', !S.n);
+  if (!S.n) return;
+  renderLead(); renderCount(S.bloomR === Infinity ? S.n * S.palmsAlpha : 0);
+  $('#hint').hidden = S.hinted;
+  $('#worst').hidden = !ranked().length;
+}
+/* a link to a farm (#farm=63) skips the opening and flies straight to it, label open */
+function openLinked(fi) {
+  S.entered = true; S.stage = 'ledger'; S.hinted = true; S.reticle = 0; S.palmsAlpha = 1;
+  document.documentElement.classList.add('entered');
+  page('ledger'); ledgerReady(); renderCount(S.n);
+  if (HASH.get('mode') === 'water') setMode('water');
+  const f = S.farms[fi]; select(fi);
+  flyTo(f.center[0], f.center[1], {zoom: 14.2, pitch: 58, bearing: CONFIG.arrive.bearing}, 4200, f);
+}
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input, textarea')) return;
+  if (S.story) { endStory(); return; }                          // any key hands control back
+  if (e.key === 'p' || e.key === 'P') { story(); return; }
+  if (e.key === 'Enter' && !S.entered) { e.preventDefault(); enter(); }
+  else if (e.key === '1') setMode('palms');
+  else if (e.key === '2') setMode('water');
+  else if (e.key === 'Escape') select(-1);
+  else if ((e.key === ']' || e.key === '[') && S.stage === 'ledger') showRank(ranked().indexOf(S.selected) + (e.key === ']' ? 1 : -1));
+});
+addEventListener('resize', () => { measureBoxes(); if (!S.entered) placeStart(); });
+$('#card').addEventListener('transitionend', measureBoxes);
+new ResizeObserver(measureBoxes).observe($('#card'));
+
+/* ---------- the story: the whole twin in about 40 seconds, for a stage or a recording ----------
+   It takes the steps a visitor would: in, the palms coming on, the water, the farm that loses the most,
+   down among its palms as the water rises, Arabic, back up. Any key, click, touch or scroll hands control
+   back at once. */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function until(ok, ms) { const t0 = performance.now(); while (!ok() && performance.now() - t0 < ms) await sleep(100); }
+async function story() {
+  if (S.story || !webgl) return;
+  const run = S.story = performance.now(), on = () => S.story === run;
+  $('#stop').hidden = false;
+  const steps = [
+    async () => { if (!S.entered) enter(); await until(() => S.stage === 'ledger' && S.bloomR === Infinity && S.palmsAlpha === 1, 20000); await sleep(2200); },
+    async () => { setMode('water'); await sleep(2800); },
+    async () => { showRank(0); await sleep(4200); },
+    async () => { if (S.selected < 0) return; $('#fly').click(); await until(() => S.rise >= 1, 12000); await sleep(3000); },
+    async () => { $('#lang').click(); await sleep(3600); if (on()) { $('#lang').click(); await sleep(900); } },   // the same, in the other language
+    async () => { if (S.selected >= 0 && S.view.zoom >= 15) $('#fly').click(); await sleep(3600); }];
+  for (const step of steps) {
+    if (!on() || (S.stage === 'ledger' && !S.n)) break;
+    await step();
+  }
+  if (on()) endStory();
+}
+function endStory() { S.story = 0; $('#stop').hidden = true; }
+$('#story').onclick = story;
+$('#stop').onclick = endStory;
+['pointerdown', 'wheel', 'touchstart'].forEach(type => addEventListener(type, e => {
+  if (S.story && !(e.target.closest && e.target.closest('#story'))) endStory();
+}, {capture: true, passive: true}));
+
+/* on phones the farm label sits just above what is left of the sheet, its sources, so they stay on screen */
+new ResizeObserver(([e]) => {
+  document.documentElement.style.setProperty('--sheet-h', `${Math.ceil(e.target.getBoundingClientRect().height)}px`);
+  measureBoxes();
+}).observe($('#sheet'));
+
+/* ---------- this week's water, live when the forecast can be reached ---------- */
+async function forecast() {
+  try {
+    const [lon, lat] = liwa();
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=et0_fao_evapotranspiration&forecast_days=7&timezone=Asia%2FDubai`);
+    const v = ((await r.json()).daily?.et0_fao_evapotranspiration || []).filter(x => typeof x === 'number');
+    if (v.length) { S.etoDay = v.reduce((a, b) => a + b, 0) / v.length; S.etoLive = true; if (S.selected >= 0) renderWeek(); }
+  } catch (e) { /* offline: the label uses a typical value for the month */ }
+}
+
+/* ---------- start ---------- */
+window.twin = {map, S, CONFIG, select, setMode, schedule};   // handy in the browser console while you build
+renderText();
+schedule();
+const fontsIn = Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 1500))]);
+if (!webgl) { notice('noWebgl'); $('#enter').hidden = true; }
+Promise.all([loadData(), fontsIn]).then(() => {
+  placeStart(); measureBoxes(); forecast();
+  const id = HASH.get('farm'), fi = id && webgl ? S.farms.findIndex(f => String(f.id) === id) : -1;
+  if (fi >= 0) openLinked(fi);
+});

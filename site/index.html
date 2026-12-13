@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Liwa Twin | توأم ليوا</title>
+<meta name="description" content="Every date palm in the Liwa oasis, Al Dhafra, found in a 1 m tree-height map and stood on the dunes in 3D, with the water each farm loses to the air beyond what its palms need.">
+<meta name="theme-color" content="#12202a">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Liwa Twin">
+<meta property="og:title" content="Liwa Twin | توأم ليوا">
+<meta property="og:description" content="Every date palm in Liwa, counted from space, and the water each farm loses to the air.">
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="كل نخلة في ليوا. Every palm in Liwa, counted from space.">
+<meta property="og:locale" content="en_AE">
+<meta property="og:locale:alternate" content="ar_AE">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://unpkg.com">
+<link rel="preconnect" href="https://s3.amazonaws.com" crossorigin>
+<link rel="preconnect" href="https://tiles.maps.eox.at" crossorigin>
+<link rel="preload" href="https://unpkg.com/deck.gl@9.4.2/dist.min.js" as="script">
+<link rel="preload" href="fonts/falaj-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/falaj-light.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "WebApplication",
+ "name": "Liwa Twin", "alternateName": "توأم ليوا", "inLanguage": ["en", "ar"],
+ "description": "Every date palm in the Liwa oasis, found in a 1 m tree-height map and stood on the dunes in 3D, with the water each farm loses to the air beyond what its palms need.",
+ "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "browserRequirements": "Requires WebGL 2",
+ "isAccessibleForFree": true,
+ "spatialCoverage": {"@type": "Place", "name": "Liwa Oasis, Al Dhafra, Abu Dhabi",
+   "geo": {"@type": "GeoCoordinates", "latitude": 23.12, "longitude": 53.78}}}
+</script>
+<style>
+/* Liwa Twin is drawn like a survey sheet laid over a living scene.
+   Paper is what you read: the sheet in the corner (first the title, then the legend) and the
+   label of the farm you choose. Marks drawn on the scene are geometry: where Liwa is, which farm
+   the label belongs to, the scale and the position of the view.
+
+   Type is our own. Falaj (fonts/falaj-*.woff2) was drawn for this project in tools/type/falaj.py:
+   a monoline Latin and a geometric Kufi on one grid, every stroke ending in a level or upright cut.
+   Falaj sets all English and every Arabic name or heading. Arabic sentences below 20 px are set in
+   IBM Plex Sans Arabic, which is drawn for reading at that size: "Falaj Text" is the same font
+   limited to Latin, so the browser moves to Plex for Arabic by itself.
+
+   Colour means one thing each: yellow is a palm, cyan is water lost. Ink is the night sky. */
+
+@font-face{font-family:"Falaj";src:url(fonts/falaj-light.woff2) format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:"Falaj";src:url(fonts/falaj-regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Falaj";src:url(fonts/falaj-bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Falaj Text";src:url(fonts/falaj-regular.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:"Falaj Text";src:url(fonts/falaj-bold.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:"IBM Plex Sans Arabic";src:url(fonts/ibm-plex-sans-arabic-400.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"IBM Plex Sans Arabic";src:url(fonts/ibm-plex-sans-arabic-600.woff2) format("woff2");font-weight:600;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFC}
+
+:root{
+  /* colour */
+  --night:#12202a;                 /* the sky overhead, and the ink everything is printed in */
+  --ink:#12202a;
+  --ink-2:#55636e;
+  --rule:rgba(18,32,42,.18);
+  --paper:#f4f5f2;
+  --on-map:#f3f5f4;                /* type set straight on the scene */
+  --on-map-2:#a9b4bb;
+  --palm:#f5cf5f;                  /* a palm */
+  --water-ink:#0b6b7d;             /* water lost, printed on paper */
+  /* type: Falaj for display and Latin text; Plex takes over for small Arabic */
+  --display:"Falaj","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --text:"Falaj Text","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --t-micro:12px;   --l-micro:16px;    /* sources, scale, coordinates */
+  --t-label:13px;   --l-label:18px;    /* labels, controls, notes */
+  --t-body:15px;    --l-body:22px;     /* sentences */
+  --t-name:24px;                       /* a farm's name */
+  --t-head:28px;                       /* the English title, the flight */
+  --t-ar:60px;                         /* the Arabic title */
+  --t-count:56px;                      /* the palm count */
+  --t-depth:76px;                      /* the water depth */
+  /* space: a 4 px grid */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+  --frame:24px;      /* distance from every edge */
+  --pad:24px;        /* inside paper */
+  --tap:44px;        /* smallest thing you can press */
+  --furn:64px;       /* room kept for the scale in the corner */
+  /* edges, clear of notches and the home bar */
+  --edge-t:max(var(--frame),env(safe-area-inset-top));
+  --edge-b:max(var(--frame),env(safe-area-inset-bottom));
+  --edge-x:max(var(--frame),env(safe-area-inset-left),env(safe-area-inset-right));
+  /* motion: things arrive fast and settle; nothing starts slow */
+  --ease-out:cubic-bezier(.23,1,.32,1);
+}
+@media (max-width:760px){
+  :root{--frame:12px;--pad:16px;--t-ar:44px;--t-head:22px;--t-count:44px;--t-depth:60px;--t-name:22px;--furn:0px}
+}
+@media (min-width:761px) and (max-height:800px){:root{--t-depth:60px;--t-count:48px}}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--on-map);
+  font:400 var(--t-body)/var(--l-body) var(--text);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,p,dl,dd{margin:0}
+@media (pointer:fine){html{overscroll-behavior:none}}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+::selection{background:var(--palm);color:var(--ink)}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--palm);outline-offset:2px}
+.paper :focus-visible{outline-color:var(--ink)}
+.num{font-variant-numeric:tabular-nums}
+.nw{white-space:nowrap}
+:lang(ar){--l-body:26px;--l-label:21px;--l-micro:19px}
+
+/* the scene */
+#sky{position:fixed;inset:0;background:linear-gradient(180deg,#0e1820 0%,#1a2733 52%,#34414d 100%)}
+#map{position:fixed;inset:0}
+#marks{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;font-family:var(--display);direction:ltr}
+#marks .h{fill:none;stroke:#0b141b;stroke-opacity:.6;stroke-width:3.5;stroke-linecap:square}
+#marks .l{fill:none;stroke:var(--on-map);stroke-width:1.25;stroke-linecap:square}
+#marks text{fill:var(--on-map);stroke:#0b141b;stroke-opacity:.6;stroke-width:3px;stroke-linejoin:round;paint-order:stroke;font-variant-numeric:tabular-nums}
+#marks .sm{font:400 12px var(--text);fill:var(--on-map-2)}
+
+/* top row on the scene: the name, then the compass and the language */
+#top{position:fixed;top:var(--edge-t);inset-inline:var(--edge-x);height:var(--tap);display:flex;align-items:center;
+  justify-content:space-between;pointer-events:none}
+#top>*{pointer-events:auto}
+#mark{display:flex;align-items:center;gap:var(--s3);font:700 16px/1 var(--display);direction:ltr;opacity:0;transition:opacity .8s var(--ease-out)}
+#mark i{width:1px;height:14px;background:currentColor;opacity:.45}
+#tools{display:flex;align-items:center;gap:var(--s1)}
+.ctl{min-height:var(--tap);min-width:var(--tap);display:inline-flex;align-items:center;justify-content:center;
+  font:400 var(--t-label)/1 var(--text);color:var(--on-map-2);transition:color .15s ease,transform .16s var(--ease-out)}
+#lang{justify-content:flex-end;font-size:14px}
+#compass{opacity:0;transition:opacity .8s var(--ease-out),color .15s ease,transform .16s var(--ease-out)}
+#compass svg{width:26px;height:26px;display:block}
+.entered #mark,.entered #compass{opacity:1}
+
+/* paper */
+.paper{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(5,10,14,.4),0 24px 48px -28px rgba(5,10,14,.85);
+  color-scheme:light;scrollbar-width:thin;scrollbar-color:rgba(18,32,42,.3) transparent;overscroll-behavior:contain}
+.rule{height:1px;background:var(--rule);margin:var(--s4) calc(-1 * var(--pad))}
+.btn{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);width:100%;min-height:var(--tap);
+  padding:0 var(--s4);background:var(--ink);color:var(--paper);font:400 14px/1 var(--text);transition:background-color .15s ease,transform .16s var(--ease-out)}
+.link{display:inline-flex;align-items:center;min-height:var(--tap);font:400 var(--t-label)/1.3 var(--text);color:var(--ink);text-align:start;
+  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;transition:transform .16s var(--ease-out)}
+/* pressing anything gives way a little, so you feel the press land */
+.btn:active,.ctl:active,.link:active,#modes button:active,.x:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover{background:#21323e}
+  .ctl:hover{color:var(--on-map)}
+  .link:hover{text-decoration-thickness:2px}
+  #modes button:hover,.x:hover{color:var(--ink)}
+}
+.btn .ar{font:400 16px/1 var(--display)}
+
+/* the sheet: the title, then the flight, then the legend of what you see */
+#sheet{position:fixed;inset-inline-start:var(--edge-x);bottom:var(--edge-b);width:min(400px,calc(50vw - 1.5 * var(--edge-x)));padding:var(--pad);overflow:auto;
+  max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4));opacity:0;transition:opacity .6s var(--ease-out)}
+.ready #sheet{opacity:1}
+.strip{margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) var(--pad);padding:var(--s2) var(--pad);background:var(--ink);color:var(--paper);
+  font:400 var(--t-label)/var(--l-label) var(--text)}
+.page{transition:opacity .24s var(--ease-out)}
+.page.out{opacity:0}
+#title-ar{font:400 var(--t-ar)/1.25 var(--display);direction:rtl;text-align:right;margin-top:-8px}
+#title-en{margin-top:var(--s2);font:300 var(--t-head)/1.2 var(--display);text-wrap:balance}
+#about{margin-top:var(--s4);color:var(--ink-2);text-wrap:pretty}
+#enter{margin-top:var(--s5)}
+#story{margin:var(--s1) 0 calc(-1 * var(--s3))}
+#stop{color:var(--on-map);padding-inline:var(--s2)}
+.proof{margin-top:var(--s2);color:var(--ink)}
+#cCheck{margin-top:var(--s2);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink);text-wrap:pretty}
+#flight{font:300 var(--t-head)/1.2 var(--display);text-wrap:balance}
+#altitude{margin-top:var(--s2);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
+#count{font:300 var(--t-count)/1 var(--display);letter-spacing:-.01em;margin-top:-4px}
+#lead{margin-top:var(--s3);text-wrap:pretty}
+#lead b{font-weight:700}
+#modes{display:flex;gap:var(--s5);margin:calc(-1 * var(--s2)) 0 0}
+#modes button{position:relative;min-height:var(--tap);font:400 var(--t-label)/1 var(--text);color:var(--ink-2);transition:color .15s ease,transform .16s var(--ease-out)}
+#modes button[aria-pressed=true]{color:var(--ink)}
+#modes button[aria-pressed=true]::after{content:"";position:absolute;inset-inline:0;bottom:10px;height:2px;background:var(--ink)}
+#legend{font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
+#legend .key{display:flex;gap:var(--s2);align-items:baseline}
+#legend .sw{flex:none;width:10px;height:10px;background:var(--palm);box-shadow:0 0 0 1px var(--ink);transform:translateY(-1px)}
+#legend .steps,#legend .ticks{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+#legend .steps{height:12px;margin-top:var(--s1)}
+#legend .steps span{box-shadow:0 0 0 1px var(--ink)}
+#legend .ticks{margin:var(--s1) 0 var(--s2);font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--ink);white-space:nowrap}
+#hint{margin-top:var(--s3);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink)}
+#worst{margin-bottom:calc(-1 * var(--s3))}
+#sources{font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--ink-2);text-wrap:pretty}
+#sources p+p{margin-top:2px}
+#sources a{color:inherit;text-underline-offset:2px}
+#sheet.empty .lg-only{display:none}
+
+/* the farm label: a specimen label, tied to its farm by a leader line */
+#card{position:fixed;top:calc(var(--edge-t) + var(--tap) + var(--s4));inset-inline-end:var(--edge-x);width:min(380px,calc(50vw - 1.5 * var(--edge-x)));padding:var(--pad);overflow:auto;
+  max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4) - var(--furn));
+  opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s var(--ease-out),transform .18s var(--ease-out)}
+#card.on{opacity:1;transform:none;pointer-events:auto;transition-duration:.28s}
+#card .head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s4)}
+#cName{font:700 var(--t-name)/1.15 var(--display);text-wrap:balance}
+#cSub{margin-top:var(--s2);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
+#cCoord{font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--ink-2);direction:ltr;unicode-bidi:isolate}
+[dir=rtl] #cCoord{text-align:end}
+.x{position:relative;flex:none;width:var(--tap);height:var(--tap);margin-block-start:-12px;margin-inline-end:-14px;color:var(--ink-2);transition:color .15s ease,transform .16s var(--ease-out)}
+.x::before,.x::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:1.5px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg)}
+.x::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.depth{display:flex;align-items:baseline;gap:var(--s2);color:var(--water-ink);font:300 var(--t-depth)/1 var(--display);letter-spacing:-.015em}
+#cUnit{font:400 var(--t-head)/1 var(--display);letter-spacing:0}
+.depth.none{color:var(--ink-2)}
+#cDepthL{margin-top:var(--s3);text-wrap:pretty}
+.bal{font:400 var(--t-label)/var(--l-label) var(--text)}
+.bal div{display:grid;grid-template-columns:1fr auto;align-items:baseline;padding:3px 0}
+.bal dt{display:grid;grid-template-columns:16px 1fr;color:var(--ink-2)}
+.bal .op{color:var(--ink-2)}
+.bal dd{white-space:nowrap;text-align:end}
+.bal .sum{border-top:1px solid var(--ink);margin-top:var(--s1);padding-top:var(--s1)}
+.bal .sum dt,.bal .sum dd,.bal .sum .op{color:var(--ink);font-weight:700}
+#cEq{text-align:end;font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
+#cWeek,#cNote{font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
+#cNote{margin-top:var(--s2)}
+#fly{margin-top:var(--s4)}
+.more{display:none}
+@media (min-width:761px) and (max-height:800px){
+  :root{--pad:20px}
+  .rule{margin-block:var(--s3)}
+}
+
+/* where the sheet and a farm label cannot both stand beside the scene, the open label takes the room and
+   the sheet keeps only its sources (and the test-data strip) */
+@media (max-width:1100px){
+  .carding #sheet .page,.carding #sheet .rule.src{display:none}
+}
+/* phones held upright: the sheet and the label stack along the bottom; held sideways, they sit side by side */
+@media (max-width:760px) and (orientation:portrait){
+  #sheet{inset-inline:var(--edge-x);width:auto}
+  .entered #sheet{max-height:52%}
+  #sheet .rule.src{margin-block:var(--s3)}
+  #sources p{display:inline}
+  #sources p+p::before{content:" "}
+  #card{top:auto;bottom:calc(var(--edge-b) + var(--sheet-h,0px) + var(--s2));inset-inline:var(--edge-x);width:auto;
+    max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4) - var(--sheet-h,0px))}
+}
+/* little room (phones, short or zoomed windows): the label opens on its summary, the sum and the notes
+   unfold on request, and close up it keeps only the depth and the way back */
+@media (max-width:760px) and (orientation:portrait),(max-height:500px){
+  .more{display:inline-flex;margin-bottom:calc(-1 * var(--s3))}
+  #card:not(.open) #cMore{display:none}
+  #card.compact #cSub,#card.compact #cCoord,#card.compact .more,#card.compact #cMore{display:none}
+}
+/* the smallest phones, and windows only a few hundred pixels high: the title and the way in fit without scrolling */
+@media (max-width:760px) and (orientation:portrait) and (max-height:620px),(max-height:500px){
+  #about{display:none}
+}
+/* the story is for a stage or a recording, so phones and short windows go without it */
+@media (max-width:760px) and (orientation:portrait),(max-height:500px){
+  #story{display:none}
+}
+@media (max-height:500px){
+  :root{--t-ar:40px;--t-head:20px;--t-count:40px;--t-depth:52px;--t-name:20px;--pad:16px;--furn:0px}
+  html:not(.entered) #sheet{max-height:calc(100% - var(--edge-t) - var(--edge-b))}
+  #sources p{display:inline}
+  #sources p+p::before{content:" "}
+}
+@media (prefers-reduced-motion:reduce){
+  #card,#card.on{transform:none}
+  .btn:active,.ctl:active,.link:active,#modes button:active,.x:active{transform:none}
+}
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<div id="map"></div>
+<svg id="marks" aria-hidden="true"></svg>
+
+<header id="top">
+  <h1 id="mark" translate="no"><span lang="en">Liwa Twin</span><i aria-hidden="true"></i><span lang="ar">توأم ليوا</span></h1>
+  <div id="tools">
+    <button id="stop" class="ctl" type="button" hidden></button>
+    <button id="compass" class="ctl" type="button" aria-label="Point north"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><path d="M13 4.5l2.8 8.5h-5.6z" fill="#f5cf5f"/><path d="M13 21.5l-2.8-8.5h5.6z" fill="currentColor" fill-opacity=".6"/></svg></button>
+    <button id="lang" class="ctl" type="button" lang="ar">عربي</button>
+  </div>
+</header>
+
+<section id="sheet" class="paper" aria-labelledby="title-en">
+  <p class="strip" id="notice" hidden></p>
+  <div class="page" id="p-intro">
+    <p id="title-ar" lang="ar">كل نخلة في ليوا</p>
+    <p id="title-en" lang="en">Every palm in Liwa, counted from space.</p>
+    <p id="about" data-t="about"></p>
+    <button id="enter" class="btn" type="button"><span lang="en">Enter Liwa</span><span class="ar" lang="ar">ادخل ليوا</span></button>
+    <button id="story" class="link" type="button" aria-keyshortcuts="p"></button>
+  </div>
+  <div class="page" id="p-flight" hidden>
+    <p id="flight" data-t="flight"></p>
+    <p id="altitude" class="num"></p>
+  </div>
+  <div class="page" id="p-ledger" hidden>
+    <div id="count" class="num lg-only" aria-hidden="true">0</div>
+    <p id="lead" class="lg-only" aria-live="polite"></p>
+    <div class="rule lg-only"></div>
+    <div id="modes" class="lg-only" role="group" aria-label="View">
+      <button type="button" id="mPalms" aria-pressed="true" aria-keyshortcuts="1" data-t="mPalms">Palms</button>
+      <button type="button" id="mWater" aria-pressed="false" aria-keyshortcuts="2" data-t="mWater">Water</button>
+    </div>
+    <div id="legend" class="lg-only"></div>
+    <p id="hint" class="lg-only" hidden></p>
+    <button id="worst" class="link lg-only" type="button" aria-keyshortcuts="]" hidden></button>
+  </div>
+  <div class="rule src"></div>
+  <div id="sources" translate="no"></div>
+</section>
+
+<aside id="card" class="paper" aria-labelledby="cName" aria-live="polite">
+  <div class="head">
+    <div><h2 id="cName"></h2><p id="cSub"></p><p id="cCoord" class="num"></p><p id="cCheck" hidden></p></div>
+    <button id="close" class="x" type="button" aria-label="Close"></button>
+  </div>
+  <div class="rule"></div>
+  <div class="depth" id="cDepthBox"><span id="cDepth"></span><span id="cUnit"></span></div>
+  <p id="cDepthL"></p>
+  <button id="more" class="link more" type="button" aria-expanded="false" aria-controls="cMore"></button>
+  <div id="cMore">
+    <div class="rule"></div>
+    <dl class="bal num" id="cBal">
+      <div><dt><span class="op"></span><span data-t="rLost">Lost to the air</span></dt><dd id="cLost"></dd></div>
+      <div><dt><span class="op">−</span><span data-t="rNeed">What the palms need</span></dt><dd id="cNeed"></dd></div>
+      <div class="sum"><dt><span class="op">=</span><span data-t="rBeyond">Beyond need</span></dt><dd id="cBeyond"></dd></div>
+    </dl>
+    <p id="cEq"></p>
+    <div class="rule"></div>
+    <p id="cWeek"></p>
+    <p id="cNote"></p>
+  </div>
+  <button id="fly" class="btn" type="button"></button>
+</aside>
+
+<script>
+  // show the sheet once its fonts are in, so it never flashes in a stand-in face
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => document.documentElement.classList.add('ready'));
+  setTimeout(() => document.documentElement.classList.add('ready'), 1500);
+</script>
+<script src="https://unpkg.com/deck.gl@9.4.2/dist.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

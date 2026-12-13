@@ -1,0 +1,165 @@
+"""Steps 2 and 4: turn the palms into farms, add the water, and write the files the website reads.
+
+    python pipeline/farms.py                          (palms and farms only, after Step 2)
+    python pipeline/farms.py --eta work/liwa_eta_2025.tif   (with water, after Step 4)
+
+Farms come from the palms themselves: palms that stand within about 15 m of each other
+form one block, and every block with at least MIN_PALMS palms is a farm.
+
+Water: the Earth Engine export from Step 4 gives the water lost to the air in a year
+(mm) for every 30 m pixel. A farm's water = the sum over its outline. What the palms need
+= palms x 50 m³ (Environment Agency – Abu Dhabi sap-flow study: 43–57 m³ a palm a year).
+
+Writes site/data/palms.bin, site/data/farms.json and site/data/meta.json.
+"""
+import argparse
+import csv
+import json
+import math
+import os
+import sys
+
+import numpy as np
+import rasterio
+from rasterio import features
+from rasterio.transform import Affine
+from rasterio.warp import transform_geom
+from scipy import ndimage
+from shapely.geometry import shape, mapping, Polygon
+
+CELL = 4.0          # metres: palms are placed on a grid this fine to find the blocks
+JOIN = 7.5          # metres: palms closer than about twice this belong to the same block
+MIN_PALMS = 30      # smaller groups are gardens, roadside rows or stray trees, not farms
+NEED = 50.0         # m³ a palm a year
+
+
+def load_palms(path):
+    with open(path) as fh:
+        rows = list(csv.DictReader(fh))
+    if not rows:
+        sys.exit(f"{path} has no palms. Run Step 2 first, or try a box with farms in it.")
+    lon = np.array([float(r["lon"]) for r in rows])
+    lat = np.array([float(r["lat"]) for r in rows])
+    h = np.array([float(r["height_m"]) for r in rows])
+    return lon, lat, h
+
+
+def find_farms(lon, lat):
+    """Label each palm with a farm number (-1 = not in a farm) and return the farm outlines."""
+    lat0, lon0 = lat.mean(), lon.mean()
+    kx, ky = 111320 * math.cos(math.radians(lat0)), 110574.0
+    x, y = (lon - lon0) * kx, (lat - lat0) * ky
+    xmin, ymax = x.min() - 50, y.max() + 50
+    cols = ((x - xmin) / CELL).astype(int)
+    rows = ((ymax - y) / CELL).astype(int)
+    grid = np.zeros((rows.max() + 14, cols.max() + 14), bool)
+    grid[rows, cols] = True
+    r = int(math.ceil(JOIN / CELL))
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+    blob = ndimage.binary_dilation(grid, structure=(xx ** 2 + yy ** 2) <= r * r)
+    blob = ndimage.binary_fill_holes(blob)
+    labels, n = ndimage.label(blob, structure=np.ones((3, 3)))
+    palm_label = labels[rows, cols]
+    counts = np.bincount(palm_label, minlength=n + 1)
+    keep = [lab for lab in range(1, n + 1) if counts[lab] >= MIN_PALMS]
+    farm_of_label = {lab: i for i, lab in enumerate(keep)}
+    farm = np.array([farm_of_label.get(lab, -1) for lab in palm_label])
+    tr = Affine(CELL, 0, xmin, 0, -CELL, ymax)            # grid cell -> local metres
+    outlines = []
+    for lab in keep:
+        polys = [shape(g) for g, v in features.shapes(labels.astype(np.int32), mask=labels == lab, transform=tr) if v == lab]
+        poly = max(polys, key=lambda p: p.area)
+        poly = Polygon(poly.exterior).simplify(CELL, preserve_topology=True)
+        ring = [((px / kx) + lon0, (py / ky) + lat0) for px, py in poly.exterior.coords]
+        outlines.append((ring, poly.area))
+    return farm, outlines
+
+
+def farm_water(eta_path, outlines):
+    """Water lost to the air in a year (m³) inside each farm outline, from the Earth Engine export."""
+    out = []
+    with rasterio.open(eta_path) as ds:
+        eta = ds.read(1).astype(np.float64)
+        eta[(eta < -1) | (eta > 5000)] = np.nan            # -9999 = no data
+        geographic = ds.crs.is_geographic
+        for ring, _ in outlines:
+            geom = transform_geom("EPSG:4326", ds.crs, {"type": "Polygon", "coordinates": [ring]})
+            mask = features.geometry_mask([geom], out_shape=eta.shape, transform=ds.transform, invert=True, all_touched=False)
+            if not mask.any():                              # farm smaller than a pixel: take the pixel under its middle
+                cx = sum(p[0] for p in ring) / len(ring); cy = sum(p[1] for p in ring) / len(ring)
+                pt = transform_geom("EPSG:4326", ds.crs, {"type": "Point", "coordinates": [cx, cy]})["coordinates"]
+                px, py = ~ds.transform * (pt[0], pt[1])
+                mask = np.zeros(eta.shape, bool)
+                if 0 <= int(py) < eta.shape[0] and 0 <= int(px) < eta.shape[1]:
+                    mask[int(py), int(px)] = True
+            rows, cols = np.nonzero(mask)
+            vals = eta[rows, cols]
+            if geographic:                                  # pixel area in m² depends on latitude
+                lats = ds.transform.f + (rows + 0.5) * ds.transform.e
+                area = abs(ds.transform.a * ds.transform.e) * (111320 * np.cos(np.radians(lats))) * 110574
+            else:
+                area = np.full(len(vals), abs(ds.transform.a * ds.transform.e))
+            ok = np.isfinite(vals)
+            if not ok.any():
+                out.append((None, None)); continue
+            mean_mm = float(np.average(vals[ok], weights=area[ok]))
+            out.append((mean_mm, mean_mm / 1000.0))         # mm, and m³ per m²
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--palms", default="work/palms_raw.csv")
+    ap.add_argument("--eta", help="the Earth Engine export from Step 4 (yearly water lost to the air, mm)")
+    ap.add_argument("--eta-year", type=int, default=None, help="the year of that export, shown on the site")
+    ap.add_argument("--name", default="Liwa")
+    ap.add_argument("--out", default="site/data")
+    a = ap.parse_args()
+
+    lon, lat, h = load_palms(a.palms)
+    farm, outlines = find_farms(lon, lat)
+    print(f"{len(lon):,} palms, {len(outlines)} farms, {np.mean(farm >= 0) * 100:.0f}% of palms are inside a farm")
+    water = farm_water(a.eta, outlines) if a.eta else [(None, None)] * len(outlines)
+
+    farms = []
+    for i, ((ring, area_m2), (mm, m3_per_m2)) in enumerate(zip(outlines, water)):
+        n = int((farm == i).sum())
+        xs, ys = [p[0] for p in ring], [p[1] for p in ring]
+        f = {"id": i + 1, "palms": n, "area_ha": round(area_m2 / 1e4, 2),
+             "center": [round(float(lon[farm == i].mean()), 6), round(float(lat[farm == i].mean()), 6)],
+             "bbox": [min(xs), min(ys), max(xs), max(ys)], "outline": [[round(x, 6), round(y, 6)] for x, y in ring],
+             "need_m3": round(n * NEED), "eta_mm": None, "eta_m3": None, "beyond_m3": None, "beyond_mm": None, "beyond_per_palm": None}
+        if mm is not None:
+            eta_m3 = m3_per_m2 * area_m2
+            beyond = max(0.0, eta_m3 - n * NEED)
+            f.update(eta_mm=round(mm), eta_m3=round(eta_m3), beyond_m3=round(beyond),
+                     beyond_mm=round(beyond / area_m2 * 1000), beyond_per_palm=round(beyond / n, 1))   # depth over the farm
+        farms.append(f)
+
+    os.makedirs(a.out, exist_ok=True)
+    np.column_stack([lon, lat, h, farm]).astype(np.float32).tofile(os.path.join(a.out, "palms.bin"))
+    with open(os.path.join(a.out, "farms.json"), "w") as fh:
+        json.dump(farms, fh, separators=(",", ":"))
+    info_path = os.path.splitext(a.palms)[0] + "_info.json"
+    info = json.load(open(info_path)) if os.path.exists(info_path) else {}
+    box = info.get("box") or [float(lon.min()), float(lat.min()), float(lon.max()), float(lat.max())]
+    measured = [f for f in farms if f["eta_m3"] is not None]
+    meta = {"name": a.name, "sample": False, "box": box, "center": [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2],
+            "palms": int(len(lon)), "palms_in_farms": int((farm >= 0).sum()), "farms": len(farms),
+            "chm_version": info.get("chm_version"), "image_years": info.get("image_years", []),
+            "eta_year": a.eta_year, "need_m3_per_palm": NEED,
+            "beyond_m3_total": round(sum(f["beyond_m3"] for f in measured)) if measured else None}
+    with open(os.path.join(a.out, "meta.json"), "w") as fh:
+        json.dump(meta, fh, indent=1)
+
+    print(f"Wrote {a.out}/palms.bin, farms.json and meta.json")
+    if measured:
+        mms = np.array([f["eta_mm"] for f in measured])
+        print(f"Water lost to the air on farms: median {np.median(mms):.0f} mm a year (most well-watered farms land between 800 and 2,000)")
+        print(f"Beyond palm need, all farms: {meta['beyond_m3_total']:,} m³ a year = {meta['beyond_m3_total'] / 2500:,.0f} Olympic pools")
+        if not 300 < np.median(mms) < 3000:
+            print("Warning: that median looks wrong. Check that the --eta file is the Step 4 export for this same box.")
+
+
+if __name__ == "__main__":
+    main()

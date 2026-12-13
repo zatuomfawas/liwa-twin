@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Liwa from above</title>
+<script src="https://unpkg.com/deck.gl@9.4.2/dist.min.js"></script>
+<style>
+  @font-face { font-family: "Falaj Text"; src: url(fonts/falaj-regular.woff2) format("woff2"); font-display: swap; }
+  html, body { margin: 0; height: 100%; background: linear-gradient(180deg, #0e1820 0%, #1a2733 52%, #34414d 100%); }
+  #map { position: fixed; inset: 0; }
+  #credits { position: fixed; bottom: 24px; right: 24px; margin: 0; font: 12px/16px "Falaj Text", system-ui, sans-serif; color: #a9b4bb; }
+  #credits a { color: inherit; text-underline-offset: 2px; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<script>
+const {Deck, TerrainLayer, FlyToInterpolator, LightingEffect, AmbientLight, _SunLight: SunLight} = deck;
+
+// Where we fly to: Liwa, seen from the south-west, tilted
+const LIWA = {longitude: 53.78, latitude: 23.12, zoom: 12.4, pitch: 62, bearing: 24};
+const TALLER = 1.5;   // draw the dunes 1.5 times taller so they read from above
+
+// The land: heights from AWS Terrain Tiles, colour from the Sentinel-2 cloudless picture by EOX
+const land = new TerrainLayer({
+  id: 'liwa',
+  minZoom: 0, maxZoom: 14,
+  elevationData: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
+  elevationDecoder: {rScaler: 256 * TALLER, gScaler: TALLER, bScaler: TALLER / 256, offset: -32768 * TALLER},
+  texture: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg',
+  meshMaxError: 2.5,
+  material: {ambient: 0.62, diffuse: 0.72}
+});
+
+// The light: the real sun over Liwa at 5:05 pm on demo day, half an hour before sunset, and a cool sky
+const light = new LightingEffect({
+  sky: new AmbientLight({color: [150, 165, 205], intensity: 0.5}),
+  sun: new SunLight({timestamp: Date.UTC(2026, 11, 27, 13, 5), color: [255, 206, 160], intensity: 1.45})
+});
+
+const map = new Deck({
+  parent: document.getElementById('map'),
+  initialViewState: {longitude: 54.3, latitude: 24.0, zoom: 6.3, maxPitch: 80},
+  controller: true,
+  effects: [light],
+  layers: [land]
+});
+
+// After a moment, fly down to Liwa
+setTimeout(() => {
+  map.setProps({initialViewState: {...LIWA, maxPitch: 80, transitionDuration: 7000,
+    transitionInterpolator: new FlyToInterpolator()}});
+}, 1500);
+</script>
+<p id="credits">
+  Terrain: AWS Terrain Tiles. Imagery: <a href="https://s2maps.eu">Sentinel-2 cloudless 2024</a> by EOX IT Services.
+</p>
+</body>
+</html>

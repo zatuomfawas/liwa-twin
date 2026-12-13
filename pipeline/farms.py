@@ -107,6 +107,25 @@ def farm_water(eta_path, outlines):
     return out
 
 
+def cap_check(eta_path):
+    """How much of the water map sits flat at its top value, or on one single value.
+
+    Step 4 caps every pixel at 1.2 x WaPOR reference evaporation, so up to a few percent of
+    the map at the top value is expected: the densest farms, colder than the greenest 2%,
+    sit at that ceiling. Much more than that, or many pixels on one value below the top,
+    means bad heat readings are being counted as full evaporation. Returns (share of mapped
+    pixels within 0.2% of the top, the most common value in mm, its share of wet pixels)."""
+    with rasterio.open(eta_path) as ds:
+        eta = ds.read(1).astype(np.float64)
+    ok = np.isfinite(eta) & (eta >= -1) & (eta <= 5000)
+    wet = eta[ok & (eta > 0)]
+    if wet.size == 0:
+        return 0.0, None, 0.0
+    at_cap = float((eta[ok] >= 0.998 * wet.max()).mean())
+    values, counts = np.unique(np.round(wet), return_counts=True)
+    return at_cap, float(values[counts.argmax()]), float(counts.max() / wet.size)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--palms", default="work/palms_raw.csv")
@@ -159,6 +178,12 @@ def main():
         print(f"Beyond palm need, all farms: {meta['beyond_m3_total']:,} m³ a year = {meta['beyond_m3_total'] / 2500:,.0f} Olympic pools")
         if not 300 < np.median(mms) < 3000:
             print("Warning: that median looks wrong. Check that the --eta file is the Step 4 export for this same box.")
+        at_cap, flat_mm, flat_share = cap_check(a.eta)
+        if at_cap > 0.03 or flat_share > 0.05:
+            print(f"Warning: {at_cap * 100:.1f}% of the water map sits at its top value and {flat_share * 100:.0f}% of the wet part "
+                  f"on one value ({flat_mm:.0f} mm). Up to a few percent at the top value is expected: those are the densest "
+                  "farms at the ceiling of 1.2 x reference evaporation. More than that, or many pixels on one value, means "
+                  "bad heat readings may be counted as full evaporation. Look at the Step 4 Console checks before using these numbers.")
 
 
 if __name__ == "__main__":

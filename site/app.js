@@ -53,14 +53,15 @@ const TX = {
     story: 'Watch it play by itself, 40 seconds', stop: 'Stop',
     checkFarm: 'Counted by hand on a {pic} picture: {n} palms (ours: {ours}).',
     checkPalms: 'Checked by hand on {k} {farmsN}: our counts differ by {p}% on average.',
-    checkWater: `Checked against FAO WaPOR for the same area in {year}: {ours}${NB}mm a year here, {theirs}${NB}mm in WaPOR.`,
+    checkWater: `Checked against FAO WaPOR on the same farmland in {year}: {ours}${NB}mm a year here, {theirs}${NB}mm in WaPOR.`,
     more: 'Show the sum', less: 'Hide the sum', worst: 'Show the farm that loses the most', view: 'View',
     fly: 'Fly down to the palms', back: 'Back up to the farms', close: 'Close', lang: 'عربي', north: 'Point north',
     noData: 'No palm data yet. Run Step 2 of the build guide.', sample: 'Test data: these are not real palms.',
     noWebgl: 'This view needs WebGL 2, which is off or missing in this browser. Open it in a recent Chrome, Edge, Safari or Firefox.',
-    credits: [`Palms: CHMv2 1${NB}m canopy height map by Meta and WRI <span class="nw">(CC BY 4.0)</span>`,
-      'Water: <span class="nw">Landsat 8/9</span>, <span class="nw">ERA5-Land</span>, FAO WaPOR. Terrain: <span class="nw">AWS Terrain Tiles</span>, heights ×{x}',
-      'Picture: <a class="nw" href="https://s2maps.eu">Sentinel-2 cloudless 2024</a> by <span class="nw">EOX IT Services</span> (contains modified Copernicus Sentinel data)']},
+    credits: [`Palms: CHMv2 1${NB}m canopy height map by Meta and WRI <span class="nw">(CC BY 4.0)</span>, made from pictures taken <span class="nw">{years}</span>. Farms planted since then and young palms under 3${NB}m are not counted.`,
+      'Water: <span class="nw">Landsat 8/9</span> heat and greenness, FAO WaPOR. Terrain: <span class="nw">AWS Terrain Tiles</span>, heights ×{x}',
+      'Picture: <a class="nw" href="https://s2maps.eu">Sentinel-2 cloudless 2024</a> by <span class="nw">EOX IT Services</span> (contains modified Copernicus Sentinel data)'],
+    creditsNoYears: `Palms: CHMv2 1${NB}m canopy height map by Meta and WRI <span class="nw">(CC BY 4.0)</span>. Newer farms and young palms under 3${NB}m are not counted.`},
   ar: {
     about: 'كل نقطة ضوء نخلة حقيقية في ليوا بمنطقة الظفرة، وُجدت في خريطة لارتفاع الأشجار بدقة متر واحد من إعداد ميتا ومعهد الموارد العالمية. والمياه من قراءات الحرارة التي يلتقطها القمر الصناعي لاندسات، محسوبة في <bdi>Google Earth Engine</bdi>.',
     flight: 'في الطريق إلى ليوا…', alt: `{v}${NB}كم فوق الأرض`,
@@ -84,14 +85,15 @@ const TX = {
     story: 'شاهده يعرض نفسه، 40 ثانية', stop: 'إيقاف',
     checkFarm: 'عُدّت يدوياً على صورة {pic}: {n} {palmsN} (عدّنا: {ours}).',
     checkPalms: 'تحققنا يدوياً في {k} {farmsN}: يختلف عدّنا بنسبة {p}% في المتوسط.',
-    checkWater: `قارنّاها بـ<bdi>FAO WaPOR</bdi> للمنطقة نفسها في {year}: {ours}${NB}مم سنوياً هنا، و{theirs}${NB}مم في <bdi>WaPOR</bdi>.`,
+    checkWater: `قارنّاها بـ<bdi>FAO WaPOR</bdi> على الأراضي الزراعية نفسها في {year}: {ours}${NB}مم سنوياً هنا، و{theirs}${NB}مم في <bdi>WaPOR</bdi>.`,
     more: 'اعرض الحساب', less: 'أخفِ الحساب', worst: 'اعرض المزرعة التي تفقد أكثر المياه', view: 'العرض',
     fly: 'انزل إلى النخيل', back: 'اصعد إلى المزارع', close: 'إغلاق', lang: 'English', north: 'اتجه شمالاً',
     noData: 'لا توجد بيانات نخيل بعد. نفّذ الخطوة 2 من دليل البناء.', sample: 'بيانات اختبار: هذه ليست نخيلاً حقيقياً.',
     noWebgl: 'يحتاج هذا العرض إلى WebGL 2، وهو متوقف أو غير متاح في هذا المتصفح. افتحه في إصدار حديث من Chrome أو Edge أو Safari أو Firefox.',
-    credits: ['النخيل: خريطة <bdi>CHMv2</bdi> لارتفاع الأشجار بدقة متر من ميتا ومعهد الموارد العالمية <bdi>(CC BY 4.0)</bdi>',
-      'المياه: <bdi class="nw">Landsat 8/9</bdi> و<bdi class="nw">ERA5-Land</bdi> و<bdi>FAO WaPOR</bdi>. التضاريس: <bdi class="nw">AWS Terrain Tiles</bdi>، الارتفاعات ×{x}',
-      'الصورة: <a class="nw" href="https://s2maps.eu"><bdi>Sentinel-2 cloudless 2024</bdi></a> من <bdi class="nw">EOX IT Services</bdi> (تتضمن بيانات معدّلة من <bdi class="nw">Copernicus Sentinel</bdi>)']},
+    credits: [`النخيل: خريطة <bdi>CHMv2</bdi> لارتفاع الأشجار بدقة متر من ميتا ومعهد الموارد العالمية <bdi>(CC BY 4.0)</bdi>، مأخوذة من صور التُقطت في <bdi class="nw">{years}</bdi>. لا تُحسب المزارع التي زُرعت بعدها ولا النخيل الصغير الأقصر من 3${NB}أمتار.`,
+      'المياه: حرارة السطح واخضراره من <bdi class="nw">Landsat 8/9</bdi>، و<bdi>FAO WaPOR</bdi>. التضاريس: <bdi class="nw">AWS Terrain Tiles</bdi>، الارتفاعات ×{x}',
+      'الصورة: <a class="nw" href="https://s2maps.eu"><bdi>Sentinel-2 cloudless 2024</bdi></a> من <bdi class="nw">EOX IT Services</bdi> (تتضمن بيانات معدّلة من <bdi class="nw">Copernicus Sentinel</bdi>)'],
+    creditsNoYears: `النخيل: خريطة <bdi>CHMv2</bdi> لارتفاع الأشجار بدقة متر من ميتا ومعهد الموارد العالمية <bdi>(CC BY 4.0)</bdi>. لا تُحسب المزارع الأحدث ولا النخيل الصغير الأقصر من 3${NB}أمتار.`},
 };
 /* Arabic nouns after a number change form with its last two digits:
    3–10 take the plural, 11–99 the singular with -an, whole hundreds the plain singular. */
@@ -242,6 +244,7 @@ async function loadData() {
     for (let i = 0; i < n; i++) S.dist[i] = Math.hypot((S.lon[i] - cx) * kx, (S.lat[i] - cy) * 110.57);
     S.ranked = Float32Array.from(S.dist).sort();
     S.checks = checks;
+    renderSources();
     if (meta.sample) notice('sample');
   } catch (e) { notice('noData'); }
   $('#sheet').classList.toggle('empty', !S.n);
@@ -849,6 +852,12 @@ function renderLead() {
 }
 
 /* ---------- language ---------- */
+/* the credits; the palm line names the years of the pictures under the canopy map, from meta.json */
+function renderSources() {
+  const y = S.meta?.image_years || [], years = !y.length ? null : y[0] === y.at(-1) ? `${y[0]}` : `${y[0]}–${y.at(-1)}`;
+  const lines = TX[lang].credits.map((line, i) => i === 0 && !years ? TX[lang].creditsNoYears : line.split('{years}').join(years));
+  $('#sources').innerHTML = lines.map(line => `<p>${line.split('{x}').join(CONFIG.exaggeration)}</p>`).join('');
+}
 function renderText() {
   const html = document.documentElement;
   html.lang = lang; html.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -857,7 +866,7 @@ function renderText() {
   $('#compass').setAttribute('aria-label', t('north'));
   $('#close').setAttribute('aria-label', t('close'));
   $('#mPalms').title = t('mPalmsKey'); $('#mWater').title = t('mWaterKey');
-  $('#sources').innerHTML = TX[lang].credits.map(line => `<p>${line.split('{x}').join(CONFIG.exaggeration)}</p>`).join('');
+  renderSources();
   $('#hint').textContent = t(coarse ? 'hintTap' : 'hintClick');
   $('#more').textContent = t($('#card').classList.contains('open') ? 'less' : 'more');
   $('#worst').textContent = t('worst'); $('#modes').setAttribute('aria-label', t('view'));

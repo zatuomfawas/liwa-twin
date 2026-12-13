@@ -29,7 +29,8 @@ It must run through a web server; double-clicking index.html will not load the d
 pip install -r requirements.txt
 python pipeline/palms.py --box 53.74 23.09 53.84 23.16       # Step 2: every palm in the box
 python pipeline/farms.py                                     # palms -> farms -> site/data
-# Step 4: run earth_engine/eta_year.js in Earth Engine, download liwa_eta_2025.tif into work/, then
+# Step 4: run earth_engine/eta_year.js in Earth Engine, download liwa_eta_2025.tif (and
+# liwa_wapor_aeti_2025.tif, FAO WaPOR's own figure, for comparison) into work/, then
 python pipeline/farms.py --eta work/liwa_eta_2025.tif --eta-year 2025
 ```
 
@@ -50,7 +51,7 @@ tools/type/                    Falaj's source: every letter drawn in Python (see
 site/data/                     made by the pipeline: palms.bin, farms.json, meta.json
 pipeline/palms.py              CHMv2 canopy height map -> every palm (work/palms_raw.csv)
 pipeline/farms.py              palms -> farms, + Earth Engine water -> site/data
-earth_engine/eta_year.js       a year of water lost to the air, from Landsat heat (SSEBop)
+earth_engine/eta_year.js       a year of water lost to the air, from Landsat heat (hot and cold pixels)
 tests/test_pipeline.py         offline checks with made-up maps
 ```
 
@@ -60,9 +61,9 @@ What the twin shows, how each number is made, and what it assumes. The site says
 
 | What you see | How it is made | Assumes |
 | --- | --- | --- |
-| Every palm | Peaks in Meta and WRI's CHMv2 1 m canopy height map: a palm is a point at least 3 m tall with nothing taller within 3 m (`pipeline/palms.py`) | One crown, one peak. Palms under 3 m and crowns touching within 3 m are missed or merged; check against hand counts (guide, Step 6) |
+| Every palm | Peaks in Meta and WRI's CHMv2 1 m canopy height map, made from satellite pictures taken 2016 to 2019 over this box (years in `work/palms_raw_info.json`): a palm is a point at least 3 m tall with nothing taller within 3 m (`pipeline/palms.py`) | The palms as they stood in those pictures. Farms planted since then and young palms under 3 m are not counted, so some dark farm squares in the 2024 picture have no lights; crowns touching within 3 m are merged. Check against hand counts (guide, Step 6) |
 | Farms | Palms standing within about 15 m of each other form a block; a block of 30 palms or more is a farm (`pipeline/farms.py`) | Smaller groups are gardens, roadside rows or stray trees |
-| Water lost to the air | A year of Landsat 8 and 9 surface heat turned into evaporation with the SSEBop method (ERA5-Land air temperature), times FAO WaPOR reference evaporation, month by month, in 30 m squares, summed over each farm (`earth_engine/eta_year.js`) | Months without a clear picture take the year's average; squares at a farm's edge mix palms and sand. Checked against FAO WaPOR's own 300 m figure for the same box |
+| Water lost to the air | Landsat 8/9 surface temperature, scaled in each picture between the greenest 2% of the box (full reference rate) and dry sand (nothing): the hot-and-cold-pixel idea of SEBAL and METRIC, in SSEBop's linear form. Times FAO WaPOR v3 reference evaporation, month by month, in 30 m squares, summed over each farm (`earth_engine/eta_year.js`) | The heat band is 100 m, so small farms blur with the sand around them and read low. The greenest farms are assumed to lose water at the full reference rate. Bare ground (NDVI 0 to 0.15) counts as 0. A month without a clear picture takes the year's median. Checked against FAO WaPOR on the same 300 m farm squares |
 | What the palms need | 50 m³ a palm a year (Environment Agency – Abu Dhabi sap-flow studies: 43–57 m³) | Every palm needs the same, whatever its age |
 | Beyond need | Water lost to the air minus what the palms need, shown as a depth over the farm (m³ ÷ area) and in Olympic pools (2,500 m³) | Not all of it is waste: soil, weeds and other crops also lose water |
 | This week, a palm needs | 50 m³ spread over the year in proportion to this week's reference evaporation from the Open-Meteo forecast | A typical month's value when the forecast cannot be reached (the label says so) |
@@ -89,8 +90,9 @@ number in it must be your own:
 - `palms`: farms whose palms you counted by hand. `farm` is the number on the farm's label, `by_hand`
   your count, `picture` the year and month of the picture you counted on. The sheet shows how far the
   twin's counts are from yours, on average.
-- `water`: the water lost to the air in a year over the same box, in mm, the twin's and FAO WaPOR's: the
-  two box averages `earth_engine/eta_year.js` prints (guide, Step 6), and the year they are for.
+- `water`: the water lost to the air in a year, in mm, the twin's and FAO WaPOR's: the two numbers on
+  line 9 of the Earth Engine Console (ours averaged over WaPOR's own 300 m squares that are at least
+  half green, and WaPOR's figure for the same squares), and the year they are for.
 
 ## Show it
 
@@ -115,10 +117,11 @@ python tools/type/icons.py          # the favicon, and (with Playwright) the app
 
 ## Data and credits
 
-- Palms: CHMv2, 1 m canopy height map by Meta and the World Resources Institute (CC BY 4.0).
+- Palms: CHMv2, 1 m canopy height map by Meta and the World Resources Institute (CC BY 4.0), made
+  from pictures taken 2016 to 2019 over this box. Newer farms and young palms under 3 m are not counted.
 - Terrain: AWS Terrain Tiles (Terrarium). Imagery: Sentinel-2 cloudless 2024 by EOX IT Services,
   free for non-commercial use with credit. A commercial version would need EOX's commercial licence.
-- Water: Landsat 8/9 surface temperature (USGS), ERA5-Land weather (ECMWF), FAO WaPOR v3.
+- Water: Landsat 8/9 surface temperature and reflectance (USGS), FAO WaPOR v3 reference and actual evaporation.
 - Palm water need: 50 m³ a palm a year, from the Environment Agency – Abu Dhabi sap-flow studies (43–57).
 - Type: Falaj, drawn for Liwa Twin, and IBM Plex Sans Arabic, both under the SIL Open Font License
   (licences in site/fonts).

@@ -21,8 +21,7 @@ least 2 real people), final submission 19 Dec, judging 21–23 Dec, demo day 27 
   back to CHMv1 (zoom 9). A palm = a peak >= 3 m with nothing taller within 3 m.
 - pipeline/farms.py groups palms within ~15 m into farms (>= 30 palms), sums the Earth Engine
   water map over each farm outline, and sets need = palms x 50 m³.
-- earth_engine/eta_year.js: SSEBop on Landsat 8/9 with ERA5-Land, times WaPOR reference ET.
-  Not yet run in Earth Engine when written: expect small fixes on the first run.
+- earth_engine/eta_year.js: Landsat 8/9 heat scaled per picture between the greenest farms and dry sand (hot/cold pixels) x WaPOR reference ET; WaPOR RET x 0.1, AETI as stored.
 - The site has two views: palms (yellow lights, key 1) and water (farms take one of five cyan tints by depth, key 2). Close up, a person 1.75 m tall stands just inside the farm's edge, 3D palms in natural colours around them, and the water rises to the farm's yearly loss beyond need (beyond_m3 / area): a surface, a waterline and the side of the water along the edge, all following the land.
 - Everything near the ground (palms, person, water) stands on the land as drawn through deck.gl's TerrainExtension (`terrainDrawMode: 'offset'`); the water is cut into cells (`waterCells`) so it can follow the land. `landAt(lon, lat)` reads the drawn height off the terrain tile meshes; use it, not screen picking, which fails up close.
 - Up close the camera circles the ground's real height (viewState `position`), so a chosen farm lands beside its label. `closeView()` picks the camera side (sun behind, no dune in the way) and the person's spot on the edge that faces it (`farmSpot`).

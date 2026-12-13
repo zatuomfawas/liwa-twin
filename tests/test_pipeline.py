@@ -12,7 +12,7 @@ from rasterio.transform import from_origin
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "pipeline"))
 from palms import quadkey, find_peaks          # noqa: E402
-from farms import find_farms, farm_water       # noqa: E402
+from farms import find_farms, farm_water, cap_check   # noqa: E402
 
 failed = 0
 
@@ -85,6 +85,28 @@ with tempfile.TemporaryDirectory() as tmp:
     water = farm_water(path, outlines[:1])
     mm = water[0][0]
     check(mm is not None and abs(mm - 1000) < 1, f"water: farm average {mm:.0f} mm (expected 1,000)")
+
+    # 5. the cap warning (limits as in farms.py: 3% at the top value, 5% of the wet part on one value).
+    # A smooth map passes; so does one with 2% at the 1.2 x reference ceiling (the densest farms);
+    # 5% at the ceiling, or a flat map like the first bad export, is caught.
+    def write(a):
+        with rasterio.open(path, "w", driver="GTiff", width=60, height=60, count=1, dtype="float32",
+                           crs="EPSG:4326", transform=from_origin(west, north, d, d)) as ds:
+            ds.write(a.astype(np.float32)[None])
+    smooth = np.linspace(0, 1500, 3600).reshape(60, 60) + rng.uniform(0, 1, (60, 60))
+    write(smooth)
+    at_cap, _, flat = cap_check(path)
+    check(at_cap <= 0.03 and flat <= 0.05, f"cap check: smooth map passes ({at_cap * 100:.1f}% at the top)")
+    for share, caught in [(0.02, False), (0.05, True)]:
+        capped = smooth.copy().ravel(); capped[:int(share * capped.size)] = 3090.0
+        write(capped.reshape(60, 60))
+        at_cap, _, flat = cap_check(path)
+        check((at_cap > 0.03 or flat > 0.05) == caught,
+              f"cap check: {at_cap * 100:.0f}% at the ceiling is {'caught' if caught else 'expected, passes'}")
+    bad = np.zeros((60, 60)); bad[:20] = 972.5; bad[20:25] = 1458.9
+    write(bad)
+    at_cap, flat_mm, flat = cap_check(path)
+    check(flat > 0.05, f"cap check: flat map caught ({at_cap * 100:.0f}% at the top, {flat * 100:.0f}% at {flat_mm:.0f} mm)")
 
 print("\nall checks passed" if not failed else f"\n{failed} check(s) failed")
 sys.exit(1 if failed else 0)

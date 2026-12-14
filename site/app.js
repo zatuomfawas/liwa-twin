@@ -62,7 +62,7 @@ const TX = {
     story: 'Watch it play by itself, 40 seconds', stop: 'Stop',
     checkFarm: 'Counted by hand on a {pic} picture: {n} palms (ours: {ours}).',
     checkPalms: 'Checked by hand on {k} {farmsN}: our counts differ by {p}% on average.',
-    checkWater: `Checked against FAO WaPOR on the same farmland in {year}: {ours}${NB}mm a year here, {theirs}${NB}mm in WaPOR.`,
+    checkWater: `Compared with FAO WaPOR on the same farmland in {year}: {ours}${NB}mm a year here, {theirs}${NB}mm in WaPOR.`,
     more: 'Show the sum', less: 'Hide the sum', worst: 'Show the farm that loses the most', view: 'View',
     fly: 'Fly down to the palms', back: 'Back up to the farms', close: 'Close', lang: 'عربي', north: 'Point north',
     noData: 'No palm data yet. Run Step 2 of the build guide.', sample: 'Test data: these are not real palms.',

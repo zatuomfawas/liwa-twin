@@ -1,0 +1,49 @@
+{
+  "palms": [
+    {
+      "farm": 92,
+      "by_hand": 89,
+      "picture": "2024"
+    },
+    {
+      "farm": 179,
+      "by_hand": 429,
+      "picture": "2024"
+    },
+    {
+      "farm": 159,
+      "by_hand": 148,
+      "picture": "2024"
+    },
+    {
+      "farm": 189,
+      "by_hand": 337,
+      "picture": "2024"
+    },
+    {
+      "farm": 202,
+      "by_hand": 166,
+      "picture": "2024"
+    },
+    {
+      "farm": 223,
+      "by_hand": 282,
+      "picture": "2024"
+    },
+    {
+      "farm": 3,
+      "by_hand": 399,
+      "picture": "2024"
+    },
+    {
+      "farm": 156,
+      "by_hand": 657,
+      "picture": "2024"
+    }
+  ],
+  "water": {
+    "ours_mm": 2456,
+    "wapor_mm": 1454,
+    "year": 2025
+  }
+}

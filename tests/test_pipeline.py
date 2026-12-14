@@ -108,5 +108,40 @@ with tempfile.TemporaryDirectory() as tmp:
     at_cap, flat_mm, flat = cap_check(path)
     check(flat > 0.05, f"cap check: flat map caught ({at_cap * 100:.0f}% at the top, {flat * 100:.0f}% at {flat_mm:.0f} mm)")
 
+# 6. the hand counts sheet into checks.json (tools/make_checks.py), on a made-up sheet and made-up farms
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+import json                                        # noqa: E402
+from make_checks import build, main as make_checks  # noqa: E402
+with tempfile.TemporaryDirectory() as tmp:
+    farms_path, sheet, out = (os.path.join(tmp, n) for n in ("farms.json", "hand_counts.csv", "checks.json"))
+    json.dump([{"id": i} for i in (1, 2, 3)], open(farms_path, "w"))
+
+    def sheet_with(*rows):
+        with open(sheet, "w") as fh:
+            fh.write("farm,count_1,count_2,picture\n" + "".join(r + "\n" for r in rows))
+
+    sheet_with("1,10,11,2024-03", "2,20,,2023-11", "3,,,")
+    c = build(sheet, farms_path, 2456, 1454, 2025)
+    check(c.get("palms") == [{"farm": 1, "by_hand": 11, "picture": "2024-03"}, {"farm": 2, "by_hand": 20, "picture": "2023-11"}],
+          f"hand counts: averaged and rounded (10 and 11 give 11), one count kept, the empty row left out: {c.get('palms')}")
+    check(c.get("water") == {"ours_mm": 2456, "wapor_mm": 1454, "year": 2025}, "hand counts: the water part as given")
+    sheet_with("1,87,,2024", "2,20,,2023-11")
+    c = build(sheet, farms_path, 2456, 1454, 2025)
+    check(c.get("palms") == [{"farm": 1, "by_hand": 87, "picture": "2024"}, {"farm": 2, "by_hand": 20, "picture": "2023-11"}],
+          f"hand counts: a picture may be YYYY-MM or a bare year YYYY: {c.get('palms')}")
+    for rows, why in [(("1,10,11,2024-03", "99,40,41,2024-03"), "farm 99"), (("1,10,11,March 2024",), "YYYY-MM"),
+                      (("1,10,11,2024-13",), "YYYY-MM"), (("1,10,11,24",), "YYYY-MM"), (("1,10,11,2024-3",), "YYYY-MM"),
+                      (("1,10,11,",), "YYYY-MM"), (("1,ten,,2024-03",), "whole number")]:
+        sheet_with(*rows)
+        try:
+            build(sheet, farms_path, 2456, 1454, 2025); msg = ""
+        except ValueError as e:
+            msg = str(e)
+        check(why in msg, f"hand counts: stops on a bad row ({why}): {msg or 'did not stop'}")
+    sheet_with("1,,,", "2,,,")
+    make_checks(["--csv", sheet, "--farms", farms_path, "--out", out])
+    check(json.load(open(out)) == {"water": {"ours_mm": 2456, "wapor_mm": 1454, "year": 2025}},
+          "hand counts: with no count yet, only the water part is written")
+
 print("\nall checks passed" if not failed else f"\n{failed} check(s) failed")
 sys.exit(1 if failed else 0)

@@ -18,6 +18,7 @@
 <meta property="og:locale" content="en_AE">
 <meta property="og:locale:alternate" content="ar_AE">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="base.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://unpkg.com">
@@ -49,69 +50,8 @@
 
    Colour means one thing each: yellow is a palm, cyan is water lost. Ink is the night sky. */
 
-@font-face{font-family:"Falaj";src:url(fonts/falaj-light.woff2) format("woff2");font-weight:300;font-display:swap}
-@font-face{font-family:"Falaj";src:url(fonts/falaj-regular.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Falaj";src:url(fonts/falaj-bold.woff2) format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:"Falaj Text";src:url(fonts/falaj-regular.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2212}
-@font-face{font-family:"Falaj Text";src:url(fonts/falaj-bold.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2212}
-@font-face{font-family:"IBM Plex Sans Arabic";src:url(fonts/ibm-plex-sans-arabic-400.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFC}
-@font-face{font-family:"IBM Plex Sans Arabic";src:url(fonts/ibm-plex-sans-arabic-600.woff2) format("woff2");font-weight:600;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFC}
-
-:root{
-  /* colour */
-  --night:#12202a;                 /* the sky overhead, and the ink everything is printed in */
-  --ink:#12202a;
-  --ink-2:#55636e;
-  --rule:rgba(18,32,42,.18);
-  --paper:#f4f5f2;
-  --on-map:#f3f5f4;                /* type set straight on the scene */
-  --on-map-2:#a9b4bb;
-  --palm:#f5cf5f;                  /* a palm */
-  --water-ink:#0b6b7d;             /* water lost, printed on paper */
-  /* type: Falaj for display and Latin text; Plex takes over for small Arabic */
-  --display:"Falaj","IBM Plex Sans Arabic",system-ui,sans-serif;
-  --text:"Falaj Text","IBM Plex Sans Arabic",system-ui,sans-serif;
-  --t-micro:12px;   --l-micro:16px;    /* sources, scale, coordinates */
-  --t-label:13px;   --l-label:18px;    /* labels, controls, notes */
-  --t-body:15px;    --l-body:22px;     /* sentences */
-  --t-name:24px;                       /* a farm's name */
-  --t-head:28px;                       /* the English title, the flight */
-  --t-ar:60px;                         /* the Arabic title */
-  --t-count:56px;                      /* the palm count */
-  --t-depth:76px;                      /* the water depth */
-  /* space: a 4 px grid */
-  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
-  --frame:24px;      /* distance from every edge */
-  --pad:24px;        /* inside paper */
-  --tap:44px;        /* smallest thing you can press */
-  --furn:64px;       /* room kept for the scale in the corner */
-  /* edges, clear of notches and the home bar */
-  --edge-t:max(var(--frame),env(safe-area-inset-top));
-  --edge-b:max(var(--frame),env(safe-area-inset-bottom));
-  --edge-x:max(var(--frame),env(safe-area-inset-left),env(safe-area-inset-right));
-  /* motion: things arrive fast and settle; nothing starts slow */
-  --ease-out:cubic-bezier(.23,1,.32,1);
-}
-@media (max-width:760px){
-  :root{--frame:12px;--pad:16px;--t-ar:44px;--t-head:22px;--t-count:44px;--t-depth:60px;--t-name:22px;--furn:0px;
-    /* on a phone nothing is set smaller than a sentence */
-    --t-micro:var(--t-body);--t-label:var(--t-body);--l-micro:var(--l-label)}
-}
-@media (min-width:761px) and (max-height:800px){:root{--t-depth:60px;--t-count:48px}}
-
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--on-map);
-  font:400 var(--t-body)/var(--l-body) var(--text);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-h1,h2,p,dl,dd{margin:0}
+html,body{height:100%;overflow:hidden;background:var(--night)}
 @media (pointer:fine){html{overscroll-behavior:none}}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-::selection{background:var(--palm);color:var(--ink)}
-[hidden]{display:none!important}
-:focus-visible{outline:2px solid var(--palm);outline-offset:2px}
-.paper :focus-visible{outline-color:var(--ink)}
-.num{font-variant-numeric:tabular-nums}
-.nw{white-space:nowrap}
-:lang(ar){--l-body:26px;--l-label:21px;--l-micro:19px}
 
 /* the scene */
 #sky{position:fixed;inset:0;background:linear-gradient(180deg,#0e1820 0%,#1a2733 52%,#34414d 100%)}
@@ -122,37 +62,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #marks text{fill:var(--on-map);stroke:#0b141b;stroke-opacity:.6;stroke-width:3px;stroke-linejoin:round;paint-order:stroke;font-variant-numeric:tabular-nums}
 #marks .sm{font:400 var(--t-micro) var(--text);fill:var(--on-map-2)}
 
-/* top row on the scene: the name, then the compass and the language */
-#top{position:fixed;top:var(--edge-t);inset-inline:var(--edge-x);height:var(--tap);display:flex;align-items:center;
-  justify-content:space-between;pointer-events:none}
-#top>*{pointer-events:auto}
-#mark{display:flex;align-items:center;gap:var(--s3);font:700 16px/1 var(--display);direction:ltr;opacity:0;transition:opacity .8s var(--ease-out)}
-#mark i{width:1px;height:14px;background:currentColor;opacity:.45}
-#tools{display:flex;align-items:center;gap:var(--s1)}
-.ctl{min-height:var(--tap);min-width:var(--tap);display:inline-flex;align-items:center;justify-content:center;
-  font:400 var(--t-label)/1 var(--text);color:var(--on-map-2);transition:color .15s ease,transform .16s var(--ease-out)}
-#lang{justify-content:flex-end;font-size:14px}
-#compass{opacity:0;transition:opacity .8s var(--ease-out),color .15s ease,transform .16s var(--ease-out)}
-#compass svg{width:26px;height:26px;display:block}
-.entered #mark,.entered #compass{opacity:1}
-
-/* paper */
-.paper{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(5,10,14,.4),0 24px 48px -28px rgba(5,10,14,.85);
-  color-scheme:light;scrollbar-width:thin;scrollbar-color:rgba(18,32,42,.3) transparent;overscroll-behavior:contain}
-.rule{height:1px;background:var(--rule);margin:var(--s4) calc(-1 * var(--pad))}
-.btn{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);width:100%;min-height:var(--tap);
-  padding:0 var(--s4);background:var(--ink);color:var(--paper);font:400 14px/1 var(--text);transition:background-color .15s ease,transform .16s var(--ease-out)}
-.link{display:inline-flex;align-items:center;min-height:var(--tap);font:400 var(--t-label)/1.3 var(--text);color:var(--ink);text-align:start;
-  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;transition:transform .16s var(--ease-out)}
-/* pressing anything gives way a little, so you feel the press land */
-.btn:active,.ctl:active,.link:active,#modes button:active,.x:active{transform:scale(.97)}
-@media (hover:hover) and (pointer:fine){
-  .btn:hover{background:#21323e}
-  .ctl:hover{color:var(--on-map)}
-  .link:hover{text-decoration-thickness:2px}
-  #modes button:hover,.x:hover{color:var(--ink)}
-}
-.btn .ar{font:400 16px/1 var(--display)}
 
 /* the sheet: the title, then the flight, then the legend of what you see */
 #sheet{position:fixed;inset-inline-start:var(--edge-x);bottom:var(--edge-b);width:min(400px,calc(50vw - 1.5 * var(--edge-x)));padding:var(--pad);overflow:auto;
@@ -201,16 +110,35 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .conf{display:inline-flex;gap:2px}
 .conf i{width:8px;height:8px;box-shadow:inset 0 0 0 1px var(--ink)}
 .conf[data-level="0"] i:first-child,.conf[data-level="1"] i:nth-child(-n+2),.conf[data-level="2"] i{background:var(--ink)}
+/* what-if, not a forecast: the reader picks a cut, the sheet says what it would save */
+#whatif{margin-top:var(--s4);padding-top:var(--s3);border-top:1px solid var(--rule);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink);text-wrap:pretty}
+#whatif label{display:block}
+#whatif b{font-weight:700}
+#rankMore{margin-bottom:calc(-1 * var(--s3))}
+#cutOpen{margin-bottom:calc(-1 * var(--s2))}
+#cutBody{margin-top:var(--s2)}
+#whatif{padding-top:var(--s1)}
+#cut{display:block;width:100%;min-height:var(--tap);margin:0;accent-color:var(--ink);cursor:pointer}
+#cutConf,#oman,#omanSrc{margin-top:var(--s2);color:var(--ink-2)}
 #sources{font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--ink-2);text-wrap:pretty}
 #sources p+p{margin-top:2px}
 #sources a{color:inherit;text-underline-offset:2px;padding-block:var(--s4)}   /* a taller place to press, the text unchanged */
 #sheet.empty .lg-only{display:none}
 
 /* the farm label: a specimen label, tied to its farm by a leader line */
-#card{position:fixed;top:calc(var(--edge-t) + var(--tap) + var(--s4));inset-inline-end:var(--edge-x);width:min(380px,calc(50vw - 1.5 * var(--edge-x)));padding:var(--pad);overflow:auto;
+#card{position:fixed;top:calc(var(--edge-t) + var(--tap) + var(--s4));inset-inline-end:var(--edge-x);width:min(380px,calc(50vw - 1.5 * var(--edge-x)));
+  display:flex;flex-direction:column;overflow:hidden;
   max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4) - var(--furn));
   opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s var(--ease-out),transform .18s var(--ease-out)}
 #card.on{opacity:1;transform:none;pointer-events:auto;transition-duration:.28s}
+/* on screens wider than 1100 px, the farms that lose the most and the what-if stand on the end side, where
+   the label opens; the label takes their place while a farm is open */
+#side{position:fixed;top:calc(var(--edge-t) + var(--tap) + var(--s4));inset-inline-end:var(--edge-x);width:min(380px,calc(50vw - 1.5 * var(--edge-x)));
+  max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4) - var(--furn));padding:var(--pad);overflow:auto}
+#side #rank{margin-top:0}
+#side #rank:empty{display:none}
+/* the label scrolls inside, and its one action stays pinned at the foot, whatever the height of the window */
+#cBody{flex:1 1 auto;min-height:0;overflow:auto;padding:var(--pad) var(--pad) 0;overscroll-behavior:contain}
 #card .head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s4)}
 #cName{font:700 var(--t-name)/1.15 var(--display);text-wrap:balance}
 #cSub{margin-top:var(--s2);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
@@ -234,9 +162,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #cEq{text-align:end;font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
 #cWeek,#cNote,#cNeedRule,#cConfRule{font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
 #cNeedRule,#cConfRule{margin-top:var(--s2)}
+#cLook{margin-top:var(--s3);font:400 var(--t-label)/var(--l-label) var(--text);text-wrap:pretty}
+#cLook b{font-weight:700}
+#cLookRule{margin-top:var(--s1);color:var(--ink-2)}
 #cNote{margin-top:var(--s2)}
-#fly{margin-top:var(--s4)}
-.more{display:none}
+#fly{flex:none;width:auto;margin:var(--s4) var(--pad) var(--pad)}
+/* the sum and the notes stay folded behind "Show the sum" until asked for, on every screen */
+.more{display:inline-flex;margin-bottom:calc(-1 * var(--s3))}
+#card:not(.open) #cMore{display:none}
 @media (min-width:761px) and (max-height:800px){
   :root{--pad:20px}
   .rule{margin-block:var(--s3)}
@@ -260,9 +193,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 /* little room (phones, short or zoomed windows): the label opens on its summary, the sum and the notes
    unfold on request, and close up it keeps only the depth and the way back */
 @media (max-width:760px) and (orientation:portrait),(max-height:500px){
-  .more{display:inline-flex;margin-bottom:calc(-1 * var(--s3))}
-  #card:not(.open) #cMore{display:none}
-  #card.compact #cSub,#card.compact #cConf,#card.compact #cCoord,#card.compact .more,#card.compact #cMore{display:none}
+  #card.compact #cSub,#card.compact #cConf,#card.compact #cLook,#card.compact #cCoord,#card.compact .more,#card.compact #cMore{display:none}
 }
 /* the smallest phones, and windows only a few hundred pixels high: the title and the way in fit without scrolling */
 @media (max-width:760px) and (orientation:portrait) and (max-height:620px),(max-height:500px){
@@ -291,6 +222,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 <header id="top">
   <h1 id="mark" translate="no"><span lang="en">Liwa Twin</span><i aria-hidden="true"></i><span lang="ar">توأم ليوا</span></h1>
+  <nav id="nav" aria-label="Pages">
+    <a data-nav="navMap" aria-current="page">Map</a>
+    <a data-nav="navHow" data-to="how" href="about.html#how">How it works</a>
+    <a data-nav="navProof" data-to="proof" href="about.html#proof">Proof</a>
+    <a data-nav="navAct" data-to="act" href="about.html#act">Act</a>
+    <a data-nav="navAbout" data-to="" class="about" href="about.html">About</a>
+  </nav>
   <div id="tools">
     <button id="stop" class="ctl" type="button" hidden></button>
     <button id="compass" class="ctl" type="button" aria-label="Point north"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><path d="M13 4.5l2.8 8.5h-5.6z" fill="#f5cf5f"/><path d="M13 21.5l-2.8-8.5h5.6z" fill="currentColor" fill-opacity=".6"/></svg></button>
@@ -323,12 +261,16 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     <p id="hint" class="lg-only" hidden></p>
     <button id="worst" class="link lg-only" type="button" aria-keyshortcuts="]" hidden></button>
     <div id="rank" class="lg-only" hidden></div>
+    <div id="whatif" class="lg-only" hidden></div>
   </div>
   <div class="rule src"></div>
   <div id="sources" translate="no"></div>
 </section>
 
+<aside id="side" class="paper" hidden></aside>
+
 <aside id="card" class="paper" aria-labelledby="cName" aria-live="polite">
+  <div id="cBody">
   <div class="head">
     <div><h2 id="cName"></h2><p id="cSub"></p><p id="cConf" hidden><span class="conf" aria-hidden="true"><i></i><i></i><i></i></span><span id="cConfT"></span></p><p id="cCoord" class="num"></p><p id="cCheck" hidden></p></div>
     <button id="close" class="x" type="button" aria-label="Close"></button>
@@ -336,6 +278,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <div class="rule"></div>
   <div class="depth" id="cDepthBox"><span id="cDepth"></span><span id="cUnit"></span></div>
   <p id="cDepthL"></p>
+  <div id="cLook" hidden><p><b id="cLookH"></b> <span id="cLookT"></span></p><p id="cLookRule"></p></div>
   <button id="more" class="link more" type="button" aria-expanded="false" aria-controls="cMore"></button>
   <div id="cMore">
     <div class="rule"></div>
@@ -351,6 +294,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     <p id="cWeek"></p>
     <p id="cNote"></p>
   </div>
+  </div>
   <button id="fly" class="btn" type="button"></button>
 </aside>
 
@@ -360,6 +304,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   setTimeout(() => document.documentElement.classList.add('ready'), 1500);
 </script>
 <script src="https://unpkg.com/deck.gl@9.4.2/dist.min.js"></script>
+<script src="shared.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

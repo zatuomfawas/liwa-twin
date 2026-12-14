@@ -81,15 +81,17 @@ number in it must be your own:
 ```json
 {
   "palms": [
-    {"farm": 12, "by_hand": 419, "picture": "2024-03"}
+    {"farm": 12, "by_hand": 419, "counts": [415, 422], "picture": "2024-03"}
   ],
   "water": {"ours_mm": 1180, "wapor_mm": 1050, "year": 2025}
 }
 ```
 
 - `palms`: farms whose palms you counted by hand. `farm` is the number on the farm's label, `by_hand`
-  your count, `picture` the year and month of the picture you counted on. The sheet shows how far the
-  twin's counts are from yours, on average.
+  your count (the average, when two people counted), `counts` each count as typed (two counts: the farm
+  was counted twice, and the about page says so), `picture` the year and month of the picture you counted
+  on (or the year alone, `"2024"`, when the month is not known). The sheet shows how far the twin's counts
+  are from yours, on average. `tools/make_checks.py` writes this part from `work/hand_counts.csv`.
 - `water`: the water lost to the air in a year, in mm, the twin's and FAO WaPOR's: the two numbers on
   line 9 of the Earth Engine Console (ours averaged over WaPOR's own 300 m squares that are at least
   half green, and WaPOR's figure for the same squares), and the year they are for.

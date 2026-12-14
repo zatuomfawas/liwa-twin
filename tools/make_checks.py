@@ -4,8 +4,9 @@
 
 Reads work/hand_counts.csv (columns: farm, count_1, count_2, picture), filled in by the people who
 counted the palms on a Google Earth picture of each farm outline in work/farm_outlines.kml.
-- A row with at least one count becomes {"farm", "by_hand", "picture"}: by_hand is the average of the
-  counts given, rounded to a whole palm. A row with no count is left out.
+- A row with at least one count becomes {"farm", "by_hand", "counts", "picture"}: by_hand is the average of
+  the counts given, rounded to a whole palm, and counts lists each count as typed (two counts: counted twice).
+  A row with no count is left out.
 - Stops with a message if a farm number is not in site/data/farms.json, a count is not a whole number,
   or a counted row's picture is not written YYYY-MM (the date Google Earth shows for the picture), or
   YYYY alone when only the year is known.
@@ -54,7 +55,7 @@ def read_counts(csv_path, ids):
         if not PICTURE.match(picture):
             raise ValueError(f"{where}: picture is '{picture}', write it as YYYY-MM (for example 2024-03), "
                              "the date Google Earth shows for the picture you counted on, or YYYY if only the year is known")
-        out.append({"farm": int(farm), "by_hand": math.floor(sum(counts) / len(counts) + 0.5), "picture": picture})
+        out.append({"farm": int(farm), "by_hand": math.floor(sum(counts) / len(counts) + 0.5), "counts": counts, "picture": picture})
     return out
 
 

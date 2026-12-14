@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="entered">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Liwa Twin: how it works, proof and what to do</title>
+<meta name="description" content="How the Liwa Twin is made, how far to trust it, and where to start saving water.">
+<meta name="theme-color" content="#12202a">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="base.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/falaj-regular.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* The about page: one sheet of paper on the night, read from top to bottom. Same type, tokens and
+   paper as the map (base.css); every word comes from TX in shared.js. */
+#top{position:static;height:auto;min-height:var(--tap);flex-wrap:wrap;margin:var(--edge-t) var(--edge-x) 0;pointer-events:auto}
+#nav a{display:inline-flex}
+#nav a.about{display:none}
+@media (max-width:760px){#nav{order:3;width:100%;margin-inline:0}}
+#page{max-width:720px;margin:var(--s5) auto var(--s6);padding:var(--s6) var(--pad)}
+@media (max-width:760px){#page{margin:var(--s4) var(--edge-x) var(--s5)}}
+#page h1{font:300 var(--t-head)/1.2 var(--display);text-wrap:balance}
+#page h2{font:700 var(--t-name)/1.15 var(--display);margin:0 0 var(--s4)}
+#page h3{font:700 var(--t-body)/var(--l-body) var(--display);margin:var(--s5) 0 var(--s2)}
+#page section{scroll-margin-top:var(--s5)}
+#page .rule{margin-block:var(--s6)}
+#page p,#page li,#page dd{text-wrap:pretty}
+#page p+p{margin-top:var(--s3)}
+#page ol,#page ul{margin:0;padding-inline-start:var(--s5)}
+#page li+li{margin-top:var(--s2)}
+#page b{font-weight:700}
+.quiet{color:var(--ink-2)}
+.small{font:400 var(--t-label)/var(--l-label) var(--text)}
+#page a:not(.btn):not(.link){color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+/* the hand counts */
+table{width:100%;border-collapse:collapse;margin-top:var(--s4);font:400 var(--t-label)/var(--l-label) var(--text)}
+th,td{padding:var(--s2) 0 var(--s2) var(--s3);border-top:1px solid var(--rule);text-align:end;vertical-align:baseline}
+[dir=rtl] th,[dir=rtl] td{padding:var(--s2) var(--s3) var(--s2) 0}
+th:first-child,td:first-child{text-align:start;padding-inline:0}
+thead th{color:var(--ink-2);font-weight:400;border-top:0}
+tfoot td{border-top:1px solid var(--ink);font-weight:700}
+td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:center;margin-block:calc(-1 * var(--s3))}
+/* what testers said */
+blockquote{margin:var(--s4) 0 0;padding-inline-start:var(--s4);border-inline-start:2px solid var(--ink)}
+blockquote p{font:300 var(--t-body)/var(--l-body) var(--display)}
+:lang(ar) blockquote p{font-family:var(--text)}
+blockquote footer{margin-top:var(--s1);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
+/* act */
+#whatif label{display:block}
+#cut{display:block;width:100%;min-height:var(--tap);margin:0;accent-color:var(--ink);cursor:pointer}
+dl{margin:var(--s3) 0 0}
+dl div{padding:var(--s2) 0;border-top:1px solid var(--rule)}
+dt{font-weight:700}
+dd{margin:var(--s1) 0 0}
+#back{margin-top:var(--s6)}
+</style>
+</head>
+<body class="about">
+<header id="top">
+  <h1 id="mark" translate="no"><span lang="en">Liwa Twin</span><i aria-hidden="true"></i><span lang="ar">توأم ليوا</span></h1>
+  <nav id="nav" aria-label="Pages">
+    <a data-nav="navMap" data-to="map" href="index.html">Map</a>
+    <a data-nav="navHow" data-to="how" href="#how">How it works</a>
+    <a data-nav="navProof" data-to="proof" href="#proof">Proof</a>
+    <a data-nav="navAct" data-to="act" href="#act">Act</a>
+  </nav>
+  <div id="tools"><button id="lang" class="ctl" type="button" lang="ar">عربي</button></div>
+</header>
+
+<main id="page" class="paper">
+  <h1 data-t="abHead"></h1>
+  <div class="rule"></div>
+  <section id="how" aria-labelledby="howH">
+    <h2 id="howH" data-t="howH"></h2>
+    <ol id="howSteps"></ol>
+    <h3 data-t="limitsH"></h3>
+    <ul id="limits"></ul>
+  </section>
+  <div class="rule"></div>
+  <section id="proof" aria-labelledby="proofH">
+    <h2 id="proofH" data-t="proofH"></h2>
+    <div id="proofBody"></div>
+  </section>
+  <div class="rule"></div>
+  <section id="testers" aria-labelledby="testersH">
+    <h2 id="testersH" data-t="testersH"></h2>
+    <div id="quotes"></div>
+    <p id="changed" style="margin-top:var(--s5)"></p>
+  </section>
+  <div class="rule"></div>
+  <section id="act" aria-labelledby="actH">
+    <h2 id="actH" data-t="actH"></h2>
+    <p data-t="actIntro"></p>
+    <div id="whatif" style="margin-top:var(--s4)">
+      <label for="cut"><span id="cutL"></span>
+      <input id="cut" type="range"></label>
+      <p id="cutSaved"></p><p id="cutConf" class="quiet small"></p><p id="oman" class="quiet small"></p>
+    </div>
+    <h3 data-t="lookRulesH"></h3>
+    <p id="lookRule" class="quiet small"></p>
+    <dl id="lookList"></dl>
+    <p id="actMap" class="small" style="margin-top:var(--s3)"></p>
+  </section>
+  <div class="rule"></div>
+  <section id="sources" aria-labelledby="sourcesH">
+    <h2 id="sourcesH" data-t="sourcesH"></h2>
+    <div id="credits" class="quiet small"></div>
+  </section>
+  <a id="back" class="btn" href="index.html"></a>
+</main>
+<script src="shared.js"></script>
+<script src="about.js"></script>
+</body>
+</html>

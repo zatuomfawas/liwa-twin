@@ -122,12 +122,14 @@ with tempfile.TemporaryDirectory() as tmp:
 
     sheet_with("1,10,11,2024-03", "2,20,,2023-11", "3,,,")
     c = build(sheet, farms_path, 2456, 1454, 2025)
-    check(c.get("palms") == [{"farm": 1, "by_hand": 11, "picture": "2024-03"}, {"farm": 2, "by_hand": 20, "picture": "2023-11"}],
+    check(c.get("palms") == [{"farm": 1, "by_hand": 11, "counts": [10, 11], "picture": "2024-03"},
+                             {"farm": 2, "by_hand": 20, "counts": [20], "picture": "2023-11"}],
           f"hand counts: averaged and rounded (10 and 11 give 11), one count kept, the empty row left out: {c.get('palms')}")
     check(c.get("water") == {"ours_mm": 2456, "wapor_mm": 1454, "year": 2025}, "hand counts: the water part as given")
     sheet_with("1,87,,2024", "2,20,,2023-11")
     c = build(sheet, farms_path, 2456, 1454, 2025)
-    check(c.get("palms") == [{"farm": 1, "by_hand": 87, "picture": "2024"}, {"farm": 2, "by_hand": 20, "picture": "2023-11"}],
+    check(c.get("palms") == [{"farm": 1, "by_hand": 87, "counts": [87], "picture": "2024"},
+                             {"farm": 2, "by_hand": 20, "counts": [20], "picture": "2023-11"}],
           f"hand counts: a picture may be YYYY-MM or a bare year YYYY: {c.get('palms')}")
     for rows, why in [(("1,10,11,2024-03", "99,40,41,2024-03"), "farm 99"), (("1,10,11,March 2024",), "YYYY-MM"),
                       (("1,10,11,2024-13",), "YYYY-MM"), (("1,10,11,24",), "YYYY-MM"), (("1,10,11,2024-3",), "YYYY-MM"),
@@ -142,6 +144,26 @@ with tempfile.TemporaryDirectory() as tmp:
     make_checks(["--csv", sheet, "--farms", farms_path, "--out", out])
     check(json.load(open(out)) == {"water": {"ours_mm": 2456, "wapor_mm": 1454, "year": 2025}},
           "hand counts: with no count yet, only the water part is written")
+
+# 7. "Where to look first" on the farm label (lookKey in site/shared.js), run in Node on made-up farms
+import re          # noqa: E402
+import shutil      # noqa: E402
+import subprocess  # noqa: E402
+src = open(os.path.join(os.path.dirname(__file__), "..", "site", "shared.js"), encoding="utf-8").read()
+m = re.search(r"^function lookKey\(.*?^}", src, re.S | re.M)
+check(m is not None, "where to look: lookKey found in site/shared.js")
+if m and shutil.which("node"):
+    cases = [  # (palms, ha, beyond_m3, depth mm, confidence) -> line; the median is 250 mm, dense from 60 a hectare
+        ((100, 1, 5000, 500, 0), "lookUnsure"), ((300, 4, 40000, 1000, 1), "lookDense"),
+        ((200, 5, 50000, 1000, 2), "lookSparse"), ((300, 4, 10000, 250, 1), "lookLess"),
+        ((300, 4, 0, 0, 2), None), ((50, 1, -100, -10, 0), None), ((300, 4, None, None, 1), None)]
+    js = m.group(0) + "\nconsole.log(JSON.stringify(" + json.dumps([c for c, _ in cases]) + \
+        ".map(([palms, area_ha, beyond_m3, depth, c]) => lookKey({palms, area_ha, beyond_m3, depth}, c, 250, 60))));"
+    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    for (case, want), g in zip(cases, got):
+        check(g == want, f"where to look: {case} gives {g}, expected {want}")
+elif m:
+    print("skip where to look: Node is not installed, so the rule in app.js was not run")
 
 print("\nall checks passed" if not failed else f"\n{failed} check(s) failed")
 sys.exit(1 if failed else 0)

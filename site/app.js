@@ -14,117 +14,20 @@ const CONFIG = {
   terrain: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
   // picture: Sentinel-2 cloudless 2024 by EOX, free for non-commercial use with credit
   imagery: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg',
-  exaggeration: 1.5,                                    // dunes drawn 1.5 times taller; the credits say so
   liwa: [53.78, 23.12],                                 // used until data/meta.json gives the real centre
   start: {zoom: 6.3, pitch: 0, bearing: 0},             // the opening: the whole emirate, Liwa marked
   arrive: {zoom: 12.4, pitch: 60, bearing: 18},
-  close: {height: 22, pitch: 62, bearing: 62},          // close up: 22 m up, outside the farm, facing east-north-east with the sun behind
+  close: {height: 22, pitch: 62, bearing: 28},          // close up: 22 m up, outside the farm, facing north-north-east with the sun behind
   person: 1.75,                                         // m: the height of the person drawn for scale
-  needPerPalm: 50,                                      // m³ a palm a year (EAD sap-flow studies: 43–57)
-  pool: 2500,                                           // m³ in an Olympic pool
-  // How far to trust a farm's water, by its size alone: Landsat reads heat in 100 m squares (1 ha each),
-  // so a small farm is only a few squares, partly mixed with the sand around it. A rule, not a measurement.
-  confidence: {high: {ha: 5, palms: 300}, medium: {ha: 2, palms: 100}},
-  sun: Date.UTC(2026, 11, 27, 13, 5),                   // 27 Dec 2026, 5:05 pm in Liwa, half an hour before sunset
+  ...RULES,                                             // need a palm, the pool, confidence and the other rules: shared.js
+  sun: Date.UTC(2026, 11, 27, 10, 0),                   // 27 Dec 2026, 2 pm in Liwa: the sun 38° up in the south-south-west
+  // each farm's water colour from afar: 'drape' paints it onto the land, so a dune can't poke through it;
+  // 'over' lifts it 3 m and draws it over the land, so it shows even where a dune stands in front of it
+  farmWater: 'over',
+  meshMaxError: 0.75,                                   // m: how far the drawn land may stray from the heights; larger shows flat facets
 };
 
-/* ---------- words, English and Arabic ----------
-   Numbers and units are joined by a no-break space so they never split across lines.
-   Inside Arabic, Latin names sit in <bdi> so they keep their order; names with a hyphen never split. */
-const NB = ' ';                                    // no-break space
-const TX = {
-  en: {
-    about: `Each point of light is one real palm in Liwa, Al Dhafra, found in a 1${NB}m <span class="nw">tree-height</span> map made by Meta and the World Resources Institute. The water comes from Landsat’s heat readings, measured in <span class="nw">Google Earth Engine</span>.`,
-    flight: 'Flying to Liwa…', alt: `{v}${NB}km above the ground`,
-    lead: '{palmsN} counted from space, on <b>{farms}</b> {farmsN}. Beyond what the palms need, the farms lose an estimated <b>{beyond}</b> of water to the air each year, about <b>{pools}</b> Olympic pools.',
-    leadDry: '{palmsN} counted from space, on <b>{farms}</b> {farmsN}. Their water is not measured yet.',
-    m3: 'm³', million: `{v}${NB}million${NB}m³`, cm: 'cm', m: 'm', km: 'km',
-    mPalms: 'Palms', mWater: 'Water', mPalmsKey: 'Palms (key 1)', mWaterKey: 'Water (key 2)',
-    legendPalms: 'Each point of light is one palm, at the top of its crown.',
-    whatLost: 'Lost to the air means water that leaves the farm as vapour from its leaves and soil, estimated from satellite heat. It is not the amount irrigated, and not all of it can be saved.',
-    keyColour: `Colour: each lighter tint is 30${NB}cm more water lost to the air a year, beyond what the palms need.`,
-    keyDepth: `Depth: that water spread over the farm; 30${NB}cm over one hectare is 3,000${NB}m³.`,
-    needRule: `Need: {need}${NB}m³ a palm a year, the same for every palm, whatever its age or size.`,
-    conf: 'Confidence: {level}', confLevel: ['low', 'medium', 'high'],
-    confRule: `Confidence comes from a rule on size, not a measurement: high from {hHa}${NB}ha and {hP} palms, medium from {mHa}${NB}ha and {mP}, low below that, as satellite heat is read in 100${NB}m squares.`,
-    top: 'The farms that lose the most beyond need', topRow: 'Farm {id}, {v}, confidence {level}',
-    hintClick: 'Click a farm to read its water.', hintTap: 'Tap a farm to read its water.',
-    farm: 'Farm {id}', sub: `{n} palms on {ha}${NB}ha`,
-    depthL: 'of water a year lost to the air, beyond what its palms need.', within: 'All of it within what its palms need.',
-    notMeasured: 'Water not measured yet (Step 4 of the guide).',
-    rLost: 'Lost to the air', rNeed: 'What the palms need', rBeyond: 'Beyond need', eq: 'about {pools} Olympic pools',
-    weekLive: 'This week each palm needs about {l} litres a day (<span class="nw">Open-Meteo</span> forecast for Liwa).',
-    weekTyp: 'This week each palm needs about {l} litres a day, typical for {mon}; the live forecast was not reachable.',
-    noteFar: 'Fly down to watch the water rise around the palms to that depth, to scale.',
-    noteClose: `The water is that deep, to scale: it reaches the {part} of the person standing in it, 1.75${NB}m tall.`,
-    noteOver: `The water is that deep, to scale: over the head of the person standing in it, 1.75${NB}m tall.`,
-    body: ['ankles', 'knees', 'waist', 'chest', 'shoulders', 'chin'],
-    story: 'Watch it play by itself, 40 seconds', stop: 'Stop',
-    checkFarm: 'Counted by hand on a {pic} picture: {n} palms (ours: {ours}).',
-    checkPalms: 'Checked by hand on {k} {farmsN}: our counts differ by {p}% on average.',
-    checkWater: `Compared with FAO WaPOR on the same farmland in {year}: {ours}${NB}mm a year here, {theirs}${NB}mm in WaPOR.`,
-    more: 'Show the sum', less: 'Hide the sum', worst: 'Show the farm that loses the most', view: 'View',
-    fly: 'Fly down to the palms', back: 'Back up to the farms', close: 'Close', lang: 'عربي', north: 'Point north',
-    noData: 'No palm data yet. Run Step 2 of the build guide.', sample: 'Test data: these are not real palms.',
-    noWebgl: 'This view needs WebGL 2, which is off or missing in this browser. Open it in a recent Chrome, Edge, Safari or Firefox.',
-    credits: [`Palms: CHMv2 1${NB}m canopy height map by Meta and WRI <span class="nw">(CC BY 4.0)</span>, made from pictures taken <span class="nw">{years}</span>. Farms planted since then and young palms under 3${NB}m are not counted.`,
-      'Water: <span class="nw">Landsat 8/9</span> heat and greenness, FAO WaPOR. Terrain: <span class="nw">AWS Terrain Tiles</span>, heights ×{x}',
-      'Picture: <a class="nw" href="https://s2maps.eu">Sentinel-2 cloudless 2024</a> by <span class="nw">EOX IT Services</span> (contains modified Copernicus Sentinel data)'],
-    creditsNoYears: `Palms: CHMv2 1${NB}m canopy height map by Meta and WRI <span class="nw">(CC BY 4.0)</span>. Newer farms and young palms under 3${NB}m are not counted.`},
-  ar: {
-    about: 'كل نقطة ضوء نخلة حقيقية في ليوا بمنطقة الظفرة، وُجدت في خريطة لارتفاع الأشجار بدقة متر واحد من إعداد ميتا ومعهد الموارد العالمية. والمياه من قراءات الحرارة التي يلتقطها القمر الصناعي لاندسات، محسوبة في <bdi>Google Earth Engine</bdi>.',
-    flight: 'في الطريق إلى ليوا…', alt: `{v}${NB}كم فوق الأرض`,
-    lead: '{palmsN} معدودة من الفضاء، في <b>{farms}</b> {farmsN}. وفوق حاجة النخيل، تفقد المزارع في الهواء بحسب تقديرنا <b>{beyond}</b> من المياه سنوياً، أي نحو <b>{pools}</b> {poolsN}.',
-    leadDry: '{palmsN} معدودة من الفضاء، في <b>{farms}</b> {farmsN}. لم تُقَس مياهها بعد.',
-    m3: 'م³', million: `{v}${NB}مليون${NB}م³`, cm: 'سم', m: 'م', km: 'كم',
-    mPalms: 'النخيل', mWater: 'المياه', mPalmsKey: 'النخيل (المفتاح 1)', mWaterKey: 'المياه (المفتاح 2)',
-    legendPalms: 'كل نقطة ضوء نخلة واحدة، عند قمة تاجها.',
-    whatLost: 'المفقود في الهواء هو الماء الذي يغادر المزرعة بخاراً من أوراقها وتربتها، ويُقدَّر من حرارة السطح في صور الأقمار الصناعية. وهو ليس كمية الري، ولا يمكن توفيره كله.',
-    keyColour: `اللون: كل درجة أفتح تعني 30${NB}سم إضافية من المياه المفقودة في الهواء سنوياً فوق حاجة النخيل.`,
-    keyDepth: `العمق: تلك المياه موزعةً على المزرعة؛ و30${NB}سم على هكتار واحد تساوي 3,000${NB}م³.`,
-    needRule: `الحاجة: {need}${NB}م³ لكل نخلة سنوياً، وهي واحدة لكل نخلة مهما كان عمرها أو حجمها.`,
-    conf: 'الثقة: {level}', confLevel: ['منخفضة', 'متوسطة', 'عالية'],
-    confRule: `تأتي الثقة من قاعدة على الحجم، لا من قياس: عالية من {hHa}${NB}{hHaN} و{hP} نخلة، ومتوسطة من {mHa}${NB}{mHaN} و{mP} نخلة، ومنخفضة دون ذلك، لأن حرارة السطح تُقرأ في مربعات عرضها 100${NB}م.`,
-    top: 'المزارع التي تفقد أكثر المياه فوق الحاجة', topRow: 'المزرعة {id}، {v}، الثقة {level}',
-    hintClick: 'اضغط على مزرعة لتقرأ مياهها.', hintTap: 'المس مزرعة لتقرأ مياهها.',
-    farm: 'المزرعة {id}', sub: `{n} {palmsN} على {ha}${NB}هكتار`,
-    depthL: 'من المياه سنوياً تفقدها المزرعة في الهواء، فوق حاجة نخيلها.', within: 'كلها ضمن حاجة نخيلها.',
-    notMeasured: 'لم تُقَس المياه بعد (الخطوة 4 من الدليل).',
-    rLost: 'المفقود في الهواء', rNeed: 'حاجة النخيل', rBeyond: 'فوق الحاجة', eq: 'أي نحو {pools} {poolsN}',
-    weekLive: 'تحتاج كل نخلة هذا الأسبوع نحو {l} {litresN} يومياً (توقعات <bdi class="nw">Open-Meteo</bdi> لليوا).',
-    weekTyp: 'تحتاج كل نخلة هذا الأسبوع نحو {l} {litresN} يومياً، وهي قيمة معتادة في {mon}؛ لم تتوفر التوقعات الحية.',
-    noteFar: 'انزل لترى الماء يرتفع حول النخيل إلى هذا العمق، بمقياس حقيقي.',
-    noteClose: `الماء بهذا العمق، بمقياس حقيقي: يبلغ مستوى {part} لشخص يقف فيه طوله 1.75${NB}م.`,
-    noteOver: `الماء بهذا العمق، بمقياس حقيقي: يغمر رأس شخص يقف فيه طوله 1.75${NB}م.`,
-    body: ['الكاحلين', 'الركبتين', 'الخصر', 'الصدر', 'الكتفين', 'الذقن'],
-    story: 'شاهده يعرض نفسه، 40 ثانية', stop: 'إيقاف',
-    checkFarm: 'عُدّت يدوياً على صورة {pic}: {n} {palmsN} (عدّنا: {ours}).',
-    checkPalms: 'تحققنا يدوياً في {k} {farmsN}: يختلف عدّنا بنسبة {p}% في المتوسط.',
-    checkWater: `قارنّاها بـ<bdi>FAO WaPOR</bdi> على الأراضي الزراعية نفسها في {year}: {ours}${NB}مم سنوياً هنا، و{theirs}${NB}مم في <bdi>WaPOR</bdi>.`,
-    more: 'اعرض الحساب', less: 'أخفِ الحساب', worst: 'اعرض المزرعة التي تفقد أكثر المياه', view: 'العرض',
-    fly: 'انزل إلى النخيل', back: 'اصعد إلى المزارع', close: 'إغلاق', lang: 'English', north: 'اتجه شمالاً',
-    noData: 'لا توجد بيانات نخيل بعد. نفّذ الخطوة 2 من دليل البناء.', sample: 'بيانات اختبار: هذه ليست نخيلاً حقيقياً.',
-    noWebgl: 'يحتاج هذا العرض إلى WebGL 2، وهو متوقف أو غير متاح في هذا المتصفح. افتحه في إصدار حديث من Chrome أو Edge أو Safari أو Firefox.',
-    credits: [`النخيل: خريطة <bdi>CHMv2</bdi> لارتفاع الأشجار بدقة متر من ميتا ومعهد الموارد العالمية <bdi>(CC BY 4.0)</bdi>، مأخوذة من صور التُقطت في <bdi class="nw">{years}</bdi>. لا تُحسب المزارع التي زُرعت بعدها ولا النخيل الصغير الأقصر من 3${NB}أمتار.`,
-      'المياه: حرارة السطح واخضراره من <bdi class="nw">Landsat 8/9</bdi>، و<bdi>FAO WaPOR</bdi>. التضاريس: <bdi class="nw">AWS Terrain Tiles</bdi>، الارتفاعات ×{x}',
-      'الصورة: <a class="nw" href="https://s2maps.eu"><bdi>Sentinel-2 cloudless 2024</bdi></a> من <bdi class="nw">EOX IT Services</bdi> (تتضمن بيانات معدّلة من <bdi class="nw">Copernicus Sentinel</bdi>)'],
-    creditsNoYears: `النخيل: خريطة <bdi>CHMv2</bdi> لارتفاع الأشجار بدقة متر من ميتا ومعهد الموارد العالمية <bdi>(CC BY 4.0)</bdi>. لا تُحسب المزارع الأحدث ولا النخيل الصغير الأقصر من 3${NB}أمتار.`},
-};
-/* Arabic nouns after a number change form with its last two digits:
-   3–10 take the plural, 11–99 the singular with -an, whole hundreds the plain singular. */
-function arN(n, [one, two, few, many]) {
-  n = Math.round(Math.abs(n)); const r = n % 100;
-  return n === 2 ? two : r >= 3 && r <= 10 ? few : r >= 11 ? many : one;
-}
-const NOUNS = {
-  en: {palms: n => n === 1 ? 'date palm' : 'date palms', farms: n => n === 1 ? 'farm' : 'farms', pools: () => '', litres: () => '', palm: () => '', hectares: () => ''},
-  ar: {palms: n => arN(n, ['نخلة', 'نخلتان', 'نخلات', 'نخلة']), farms: n => arN(n, ['مزرعة', 'مزرعتين', 'مزارع', 'مزرعة']),
-    pools: n => arN(n, ['مسبح أولمبي', 'مسبحين أولمبيين', 'مسابح أولمبية', 'مسبحاً أولمبياً']),
-    litres: n => arN(n, ['لتر', 'لترين', 'لترات', 'لتراً']), palm: n => arN(n, ['نخلة', 'نخلتين', 'نخلات', 'نخلة']),
-    // for whole numbers only (the confidence thresholds), always after a preposition, so the dual is genitive;
-    // a decimal keeps the singular
-    hectares: n => Number.isInteger(n) ? arN(n, ['هكتار', 'هكتارين', 'هكتارات', 'هكتاراً']) : 'هكتار'},
-};
+/* the words on screen, in English and Arabic (TX), and the Arabic nouns after a number: shared.js */
 /* The language to open in: a link can say (#lang=ar), otherwise the browser's own first language.
    The address keeps the language, the view and the farm you chose, so a link opens the same place. */
 const HASH = new URLSearchParams(location.hash.slice(1));
@@ -137,9 +40,7 @@ function remember() {
   history.replaceState(null, '', `#${p}`);
 }
 const webgl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })();
-const t = (k, v = {}) => Object.entries(v).reduce((s, [a, b]) => s.split(`{${a}}`).join(b), TX[lang][k] ?? TX.en[k] ?? k);
-const nf = new Intl.NumberFormat('en-US'), fmt = n => nf.format(Math.round(n));
-const approx = n => n < 100 ? Math.round(n) : Number(n.toPrecision(2));     // "about" numbers: 1,098 -> 1,100
+const t = (k, v = {}) => words(lang)(k, v);
 const $ = s => document.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -155,7 +56,7 @@ const LINE = [243, 245, 244];
 // and a farm's step matches the key in the sheet. Farms within their palms' need stay clear.
 const TINTS = [[300, [38, 150, 178, 150]], [600, [52, 182, 206, 190]], [900, [86, 208, 228, 215]], [1200, [146, 230, 242, 235]], [Infinity, [214, 249, 255, 250]]];
 const waterColor = mm => mm > 0 ? TINTS.find(([top]) => mm < top)[1] : [0, 0, 0, 0];
-const depthMm = f => f.beyond_mm ?? (f.beyond_m3 != null ? f.beyond_m3 / (f.area_ha * 1e4) * 1000 : null);
+const depthMm = depthMmOf;                                   // shared.js
 
 /* ---------- a date palm, 1 m tall, scaled to each palm's real height ----------
    Trunk in bands like old leaf bases; three tiers of fronds, each folded into a shallow V
@@ -288,10 +189,10 @@ function palmsNear(lon, lat, max = 12000) {
   return out.slice(0, max).map(p => p[1]);
 }
 
-/* ---------- light: the real sun over Liwa half an hour before sunset, and a cool sky ---------- */
+/* ---------- light: the real sun over Liwa on an early afternoon, and a bright sky, so the ground reads clearly ---------- */
 const lighting = new LightingEffect({
-  sky: new AmbientLight({color: [150, 165, 205], intensity: 0.5}),
-  sun: new SunLight({timestamp: CONFIG.sun, color: [255, 206, 160], intensity: 1.45})});
+  sky: new AmbientLight({color: [214, 222, 236], intensity: 0.85}),
+  sun: new SunLight({timestamp: CONFIG.sun, color: [255, 246, 232], intensity: 1.1})});
 
 /* ---------- layers ---------- */
 // made once: deck.gl reloads every land tile whenever it is handed a new decoder object, which a fresh
@@ -301,7 +202,7 @@ function layers() {
   const z = S.view.zoom, close = z >= 15.2;
   const dot = clamp(1.1 + (z - 12) * 0.45, 1.1, 2.4);
   const out = [new Terrain({id: 'terrain', minZoom: 0, maxZoom: 14, operation: 'terrain+draw',
-    elevationData: CONFIG.terrain, texture: CONFIG.imagery, meshMaxError: 2.5, elevationDecoder: ELEVATION,
+    elevationData: CONFIG.terrain, texture: CONFIG.imagery, meshMaxError: CONFIG.meshMaxError, elevationDecoder: ELEVATION,
     material: {ambient: 0.62, diffuse: 0.72, shininess: 4, specularColor: [25, 20, 15]},
     pickable: '3d', color: [196, 170, 132], onViewportLoad: () => {
       if (S.selected >= 0 && S.view.zoom >= 15) setTimeout(measureGround, 100);   // finer land arrived: measure again
@@ -309,10 +210,10 @@ function layers() {
   if (!S.n) return out;
   const sel = S.farms[S.selected], palmsOn = S.palmsAlpha * (1 - S.waterAlpha);       // one meaning per view
   out.push(
-    // each farm's water as a flat colour 3 m above the ground, unlit so the dusk light doesn't grey it.
-    // Up close it goes, and only the chosen farm stands in its sheet.
-    new PolygonLayer({id: 'farm-water', data: S.farms, extensions: [terrainExt], terrainDrawMode: 'offset', getPolygon: f => f.lifted,
-      filled: true, stroked: false,
+    // each farm's water as a flat colour, unlit so the light doesn't grey it (CONFIG.farmWater says how it meets
+    // the land). Up close it goes, and only the chosen farm stands in its sheet.
+    new PolygonLayer({id: 'farm-water', data: S.farms, extensions: [terrainExt], getPolygon: f => f.lifted, filled: true, stroked: false,
+      ...(CONFIG.farmWater === 'over' ? {terrainDrawMode: 'offset', parameters: {depthCompare: 'always', depthWriteEnabled: false}} : {terrainDrawMode: 'drape'}),
       getFillColor: (f, {index}) => f.depth == null || (index === S.selected && S.sheetAlpha > 0) ? [0, 0, 0, 0] : waterColor(f.depth),
       opacity: S.waterAlpha, visible: !close && S.waterAlpha > 0, updateTriggers: {getFillColor: [S.selected, S.sheetAlpha > 0]}}),
     new PolygonLayer({id: 'farm-lines', data: S.farms, extensions: [terrainExt], getPolygon: f => f.outline,
@@ -335,7 +236,7 @@ function layers() {
     material: {ambient: 0.5, diffuse: 0.75, shininess: 10, specularColor: [30, 30, 25]}, pickable: true}));
   // Close up: a person 1.75 m tall stands in the farm, and the water lost beyond need rises around the
   // palms and the person to its depth, following the land: a surface, a waterline, and the side of the
-  // water along the edge of the farm, like a cut through a model. The water is not lit by the dusk sun, so
+  // water along the edge of the farm, like a cut through a model. The water is not lit by the sun, so
   // it keeps the pale colour of water catching the sky. All of it stands on the land as drawn (the terrain
   // extension lifts each point by the height of the land under it).
   if (close && sel && S.sheetAlpha > 0 && sel.ground != null) {
@@ -674,10 +575,7 @@ $('#mPalms').onclick = () => setMode('palms');
 $('#mWater').onclick = () => setMode('water');
 /* Proof the team has gathered (site/data/checks.json): palms counted by hand on a few farms, and the
    area's yearly water set against FAO WaPOR's own figure. Shown only when present. */
-const picture = v => {
-  const m = /^(\d{4})-(\d{2})/.exec(v || '');
-  return m ? new Intl.DateTimeFormat(lang === 'ar' ? 'ar-AE' : 'en-GB', {month: 'long', year: 'numeric', numberingSystem: 'latn'}).format(new Date(+m[1], +m[2] - 1, 15)) : (v || '');
-};
+const picture = v => pictureDate(v, lang);
 function proofLines() {
   const c = S.checks || {}, out = {};
   const pairs = (c.palms || []).map(x => [x, S.farms.find(f => String(f.id) === String(x.farm))]).filter(([x, f]) => f && x.by_hand > 0);
@@ -703,7 +601,7 @@ function renderLegend() {
 
 /* ---------- the farm label ---------- */
 function select(fi) {
-  S.selected = fi; schedule();
+  S.selected = fi; schedule(); renderSide();
   document.body.classList.toggle('carding', fi >= 0);
   if (fi < 0) { $('#card').classList.remove('on'); measureBoxes(); remember(); return; }
   if (!S.hinted) { S.hinted = true; $('#hint').hidden = true; }
@@ -782,6 +680,7 @@ function renderCard() {
   $('#cConf .conf').dataset.level = c;
   $('#cConfT').textContent = t('conf', {level: TX[lang].confLevel[c]});
   $('#cNeedRule').textContent = t('needRule', {need: CONFIG.needPerPalm});
+  renderLook(f, c);
   $('#cConfRule').textContent = t('confRule', {hHa: hi.ha, hHaN: NOUNS[lang].hectares(hi.ha), hP: fmt(hi.palms), mHa: mid.ha, mHaN: NOUNS[lang].hectares(mid.ha), mP: fmt(mid.palms)});
   if (has) {
     // the sum the depth comes from: lost to the air, minus what the palms need
@@ -797,6 +696,19 @@ function renderCard() {
   $('#cCheck').hidden = !chk;
   if (chk) $('#cCheck').textContent = t('checkFarm', {pic: picture(chk.picture), n: fmt(chk.by_hand), palmsN: N.palm(chk.by_hand), ours: fmt(f.palms)});
   renderWeek(); renderLive();
+}
+/* Where to look first, by rule (CONFIG.denseFrom and the oasis median of water beyond need a hectare) */
+function oasisMedian() {
+  if (S.medianMm === undefined) S.medianMm = median(S.farms.map(f => f.depth));
+  return S.medianMm;
+}
+function renderLook(f, c) {
+  const med = oasisMedian(), key = lookKey(f, c, med, CONFIG.denseFrom);
+  $('#cLook').hidden = !key; if (!key) return;
+  const dense = f.palms / f.area_ha;
+  const cm = mm => { const v = mm / 10; return Math.abs(v) >= 10 ? fmt(v) : v.toFixed(1); };
+  $('#cLookH').textContent = t('lookH'); $('#cLookT').textContent = t(key);
+  $('#cLookRule').textContent = t('lookRule', {dense: CONFIG.denseFrom, d: fmt(dense), med: cm(med), cm: cm(f.depth)});
 }
 function renderWeek() {
   const mon = new Date().getMonth(), typical = [3.3, 4.3, 6.0, 8.0, 9.8, 10.5, 10.2, 9.6, 8.2, 6.3, 4.3, 3.3];
@@ -857,24 +769,60 @@ $('#compass').onclick = () => fly({bearing: 0}, 900);
 /* Farms in order of the water they lose beyond need (m³). The sheet offers the first (in the water view, the
    first five); with a label open, ] and [ step to the next and the one before, so the farms can be read without a mouse. */
 const ranked = () => S.farms.map((f, i) => [f.beyond_m3 ?? -1, i]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]).map(([, i]) => i);
-/* 2 high, 1 medium, 0 low: from the farm's size and palm count only (CONFIG.confidence) */
-function confidence(f) {
-  const {high, medium} = CONFIG.confidence;
-  return f.area_ha >= high.ha && f.palms >= high.palms ? 2 : f.area_ha >= medium.ha && f.palms >= medium.palms ? 1 : 0;
-}
 const confMark = c => `<span class="conf" data-level="${c}" aria-hidden="true"><i></i><i></i><i></i></span>`;
 function renderTop() {
-  const r = ranked().slice(0, 5), water = S.mode === 'water' && S.stage === 'ledger';
+  const all = ranked().slice(0, 5), r = all.slice(0, S.rankAll ? 5 : 3), water = S.mode === 'water' && S.stage === 'ledger';
   $('#rank').hidden = !water || !r.length;
   $('#worst').hidden = water || !r.length;
+  renderWhatIf(); renderSide();
   if ($('#rank').hidden) return;
   $('#rank').innerHTML = `<p>${t('top')}</p><ol>${r.map((fi, k) => {
     const f = S.farms[fi], v = fmt(f.beyond_m3) + NB + t('m3'), c = confidence(f);
     return `<li><button type="button" data-k="${k}" aria-label="${t('topRow', {id: f.id, v, level: TX[lang].confLevel[c]})}">
       <span>${t('farm', {id: f.id})}</span>${confMark(c)}<span class="num">${v}</span></button></li>`;
-  }).join('')}</ol>`;
+  }).join('')}</ol>${all.length > 3 ? `<button type="button" class="link" id="rankMore" aria-expanded="${!!S.rankAll}">${t(S.rankAll ? 'rankLess' : 'rankMore')}</button>` : ''}`;
 }
-$('#rank').onclick = e => { const b = e.target.closest('button[data-k]'); if (b) showRank(+b.dataset.k); };
+/* What-if, not a forecast: the estimated water beyond need on all farms, cut by a share the reader picks.
+   Folded behind a link, so the sheet stays short enough for a laptop screen. */
+function renderWhatIf() {
+  const box = $('#whatif'), water = S.mode === 'water' && S.stage === 'ledger';
+  box.hidden = !water || !whatIf(S.farms, 0).n;
+  if (box.hidden) return;
+  const [lo, hi, step, start] = CONFIG.cuts;
+  if (!box.firstChild) {
+    box.innerHTML = `<button id="cutOpen" class="link" type="button" aria-expanded="false" aria-controls="cutBody"></button>
+      <div id="cutBody" hidden><label for="cut"><span id="cutL"></span>
+      <input id="cut" type="range" min="${lo}" max="${hi}" step="${step}" value="${start}"></label>
+      <p id="cutSaved"></p><p id="cutConf"></p><p id="oman"></p><p id="omanSrc"></p></div>`;
+    $('#cut').oninput = renderWhatIf;
+    $('#cutOpen').onclick = () => { S.cutOpen = !S.cutOpen; renderWhatIf(); if (S.cutOpen) $('#cutBody').scrollIntoView({block: 'nearest', behavior: reduced ? 'auto' : 'smooth'}); };
+  }
+  $('#cutOpen').textContent = t(S.cutOpen ? 'whatIfClose' : 'whatIfOpen');
+  $('#cutOpen').setAttribute('aria-expanded', String(!!S.cutOpen));
+  $('#cutBody').hidden = !S.cutOpen;
+  const x = +$('#cut').value, w = whatIf(S.farms, x), N = NOUNS[lang];
+  $('#cut').setAttribute('aria-label', t('whatIfAria')); $('#cut').setAttribute('aria-valuetext', `${x}%`);
+  $('#cutL').innerHTML = t('whatIf', {x});
+  $('#cutSaved').innerHTML = t('whatIfSaved', {v: w.saved >= 1e6 ? t('million', {v: (w.saved / 1e6).toFixed(1)}) : fmt(w.saved) + NB + t('m3'),
+    pools: fmt(w.pools), poolsN: N.pools(w.pools)});
+  $('#cutConf').textContent = t('whatIfConf', {h: w.share[2], m: w.share[1], l: w.share[0]});
+  $('#oman').textContent = t('oman'); $('#omanSrc').innerHTML = t('omanSrc');
+}
+/* where the list and the what-if stand: beside the scene on wide screens (#side), in the sheet otherwise */
+const WIDE = matchMedia('(min-width: 1101px)');
+function placeSide() {
+  const host = WIDE.matches ? $('#side') : $('#p-ledger');
+  for (const el of [$('#rank'), $('#whatif')]) if (el.parentElement !== host) host.appendChild(el);
+  renderSide();
+}
+function renderSide() {
+  $('#side').hidden = !WIDE.matches || S.selected >= 0 || ($('#rank').hidden && $('#whatif').hidden);
+}
+WIDE.addEventListener('change', () => { placeSide(); measureBoxes(); });
+$('#rank').onclick = e => {
+  if (e.target.closest('#rankMore')) { S.rankAll = !S.rankAll; renderTop(); $('#rankMore').focus(); return; }
+  const b = e.target.closest('button[data-k]'); if (b) showRank(+b.dataset.k);
+};
 function showRank(k) {
   const r = ranked(); if (!r.length) return;
   const fi = r[(k % r.length + r.length) % r.length], f = S.farms[fi];
@@ -927,6 +875,7 @@ function renderText() {
   $('#more').textContent = t($('#card').classList.contains('open') ? 'less' : 'more');
   $('#worst').textContent = t('worst'); $('#modes').setAttribute('aria-label', t('view')); renderTop();
   $('#story').textContent = t('story'); $('#stop').textContent = t('stop');
+  renderNav();
   if (noticeKey) notice(noticeKey);
   if (S.stage === 'flight') $('#altitude').textContent = t('alt', {v: altitudeKm()});
   if (S.stage === 'ledger') { renderCount(S.n * S.palmsAlpha); renderLead(); }
@@ -946,6 +895,16 @@ $('#lang').onclick = () => {
     else flyTo(f.center[0], f.center[1], here, 900);
   }
 };
+
+/* the menu at the top: the map, and the three parts of the about page, in the language you are reading */
+function renderNav() {
+  $('#nav').setAttribute('aria-label', t('navLabel'));
+  document.querySelectorAll('#nav [data-nav]').forEach(a => {
+    const k = a.dataset.nav;
+    a.textContent = t(k);
+    if (a.dataset.to != null) a.href = a.dataset.to ? `about.html#${a.dataset.to}&lang=${lang}` : `about.html#lang=${lang}`;
+  });
+}
 
 /* ---------- the entrance: from orbit down into Liwa, then the palms come on ---------- */
 async function enter() {
@@ -1079,8 +1038,8 @@ async function forecast() {
 }
 
 /* ---------- start ---------- */
-window.twin = {map, S, CONFIG, select, setMode, schedule};   // handy in the browser console while you build
-renderText();
+window.twin = {map, S, CONFIG, select, setMode, schedule, flyTo};   // handy in the browser console while you build
+placeSide(); renderText();
 schedule();
 const fontsIn = Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 1500))]);
 if (!webgl) { notice('noWebgl'); $('#enter').hidden = true; }

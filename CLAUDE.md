@@ -17,6 +17,10 @@ least 2 real people), final submission 19 Dec, judging 21–23 Dec, demo day 27 
 
 ## How it fits
 - site/app.js reads site/data/meta.json, farms.json and palms.bin (float32: lon, lat, height m, farm index).
+- site/shared.js holds what the map and the about page share: TX (every word, en and ar), the Arabic nouns and
+  the rules (`RULES`: 50 m³ a palm, the pool, confidence, where to look first, the what-if steps). site/base.css
+  holds the fonts, tokens, paper and the top menu. site/about.html + about.js: How it works, Proof, Act, Sources,
+  read live from site/data; links are `about.html#proof&lang=ar`.
 - pipeline/palms.py reads CHMv2 tiles from Meta's public bucket over HTTPS (zoom-10 quadkeys), falls
   back to CHMv1 (zoom 9). A palm = a peak >= 3 m with nothing taller within 3 m.
 - pipeline/farms.py groups palms within ~15 m into farms (>= 30 palms), sums the Earth Engine
@@ -51,7 +55,7 @@ Full system in DESIGN.md; who it is for in PRODUCT.md (Impeccable's design skill
 ## Rules
 - Never show made-up numbers as real. Test data must set "sample": true in meta.json (the site then
   says so on screen).
-- Every word on screen lives in TX in site/app.js, in both `en` and `ar`. Add both or neither, and
+- Every word on screen lives in TX in site/shared.js, in both `en` and `ar`. Add both or neither, and
   ask a teammate who reads Arabic to check new Arabic.
 - Plain words on screen: "water lost to the air", not "ETa". Always show units.
 - Keep the data credits on screen (EOX and Meta/WRI licences require it).

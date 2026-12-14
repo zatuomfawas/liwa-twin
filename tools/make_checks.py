@@ -1,6 +1,6 @@
 """Turn the hand counts into site/data/checks.json, the proof lines on the sheet and the farm labels.
 
-    python tools/make_checks.py [--ours-mm 2456 --wapor-mm 1454 --year 2025]
+    python tools/make_checks.py [--ours-mm 2456 --wapor-mm 1454 --r 0.77 --year 2025]
 
 Reads work/hand_counts.csv (columns: farm, count_1, count_2, picture), filled in by the people who
 counted the palms on a Google Earth picture of each farm outline in work/farm_outlines.kml.
@@ -11,7 +11,8 @@ counted the palms on a Google Earth picture of each farm outline in work/farm_ou
   or a counted row's picture is not written YYYY-MM (the date Google Earth shows for the picture), or
   YYYY alone when only the year is known.
 The water line is the two numbers on line 9 of the Earth Engine Console: ours and FAO WaPOR's, in mm a
-year, on WaPOR's 300 m squares that are at least half green. Every number here comes from people or
+year, on WaPOR's 300 m squares that are at least half green, and line 10: how closely the two maps rise and fall
+together over those squares (the correlation, r). Every number here comes from people or
 from Earth Engine; this script makes none up."""
 import argparse
 import csv
@@ -59,10 +60,12 @@ def read_counts(csv_path, ids):
     return out
 
 
-def build(csv_path, farms_path, ours_mm, wapor_mm, year):
+def build(csv_path, farms_path, ours_mm, wapor_mm, year, r=None):
     palms = read_counts(csv_path, farm_ids(farms_path))
     checks = {"palms": palms} if palms else {}
     checks["water"] = {"ours_mm": ours_mm, "wapor_mm": wapor_mm, "year": year}
+    if r is not None:
+        checks["water"]["r"] = r
     return checks
 
 
@@ -70,16 +73,17 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--ours-mm", type=int, default=2456, help="ours, line 9 of the Earth Engine Console (mm a year)")
     p.add_argument("--wapor-mm", type=int, default=1454, help="FAO WaPOR's, line 9 of the Earth Engine Console (mm a year)")
+    p.add_argument("--r", type=float, default=0.77, help="correlation of ours and FAO WaPOR's on the 300 m farm squares, line 10 of the Earth Engine Console")
     p.add_argument("--year", type=int, default=2025, help="the year the water numbers are for")
     p.add_argument("--csv", default=os.path.join(ROOT, "work", "hand_counts.csv"))
     p.add_argument("--farms", default=os.path.join(ROOT, "site", "data", "farms.json"))
     p.add_argument("--out", default=os.path.join(ROOT, "site", "data", "checks.json"))
     a = p.parse_args(argv)
     try:
-        checks = build(a.csv, a.farms, a.ours_mm, a.wapor_mm, a.year)
+        checks = build(a.csv, a.farms, a.ours_mm, a.wapor_mm, a.year, a.r)
     except (OSError, ValueError) as e:
         sys.exit(f"Stopped, nothing written: {e}")
-    print(f"water ({a.year}): ours {a.ours_mm} mm a year, FAO WaPOR {a.wapor_mm} mm a year")
+    print(f"water ({a.year}): ours {a.ours_mm} mm a year, FAO WaPOR {a.wapor_mm} mm a year, correlation r = {a.r}")
     if "palms" in checks:
         for c in checks["palms"]:
             print(f"farm {c['farm']}: {c['by_hand']} palms by hand, picture {c['picture']}")

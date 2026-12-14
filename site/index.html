@@ -56,6 +56,15 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
 /* the scene */
 #sky{position:fixed;inset:0;background:linear-gradient(180deg,#0e1820 0%,#1a2733 52%,#34414d 100%)}
 #map{position:fixed;inset:0}
+/* shade where type stands on the scene, so it reads over bright sand: deep behind the opening title,
+   then only along the foot, under the credits */
+#veil{position:fixed;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(11,20,27,.6) 0,rgba(11,20,27,.5) calc(var(--edge-t) + var(--tap)),rgba(11,20,27,0) calc(var(--edge-t) + var(--tap) + var(--s6) + var(--s5)))}
+#veil::before,#veil::after{content:"";position:absolute;inset-inline:0;bottom:0}
+#veil::before{top:0;background:radial-gradient(130% 100% at 0 100%,rgba(11,20,27,.84) 0,rgba(11,20,27,.72) 50%,rgba(11,20,27,0) 88%);transition:opacity .8s var(--ease-out)}
+[dir=rtl] #veil::before{background:radial-gradient(130% 100% at 100% 100%,rgba(11,20,27,.84) 0,rgba(11,20,27,.72) 50%,rgba(11,20,27,0) 88%)}
+.entered #veil::before{opacity:0}
+#veil::after{height:calc(var(--foot-h,48px) + var(--edge-b) + 96px);background:linear-gradient(0deg,rgba(11,20,27,.8) 0,rgba(11,20,27,.72) calc(100% - 96px),rgba(11,20,27,.34) calc(100% - 48px),rgba(11,20,27,.1) calc(100% - 20px),rgba(11,20,27,0))}
 #marks{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;font-family:var(--display);direction:ltr}
 #marks .h{fill:none;stroke:#0b141b;stroke-opacity:.6;stroke-width:3.5;stroke-linecap:square}
 #marks .l{fill:none;stroke:var(--on-map);stroke-width:1.25;stroke-linecap:square}
@@ -64,25 +73,47 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
 
 
 /* the sheet: the title, then the flight, then the legend of what you see */
-#sheet{position:fixed;inset-inline-start:var(--edge-x);bottom:var(--edge-b);width:min(400px,calc(50vw - 1.5 * var(--edge-x)));padding:var(--pad);overflow:auto;
-  max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4));opacity:0;transition:opacity .6s var(--ease-out)}
+#sheet{position:fixed;inset-inline-start:var(--edge-x);bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s2));width:min(360px,calc(50vw - 1.5 * var(--edge-x)));padding:var(--pad);overflow:auto;
+  max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4) - var(--foot-h,48px) - var(--s2));opacity:0;transition:opacity .6s var(--ease-out)}
 .ready #sheet{opacity:1}
 .strip{margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) var(--pad);padding:var(--s2) var(--pad);background:var(--ink);color:var(--paper);
   font:400 var(--t-label)/var(--l-label) var(--text)}
 .page{transition:opacity .24s var(--ease-out)}
 .page.out{opacity:0}
-#title-ar{font:400 var(--t-ar)/1.25 var(--display);direction:rtl;text-align:right;margin-top:-8px}
-#title-en{margin-top:var(--s2);font:300 var(--t-head)/1.2 var(--display);text-wrap:balance}
-#about{margin-top:var(--s4);color:var(--ink-2);text-wrap:pretty}
-#enter{margin-top:var(--s5)}
-#story{margin:var(--s1) 0 calc(-1 * var(--s3))}
+/* the opening is a picture with a title: no paper, the two titles set large straight on the scene with the
+   dark halo, and one thing to press */
+html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s5));background:none;box-shadow:none;color:var(--on-map);width:min(720px,calc(100% - 2 * var(--edge-x)));padding:0;overflow:visible}
+#p-intro{text-shadow:0 0 1px rgba(11,20,27,.9),0 0 4px rgba(11,20,27,.6)}
+#title-ar{font:400 var(--t-depth)/1.2 var(--display);direction:rtl;text-align:left}
+[dir=rtl] #title-ar{text-align:right}
+#title-en{margin-top:var(--s2);font:300 var(--t-count)/1.1 var(--display);text-wrap:balance;max-width:14em}
+[dir=rtl] #title-en{text-align:right;margin-inline-start:auto}
+#enter{margin-top:var(--s6);width:auto;min-width:300px;background:var(--on-map);color:var(--night);font-size:var(--t-body);text-shadow:none;
+  box-shadow:0 1px 2px rgba(5,10,14,.4),0 16px 32px -20px rgba(5,10,14,.9)}
+#enter .ar{font-size:18px}
+#story{margin-top:var(--s1);color:var(--on-map)}
+@media (hover:hover) and (pointer:fine){#enter:hover{background:var(--on-map);box-shadow:inset 0 -2px 0 var(--palm),0 1px 2px rgba(5,10,14,.4)}#story:hover{color:var(--on-map)}}
+/* the footer: what you are looking at in one paragraph (only before you go in), then the credits in a line;
+   the full credits open above it */
+#foot{position:fixed;inset-inline:var(--edge-x);bottom:var(--edge-b);font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--on-map-2);
+  text-shadow:0 0 1px rgba(11,20,27,.9),0 0 4px rgba(11,20,27,.6);pointer-events:none;opacity:0;transition:opacity .6s var(--ease-out)}
+.ready #foot{opacity:1}
+#foot>*{pointer-events:auto;max-width:min(100%,1040px)}
+#about{color:var(--on-map);text-wrap:pretty;max-width:min(100%,36em)!important;margin-bottom:var(--s1)}
+.entered #about{display:none}
+#credit{text-wrap:pretty}
+#creditShort a{color:inherit;text-underline-offset:2px;padding-block:var(--s4)}   /* a taller place to press, the text unchanged */
+#srcOpen{min-height:var(--tap);margin-block:calc(-1 * var(--s3));font:inherit;color:var(--on-map);vertical-align:baseline}
+#sources{position:fixed;inset-inline-start:var(--edge-x);bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s2));width:min(440px,calc(100% - 2 * var(--edge-x)));
+  max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4) - var(--foot-h,48px));overflow:auto;padding:var(--pad);z-index:3}
 #stop{color:var(--on-map);padding-inline:var(--s2)}
 .proof{margin-top:var(--s2);color:var(--ink)}
-#cCheck{margin-top:var(--s2);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink);text-wrap:pretty}
 #flight{font:300 var(--t-head)/1.2 var(--display);text-wrap:balance}
 #altitude{margin-top:var(--s2);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
 #count{font:300 var(--t-count)/1 var(--display);letter-spacing:-.01em;margin-top:-4px}
 #lead{margin-top:var(--s3);text-wrap:pretty}
+/* one hero figure on screen at a time: with a farm's label open, its depth leads and the count steps down */
+.carding #count{font-size:var(--t-head);letter-spacing:0;margin-top:0}
 #lead b{font-weight:700}
 #modes{display:flex;gap:var(--s5);margin:calc(-1 * var(--s2)) 0 0}
 #modes button{position:relative;min-height:var(--tap);min-width:var(--tap);font:400 var(--t-label)/1 var(--text);color:var(--ink-2);transition:color .15s ease,transform .16s var(--ease-out)}
@@ -125,15 +156,29 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
 #sources a{color:inherit;text-underline-offset:2px;padding-block:var(--s4)}   /* a taller place to press, the text unchanged */
 #sheet.empty .lg-only{display:none}
 
+/* on the map the panels are night ink with paper-coloured type, so they sit back and the scene leads; the
+   about page keeps the paper. Palm yellow is the one accent (the chosen view, the slider, focus), and water
+   lost is set in the lightest but one of the water tints */
+.dark{--ink:var(--on-map);--ink-2:var(--on-map-2);--rule:rgba(243,245,244,.16);--paper:var(--night);--water-ink:var(--water-on-night);
+  box-shadow:inset 0 0 0 1px var(--rule),0 1px 2px rgba(5,10,14,.4),0 24px 48px -28px rgba(5,10,14,.85);color-scheme:dark;scrollbar-color:rgba(243,245,244,.3) transparent}
+.dark :focus-visible{outline-color:var(--palm)}
+.dark #modes button[aria-pressed=true]::after{background:var(--palm)}
+.dark #cut{accent-color:var(--palm)}
+.dark #legend .sw{box-shadow:none}
+.dark #legend .steps span{box-shadow:none}
+@media (hover:hover) and (pointer:fine){.dark .btn:hover{background:var(--ink);box-shadow:inset 0 -3px 0 var(--palm)}}
+.fold{display:inline-flex;margin-top:var(--s1);margin-bottom:calc(-1 * var(--s3))}
+#legend:not(.open) .more-only{display:none}
+
 /* the farm label: a specimen label, tied to its farm by a leader line */
-#card{position:fixed;top:calc(var(--edge-t) + var(--tap) + var(--s4));inset-inline-end:var(--edge-x);width:min(380px,calc(50vw - 1.5 * var(--edge-x)));
+#card{position:fixed;top:calc(var(--edge-t) + var(--tap) + var(--s4));inset-inline-end:var(--edge-x);width:min(360px,calc(50vw - 1.5 * var(--edge-x)));
   display:flex;flex-direction:column;overflow:hidden;
   max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4) - var(--furn));
   opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s var(--ease-out),transform .18s var(--ease-out)}
 #card.on{opacity:1;transform:none;pointer-events:auto;transition-duration:.28s}
 /* on screens wider than 1100 px, the farms that lose the most and the what-if stand on the end side, where
    the label opens; the label takes their place while a farm is open */
-#side{position:fixed;top:calc(var(--edge-t) + var(--tap) + var(--s4));inset-inline-end:var(--edge-x);width:min(380px,calc(50vw - 1.5 * var(--edge-x)));
+#side{position:fixed;top:calc(var(--edge-t) + var(--tap) + var(--s4));inset-inline-end:var(--edge-x);width:min(360px,calc(50vw - 1.5 * var(--edge-x)));
   max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4) - var(--furn));padding:var(--pad);overflow:auto}
 #side #rank{margin-top:0}
 #side #rank:empty{display:none}
@@ -164,7 +209,8 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
 #cNeedRule,#cConfRule{margin-top:var(--s2)}
 #cLook{margin-top:var(--s3);font:400 var(--t-label)/var(--l-label) var(--text);text-wrap:pretty}
 #cLook b{font-weight:700}
-#cLookRule{margin-top:var(--s1);color:var(--ink-2)}
+#cLookRule,#cCheck{margin-top:var(--s3);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
+#cCoord{margin-top:var(--s2)}
 #cNote{margin-top:var(--s2)}
 #fly{flex:none;width:auto;margin:var(--s4) var(--pad) var(--pad)}
 /* the sum and the notes stay folded behind "Show the sum" until asked for, on every screen */
@@ -178,17 +224,18 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
 /* where the sheet and a farm label cannot both stand beside the scene, the open label takes the room and
    the sheet keeps only its sources (and the test-data strip) */
 @media (max-width:1100px){
-  .carding #sheet .page,.carding #sheet .rule.src{display:none}
+  .carding #sheet .page{display:none}
+  .carding #sheet:has(#notice[hidden]){display:none}
 }
 /* phones held upright: the sheet and the label stack along the bottom; held sideways, they sit side by side */
 @media (max-width:760px) and (orientation:portrait){
   #sheet{inset-inline:var(--edge-x);width:auto}
   .entered #sheet{max-height:52%}
-  #sheet .rule.src{margin-block:var(--s3)}
-  #sources p{display:inline}
-  #sources p+p::before{content:" "}
-  #card{top:auto;bottom:calc(var(--edge-b) + var(--sheet-h,0px) + var(--s2));inset-inline:var(--edge-x);width:auto;
-    max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4) - var(--sheet-h,0px))}
+  #card{top:auto;bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s2));inset-inline:var(--edge-x);width:auto;
+    max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4) - var(--foot-h,48px) - var(--s2))}
+  #title-en{font-size:var(--t-head)}
+  #veil::before,[dir=rtl] #veil::before{background:linear-gradient(0deg,rgba(11,20,27,.84) 0,rgba(11,20,27,.72) 45%,rgba(11,20,27,0) 75%)}
+  #enter{width:100%;min-width:0}
 }
 /* little room (phones, short or zoomed windows): the label opens on its summary, the sum and the notes
    unfold on request, and close up it keeps only the depth and the way back */
@@ -206,8 +253,6 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
 @media (max-height:500px){
   :root{--t-ar:40px;--t-head:20px;--t-count:40px;--t-depth:52px;--t-name:20px;--pad:16px;--furn:0px}
   html:not(.entered) #sheet{max-height:calc(100% - var(--edge-t) - var(--edge-b))}
-  #sources p{display:inline}
-  #sources p+p::before{content:" "}
 }
 @media (prefers-reduced-motion:reduce){
   #card,#card.on{transform:none}
@@ -218,6 +263,7 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
 <body>
 <div id="sky"></div>
 <div id="map"></div>
+<div id="veil" aria-hidden="true"></div>
 <svg id="marks" aria-hidden="true"></svg>
 
 <header id="top">
@@ -236,12 +282,11 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
   </div>
 </header>
 
-<section id="sheet" class="paper" aria-labelledby="title-en">
+<section id="sheet" class="paper dark" aria-labelledby="title-en">
   <p class="strip" id="notice" hidden></p>
   <div class="page" id="p-intro">
     <p id="title-ar" lang="ar">كل نخلة في ليوا</p>
-    <p id="title-en" lang="en">Every palm in Liwa, counted from space.</p>
-    <p id="about" data-t="about"></p>
+    <p id="title-en" lang="en" dir="ltr">Every palm in Liwa, counted from space.</p>
     <button id="enter" class="btn" type="button"><span lang="en">Enter Liwa</span><span class="ar" lang="ar">ادخل ليوا</span></button>
     <button id="story" class="link" type="button" aria-keyshortcuts="p"></button>
   </div>
@@ -256,6 +301,7 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
     <div id="modes" class="lg-only" role="group" aria-label="View">
       <button type="button" id="mPalms" aria-pressed="true" aria-keyshortcuts="1" data-t="mPalms">Palms</button>
       <button type="button" id="mWater" aria-pressed="false" aria-keyshortcuts="2" data-t="mWater">Water</button>
+      <button type="button" id="mDepth" aria-pressed="false" aria-keyshortcuts="3" data-t="mDepth">Depth</button>
     </div>
     <div id="legend" class="lg-only"></div>
     <p id="hint" class="lg-only" hidden></p>
@@ -263,24 +309,24 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
     <div id="rank" class="lg-only" hidden></div>
     <div id="whatif" class="lg-only" hidden></div>
   </div>
-  <div class="rule src"></div>
-  <div id="sources" translate="no"></div>
 </section>
 
-<aside id="side" class="paper" hidden></aside>
+<aside id="side" class="paper dark" hidden></aside>
 
-<aside id="card" class="paper" aria-labelledby="cName" aria-live="polite">
+<aside id="card" class="paper dark" aria-labelledby="cName" aria-live="polite">
   <div id="cBody">
   <div class="head">
-    <div><h2 id="cName"></h2><p id="cSub"></p><p id="cConf" hidden><span class="conf" aria-hidden="true"><i></i><i></i><i></i></span><span id="cConfT"></span></p><p id="cCoord" class="num"></p><p id="cCheck" hidden></p></div>
+    <div><h2 id="cName"></h2><p id="cSub"></p><p id="cConf" hidden><span class="conf" aria-hidden="true"><i></i><i></i><i></i></span><span id="cConfT"></span></p></div>
     <button id="close" class="x" type="button" aria-label="Close"></button>
   </div>
   <div class="rule"></div>
   <div class="depth" id="cDepthBox"><span id="cDepth"></span><span id="cUnit"></span></div>
   <p id="cDepthL"></p>
-  <div id="cLook" hidden><p><b id="cLookH"></b> <span id="cLookT"></span></p><p id="cLookRule"></p></div>
+  <div id="cLook" hidden><p><b id="cLookH"></b> <span id="cLookT"></span></p></div>
   <button id="more" class="link more" type="button" aria-expanded="false" aria-controls="cMore"></button>
   <div id="cMore">
+    <p id="cLookRule"></p>
+    <p id="cCheck" hidden></p>
     <div class="rule"></div>
     <dl class="bal num" id="cBal">
       <div><dt><span class="op"></span><span data-t="rLost">Lost to the air</span></dt><dd id="cLost"></dd></div>
@@ -293,10 +339,17 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
     <div class="rule"></div>
     <p id="cWeek"></p>
     <p id="cNote"></p>
+    <p id="cCoord" class="num"></p>
   </div>
   </div>
   <button id="fly" class="btn" type="button"></button>
 </aside>
+
+<div id="sources" class="paper dark" translate="no" hidden></div>
+<footer id="foot">
+  <p id="about" data-t="about"></p>
+  <p id="credit"><span id="creditShort"></span> <button id="srcOpen" class="link" type="button" aria-expanded="false" aria-controls="sources"></button></p>
+</footer>
 
 <script>
   // show the sheet once its fonts are in, so it never flashes in a stand-in face

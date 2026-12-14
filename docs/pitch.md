@@ -1,0 +1,80 @@
+# Liwa Twin: pitch and demo day
+
+For the team presenting on 27 December in Mezaira'a. Read it once together and say the script out
+loud at least twice before the day.
+
+## What the judges are looking for
+
+The Tatweer site gives no scoring sheet yet ("final judging criteria will be announced closer to the
+event"). It does give us four things to go on:
+
+- **The Track 1 brief.** A strong entry shows "what you are protecting, what threatens it, and evidence
+  that your solution reduces the harm". Answer those three, in that order, every time: in the pitch,
+  on the About page (the three columns under the picture) and in the README.
+- **Milestone 3 (15 Dec) and the final submission (19 Dec) are pass or fail.** They need a working core,
+  tested with at least 2 real people, and then the working MVP with all its proof. Miss either and we do
+  not go on.
+- **Only the top 10 teams present in person.** Judging is 21 to 23 Dec and the top 10 are named on 23 Dec,
+  so the judges first meet us through the submission: the README's "For the judges" section, the site
+  and the commit history. Submissions are in English.
+- **The track's sponsor is Ma Hawa, which gives the Ma Hawa Environment Award.** Be ready to say who in
+  Al Dhafra would use the twin (farm owners, EAD, ADAFSA) and what they would do on Monday morning.
+
+## The 3-minute script
+
+The twin does the showing. Talk over it and keep your hands off the keyboard except where it says.
+The words are a guide: say them in your own way.
+
+| Time | On screen | Say |
+| --- | --- | --- |
+| 0:00 | The opening: "Every palm in Liwa, counted from space." | "Liwa's farms are watered from the groundwater under the dunes, and the desert puts little back. We wanted to see where that water goes." |
+| 0:15 | Press *Enter Liwa*. The flight, then the lights spread out. | "Every light is one real palm, found from space. 82,006 of them, on 239 farms." (Let the count finish. This is the first wow: don't talk over it.) |
+| 0:40 | Press 2, then 3: water, then depth. | "This is the water each farm loses to the air, from Landsat's heat readings. The tall columns lose the most beyond what their palms need: 7.9 million cubic metres a year, about 3,100 Olympic pools." |
+| 1:10 | Press ] (the farm that loses the most), then *Fly down to the palms*. | "This is Farm 4. Down here a person 1.75 metres tall stands at its edge, and the water rises to what the farm loses beyond need in a year." (Second wow: wait for the water to stop.) |
+| 1:40 | The label: *Where to look first*. | "The twin doesn't just measure. It tells the owner what to check first: here, the irrigation schedule and leaks." |
+| 2:00 | The About page, Proof. | "Can you trust it? We counted palms by hand on 8 farms, three of them twice and blind. The twin counts fewer on every one, about 31% off on average, so its numbers err on the low side for palms. Our water figure is above FAO WaPOR's, so we treat it as the upper end." |
+| 2:30 | The About page, Act: move the what-if to 10%. | "If these farms cut the water beyond need by just 10%, about 787,000 cubic metres a year would stay in the ground. Trials in Oman saved up to 40% by switching to subsurface drip." |
+| 2:50 | Press عربي. | "It works in Arabic and English, on a phone, and it is open source." End on the map. |
+
+If the time is shorter, press P and talk over the 40-second tour instead.
+
+## Questions to expect, and honest answers
+
+Judges reward a team that knows its limits. Say the limit before they find it.
+
+- **"Isn't evapotranspiration just the palms drinking?"** Partly. What the palms need (50 m³ a palm a year,
+  from EAD's sap-flow studies, 43 to 57) is taken away first. Some of the rest is soil, weeds and other
+  crops, not waste, and the labels say so.
+- **"Why is your palm count lower than the hand count?"** The tree map is made from pictures taken 2016
+  to 2019. Palms planted since then, and palms under 3 m, are missing. Touching crowns can merge into
+  one. It is shown on screen.
+- **"Your water is higher than WaPOR's."** Yes, 2,456 mm against 1,454 mm in 2025, but the two maps agree on
+  which areas are wetter (correlation 0.77). Our scale gives the greenest farms the full
+  reference rate, so read our figure as the upper end.
+- **"How would a farm owner use this?"** They open their farm (a link like `#farm=4` opens it straight),
+  see how it compares, and read what to check first.
+- **"What would you do next?"** Bring in the newest tree map when it comes out, check water at a farm
+  with a meter, and add a weekly "how much does a palm need this week" message.
+- **"Did you build this during the hackathon?"** Yes. Show the commit history.
+
+## On the day
+
+- Run `python tools/preflight.py` on the demo laptop and the hall's Wi-Fi. Every needed line must say OK.
+- The twin needs the internet for the map and the land. Bring a phone hotspot, and record the P tour
+  as a screen video in case the network fails.
+- Open the site before you go on stage and press *Enter Liwa* once, so the tiles are in the browser's
+  cache. Then reload, so the flight plays fresh.
+- On a projector, use full screen (F11). Turn the laptop's sleep off.
+
+## Before the deadlines
+
+- **15 Dec (Milestone 3):** the working core and at least 2 real testers. The About page's "What testers
+  told us" holds their words. Keep each tester's name and the date with the team.
+- **19 Dec (final submission):** the working site, this README and all the proof. Check `site/data/checks.json`
+  holds only real counts. Ask a teammate who reads Arabic to check the new Arabic first (see below).
+
+## New Arabic to check
+
+In `site/shared.js`, the `ar` block: `case` and `caseLabel` (the three columns on the About page), and
+the first sentence of `about` (the map's opening). Also the keys from earlier passes: `howRes`,
+`chartCap`, `chartUnit`, `tableShow`.

@@ -6,6 +6,36 @@ water its farm loses to the air beyond what the palms need.
 Tatweer Hackathon Edition 2, Track 1: Environment. The step-by-step build guide is the team doc
 "Liwa Twin: build guide"; this repo is the code it walks you through.
 
+## For the judges
+
+Track 1 asks: what are you protecting, what threatens it, and what is the evidence that your
+solution reduces the harm.
+
+- **What we protect:** the groundwater under Liwa. The oasis's date farms are watered from it,
+  mostly through wells, and the desert puts little back.
+- **What threatens it:** water lost to the air beyond what the palms need. The twin finds
+  82,006 date palms on 239 farms. Beyond the palms' need of 50 m³ each a year, those farms lose
+  an estimated 7.9 million m³ a year, about 3,100 Olympic pools.
+- **How the twin reduces the harm:** it ranks the farms by water lost beyond need. It also says
+  on each farm's label what to check first: the irrigation schedule and leaks where palms are
+  dense, and soil evaporation and weeds where they are sparse. A farm with low confidence is
+  marked "check on site first". If the farms cut the water beyond need by 10%, about
+  787,000 m³ a year less would be lost.
+- **Evidence:**
+  - Palms were counted by hand on 8 farms, three of them twice and blind. The twin counts fewer
+    palms on every one, 31% off on average.
+  - The water figure was compared with FAO WaPOR on the same farmland in 2025: 2,456 mm a year
+    in the twin, 1,454 mm in WaPOR. The two maps agree on which areas are wetter (correlation 0.77). We treat our figure as the
+    upper end of the range.
+  - We tested the twin with real people and changed it after what they told us.
+  - All of this is on the site's About page, under Proof.
+
+**See it in two minutes:** open the site and press *Enter Liwa*, or press P for the 40-second
+tour. Press 3 for the depth view, then ] to open the farm that loses the most, and *Fly down to the
+palms* to stand at its edge as the water rises to its depth. The About page (top menu) sets out
+the method, the proof and where to start. Everything works in Arabic (عربي, top right), on a phone,
+and with a keyboard.
+
 ## First: check your network (1 minute)
 
 ```
@@ -53,6 +83,7 @@ pipeline/palms.py              CHMv2 canopy height map -> every palm (work/palms
 pipeline/farms.py              palms -> farms, + Earth Engine water -> site/data
 earth_engine/eta_year.js       a year of water lost to the air, from Landsat heat (hot and cold pixels)
 tests/test_pipeline.py         offline checks with made-up maps
+docs/pitch.md                  the demo-day script, questions to expect, and the deadline checklist
 ```
 
 ## Models, data and assumptions

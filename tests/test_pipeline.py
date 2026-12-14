@@ -142,7 +142,7 @@ with tempfile.TemporaryDirectory() as tmp:
         check(why in msg, f"hand counts: stops on a bad row ({why}): {msg or 'did not stop'}")
     sheet_with("1,,,", "2,,,")
     make_checks(["--csv", sheet, "--farms", farms_path, "--out", out])
-    check(json.load(open(out)) == {"water": {"ours_mm": 2456, "wapor_mm": 1454, "year": 2025}},
+    check(json.load(open(out)) == {"water": {"ours_mm": 2456, "wapor_mm": 1454, "year": 2025, "r": 0.77}},
           "hand counts: with no count yet, only the water part is written")
 
 # 7. "Where to look first" on the farm label (lookKey in site/shared.js), run in Node on made-up farms

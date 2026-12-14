@@ -13,6 +13,7 @@ from rasterio.transform import from_origin
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "pipeline"))
 from palms import quadkey, find_peaks          # noqa: E402
 from farms import find_farms, farm_water, cap_check   # noqa: E402
+from cells import farm_cells                           # noqa: E402
 
 failed = 0
 
@@ -85,6 +86,21 @@ with tempfile.TemporaryDirectory() as tmp:
     water = farm_water(path, outlines[:1])
     mm = water[0][0]
     check(mm is not None and abs(mm - 1000) < 1, f"water: farm average {mm:.0f} mm (expected 1,000)")
+
+    # 4b. a farm's 30 m squares (cells.py): the same squares farms.py sums, each with its own value. On a map
+    # of 500 mm west of the farm's middle and 1,500 east of it, both values show and their average is the farm's.
+    mid = int((sum(p[0] for p in outlines[0][0]) / len(outlines[0][0]) - west) / d)
+    half = arr.copy(); half[:, :mid] = 500; half[:, mid:] = 1500; half[0, 0] = -9999
+    with rasterio.open(path, "w", driver="GTiff", width=60, height=60, count=1, dtype="float32",
+                       crs="EPSG:4326", transform=from_origin(west, north, d, d)) as ds:
+        ds.write(half[None])
+    ring = [list(p) for p in outlines[0][0]]
+    sq = farm_cells(path, [{"id": 1, "outline": ring}])["farms"]["1"]
+    vals = sorted({v for _, _, v in sq})
+    mean_sq = sum(v for _, _, v in sq) / max(1, len(sq))
+    mm2 = farm_water(path, outlines[:1])[0][0]
+    check(len(sq) > 4 and vals == [500, 1500], f"squares: {len(sq)} squares inside the farm, values {vals}")
+    check(abs(mean_sq - mm2) < 2, f"squares: their average {mean_sq:.0f} mm matches the farm's {mm2:.0f} mm")
 
     # 5. the cap warning (limits as in farms.py: 3% at the top value, 5% of the wet part on one value).
     # A smooth map passes; so does one with 2% at the 1.2 x reference ceiling (the densest farms);
@@ -164,6 +180,21 @@ if m and shutil.which("node"):
         check(g == want, f"where to look: {case} gives {g}, expected {want}")
 elif m:
     print("skip where to look: Node is not installed, so the rule in app.js was not run")
+
+# 8. the need what-if and the steps inside a farm (needWhatIf, insideSteps in site/shared.js), in Node on made-up farms
+fns = [re.search(rf"^function {name}\(.*?^}}", src, re.S | re.M) for name in ("needWhatIf", "insideSteps")]
+check(all(fns), "what-if and inside steps: both found in site/shared.js")
+if all(fns) and shutil.which("node"):
+    farms_js = json.dumps([{"id": 1, "palms": 100, "eta_m3": 9000}, {"id": 2, "palms": 10, "eta_m3": 2000},
+                           {"id": 3, "palms": 200, "eta_m3": 9000}, {"id": 4, "palms": 50, "eta_m3": None}])
+    js = "const RULES = {top: 2, inside: [-50, -20, 20, 50]};\n" + fns[0].group(0) + "\n" + fns[1].group(0) + \
+        f"\nconst F = {farms_js};\nconsole.log(JSON.stringify([needWhatIf(F, 50), needWhatIf(F, 35), insideSteps([0, 70, 100, 130, 200]), insideSteps([0, 0])]));"
+    w50, w35, steps, dry = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    # at 50 m³: farm 1 4,000 above need, farm 2 1,500, farm 3 none; at 35: 5,500, 1,650 and 2,000
+    check(w50["total"] == 5500 and w50["top"] == [1, 2], f"what-if at 50 m³: {w50}")
+    check(w35["total"] == 9150 and w35["top"] == [1, 3], f"what-if at 35 m³: {w35}")
+    check(steps == [0, 1, 2, 3, 4], f"inside steps against the farm's average of 100 mm: {steps}")
+    check(dry is None, "inside steps: a farm with all its squares dry gets none")
 
 print("\nall checks passed" if not failed else f"\n{failed} check(s) failed")
 sys.exit(1 if failed else 0)

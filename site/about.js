@@ -72,11 +72,22 @@ function render() {
   }).join('');
   $('#basis').innerHTML = TX[lang].basis.map(([name, what, who], i) => `<li class="rv" style="--i:${i % 2}"><b>${name}</b><span>${what}</span><small>${who}</small></li>`).join('');
   // who gets what: the inspector's line carries the live share of the farms that lose the most
-  const top = topShare(D.farms);
-  $('#userList').innerHTML = TX[lang].users.filter((_, i) => i !== 1 || top).map(([who, what], i) => `<li class="rv" style="--i:${i}"><b>${who}</b><p>${
-    what.replace('{n}', top ? fmt(top.n) : '').replace('{share}', top ? top.share : '')}</p></li>`).join('')
+  const share = topShare(D.farms);
+  $('#userList').innerHTML = TX[lang].users.filter((_, i) => i !== 1 || share).map(([who, what], i) => `<li class="rv" style="--i:${i}"><b>${who}</b><p>${
+    what.replace('{n}', share ? fmt(share.n) : '').replace('{share}', share ? share.share : '')}</p></li>`).join('')
     + `<li class="rv note"><p class="quiet small">${t('usersNote')}</p></li>`;
   $('#limits').innerHTML = TX[lang].limits.map((s, i) => i === 0 && !y ? '' : `<li>${s.split('{years}').join(y).split('{need}').join(need)}</li>`).join('');
+  // what-if, not a finding: the oasis total and the farms that lose the most, at other needs a palm
+  const ifs = RULES.needWhatIf.map(v => needWhatIf(D.farms, v)), base = needWhatIf(D.farms, need), top = RULES.top;
+  if (!base || ifs.some(w => !w)) $('#needIf').innerHTML = '';
+  else {
+    const kept = w => w.top.filter(id => base.top.includes(id)).length, most = Math.max(...ifs.map(w => top - kept(w)));
+    $('#needIf').innerHTML = `<p>${t('needIfIntro', {need, n: fmt(top)})}</p><table class="num"><thead><tr><th scope="col">${t('colNeed')}</th><th scope="col">${t('colTotal')}</th>
+      <th scope="col">${t('colTop', {n: fmt(top), need})}</th><th scope="col">${t('colOrder')}</th></tr></thead><tbody>`
+      + ifs.map(w => `<tr${w.need === need ? ' class="ours"' : ''}><td>${fmt(w.need)}${NB}${t('m3')}</td><td>${m3(w.total)}</td><td>${t('ofN', {k: fmt(kept(w)), n: fmt(top)})}</td>
+      <td>${t(w.top.join() === base.top.join() ? 'orderSame' : 'orderChanged')}</td></tr>`).join('')
+      + `</tbody></table><p>${most === 0 ? t('needIfSame', {n: fmt(top)}) : t('needIfDiff', {n: fmt(top), k: fmt(most)})}</p>`;
+  }
 
   // proof: the hand counts against the twin, the water against WaPOR, the confidence rule
   const c = D.checks || {}, rows = (c.palms || []).map(x => [x, D.farms.find(f => String(f.id) === String(x.farm))]).filter(([x, f]) => f && x.by_hand > 0);
@@ -104,6 +115,9 @@ function render() {
   proof += `<p class="quiet small">${t('confRule', {hHa: hi.ha, hHaN: N.hectares(hi.ha), hP: fmt(hi.palms), mHa: mid.ha, mHaN: N.hectares(mid.ha), mP: fmt(mid.palms)})}</p>`;
   $('#proofBody').innerHTML = proof;
 
+  // what a farm manager told us, quoted exactly (in Arabic, translated and marked so), and what we changed
+  $('#mgrQuotes').innerHTML = TX[lang].mgrQuotes.map(([q, who]) => `<blockquote><p>${q}</p><footer>${who}</footer></blockquote>`).join('')
+    + `<p class="quiet small" style="margin-top:var(--s3)">${t('mgrNote')}</p>`;
   // what testers said, and what we changed
   $('#quotes').innerHTML = TX[lang].quotes.map(([q, who]) => `<blockquote><p>${q}</p><footer>${who}</footer></blockquote>`).join('')
     + `<p class="quiet small" style="margin-top:var(--s3)">${t('testersNote')}</p>`;
@@ -125,7 +139,7 @@ function render() {
   // sources: every credit on the map's sheet, and the irrigation trials
   reveal();
   $('#credits').innerHTML = TX[lang].credits.map((line, i) => i === 0 && !y ? TX[lang].creditsNoYears : line.split('{years}').join(y))
-    .map(line => `<p>${line.split('{x}').join(RULES.exaggeration)}</p>`).join('') + `<p>${t('omanSrc')}</p>`;
+    .map(line => `<p>${line.split('{x}').join(RULES.exaggeration)}</p>`).join('') + `<p>${t('placeCredit')}</p><p>${t('omanSrc')}</p>`;
 }
 /* The proof, drawn: one row a farm, the twin's count (yellow, a palm it found) and the count by hand (a
    ring) on one scale from 0, the gap between them as a line, the difference at the end. The table below it
@@ -153,10 +167,10 @@ function chart(rows, d) {
 
 /* the part you are reading is marked in the menu at the top */
 const spy = new IntersectionObserver(es => {
-  const under = {testers: 'proof', users: 'act'};   // the parts with no link of their own count under the one they follow up
+  const under = {manager: 'proof', testers: 'proof', users: 'act'};   // the parts with no link of their own count under the one they follow up
   for (const e of es) if (e.isIntersecting) document.querySelectorAll('#nav [data-to]').forEach(a => a.setAttribute('aria-current', String(a.dataset.to === (under[e.target.id] || e.target.id))));
 }, {rootMargin: '-35% 0px -60% 0px'});
-['hero', 'case', 'how', 'proof', 'testers', 'users', 'act', 'sources'].forEach(id => spy.observe(document.getElementById(id)));
+['hero', 'case', 'how', 'proof', 'manager', 'testers', 'users', 'act', 'sources'].forEach(id => spy.observe(document.getElementById(id)));
 
 function renderWhatIf() {
   const N = NOUNS[lang], [lo, hi, step, start] = RULES.cuts, r = $('#cut');

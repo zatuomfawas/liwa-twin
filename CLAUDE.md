@@ -2,7 +2,7 @@
 
 Hackathon entry (Tatweer Hackathon Edition 2, Track 1: Environment, Al Dhafra). A 3D twin of the
 Liwa oasis: every palm found in the CHMv2 1 m canopy height map, drawn on the real dunes, coloured
-by the water its farm loses to the air beyond what its palms need. The team is young; explain
+by the water its farm loses to the air above what its palms need. The team is young; explain
 changes in plain words.
 
 Dates (UAE time): Check-in 2 on 10 Dec 23:59, Milestone 3 on 15 Dec (working core tested with at
@@ -13,6 +13,7 @@ least 2 real people), final submission 19 Dec, judging 21–23 Dec, demo day 27 
 - Site: `python -m http.server 8000 --directory site`, then http://localhost:8000
 - Palms: `python pipeline/palms.py --box WEST SOUTH EAST NORTH` (writes work/palms_raw.csv)
 - Farms and water: `python pipeline/farms.py [--eta work/liwa_eta_YEAR.tif --eta-year YEAR]` (writes site/data)
+- Each farm's 30 m squares: `python pipeline/cells.py --eta work/liwa_eta_YEAR.tif` (writes site/data/cells.json; after farms.py)
 - Checks: `python tests/test_pipeline.py` after any change in pipeline/. Must pass.
 
 ## How it fits
@@ -26,7 +27,7 @@ least 2 real people), final submission 19 Dec, judging 21–23 Dec, demo day 27 
 - pipeline/farms.py groups palms within ~15 m into farms (>= 30 palms), sums the Earth Engine
   water map over each farm outline, and sets need = palms x 50 m³.
 - earth_engine/eta_year.js: Landsat 8/9 heat scaled per picture between the greenest farms and dry sand (hot/cold pixels) x WaPOR reference ET; WaPOR RET x 0.1, AETI as stored.
-- The site has three views: palms (yellow lights, key 1), water (farms take one of five cyan tints by depth, key 2) and depth (each farm a column as tall as its water beyond need, `depthScale` m per cm, key 3). Close up, a person 1.75 m tall stands just inside the farm's edge, 3D palms in natural colours around them, and the water rises to the farm's yearly loss beyond need (beyond_m3 / area): a surface, a waterline and the side of the water along the edge, all following the land.
+- The site has three views: palms (yellow lights, key 1), water (farms take one of five cyan tints by depth, key 2) and depth (each farm a column as tall as its water above need, `depthScale` m per cm, key 3; the three farms that lose the most named on their columns). Close up, a person 1.75 m tall stands just inside the farm's edge, 3D palms in natural colours around them, and the water rises to the farm's yearly loss beyond need (beyond_m3 / area): a surface, a waterline and the side of the water along the edge, all following the land.
 - Everything near the ground (palms, person, water) stands on the land as drawn through deck.gl's TerrainExtension (`terrainDrawMode: 'offset'`); the water is cut into cells (`waterCells`) so it can follow the land. `landAt(lon, lat)` reads the drawn height off the terrain tile meshes; use it, not screen picking, which fails up close.
 - Up close the camera circles the ground's real height (viewState `position`), so a chosen farm lands beside its label. `closeView()` picks the camera side (sun behind, no dune in the way) and the person's spot on the edge that faces it (`farmSpot`).
 - deck.gl draws a layer at opacity 0, depth and all: hide layers with `visible: false`, or they cover what is under them.

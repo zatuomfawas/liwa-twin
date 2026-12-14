@@ -24,7 +24,7 @@ const CONFIG = {
   // each farm's water colour from afar: 'drape' paints it onto the land, so a dune can't poke through it;
   // 'over' lifts it 3 m and draws it over the land, so it shows even where a dune stands in front of it
   farmWater: 'over',
-  // the Depth view: each farm a column as tall as its water beyond need, 1 cm of water drawn as depthScale m,
+  // the Depth view: each farm a column as tall as its water above need, 1 cm of water drawn as depthScale m,
   // seen from the angle that shows the tallest best (the key says the heights are not to scale)
   grade: {sat: 0.8, bright: 0.9, cool: 20},               // the ground's tone (grade()): colour, brightness, blue in the shadows
   depthView: {zoom: 12.55, pitch: 50, bearing: -24},
@@ -55,7 +55,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', 
 /* ---------- colours ---------- */
 const PALM_LIGHT = [245, 207, 95], PALM_FILL = [...PALM_LIGHT, 140];
 const LINE = [243, 245, 244];
-// Water beyond need, as a depth, in layer tints like a sea chart: five steps of one hue, each 30 cm
+// Water above need, as a depth, in layer tints like a sea chart: five steps of one hue, each 30 cm
 // deeper than the last, brighter and more opaque as the depth grows. Steps can be read off exactly,
 // and a farm's step matches the key in the sheet. Farms within their palms' need stay clear.
 const TINTS = [[300, [38, 150, 178, 150]], [600, [52, 182, 206, 190]], [900, [86, 208, 228, 215]], [1200, [146, 230, 242, 235]], [Infinity, [214, 249, 255, 250]]];
@@ -181,11 +181,12 @@ const liwa = () => S.meta?.center || CONFIG.liwa;
 /* ---------- load the data (if the files are missing you still get the land) ---------- */
 async function loadData() {
   try {
-    const [meta, farms, bin, checks] = await Promise.all([
+    const [meta, farms, bin, checks, cells] = await Promise.all([
       fetch('data/meta.json').then(r => r.ok ? r.json() : null),
       fetch('data/farms.json').then(r => r.ok ? r.json() : null),
       fetch('data/palms.bin').then(r => r.ok ? r.arrayBuffer() : null),
-      fetch('data/checks.json').then(r => r.ok ? r.json() : null).catch(() => null)]);   // hand counts: optional
+      fetch('data/checks.json').then(r => r.ok ? r.json() : null).catch(() => null),   // hand counts: optional
+      fetch('data/cells.json').then(r => r.ok ? r.json() : null).catch(() => null)]);  // each farm's 30 m squares: optional
     if (!meta || !farms || !bin) throw new Error('missing');
     const f = new Float32Array(bin), n = f.length / 4;
     farms.forEach(fm => { fm.depth = depthMm(fm); fm.lifted = fm.outline.map(([x, y]) => [x, y, 3]); fm.prism = simplify(fm.outline, 8); });
@@ -208,7 +209,7 @@ async function loadData() {
     S.ranked = Float32Array.from(S.dist).sort();
     // made once: a new object each frame would make deck.gl rebuild every light on every frame
     S.palmData = {length: n, attributes: {getPosition: {value: S.pos, size: 3}, getFilterValue: {value: S.dist, size: 1}}};
-    S.checks = checks;
+    S.checks = checks; S.cells = cells;
     renderSources();
     if (meta.sample) notice('sample');
   } catch (e) { notice('noData'); }
@@ -253,13 +254,15 @@ function layers() {
     }})];
   if (!S.n) return out;
   const sel = S.farms[S.selected], palmsOn = S.palmsAlpha * (1 - S.waterAlpha) * (1 - 0.2 * S.depthAlpha);   // one meaning per view
+  // inside the chosen farm: its 30 m squares against its own average (not in the depth view, where its column stands)
+  const inside = sel && !close && S.mode !== 'depth' ? insideCells(sel) : null;
   out.push(
     // each farm's water as a flat colour, unlit so the light doesn't grey it (CONFIG.farmWater says how it meets
     // the land). Up close it goes, and only the chosen farm stands in its sheet.
     new PolygonLayer({id: 'farm-water', data: S.farms, extensions: [terrainExt], getPolygon: f => f.lifted, filled: true, stroked: false,
       ...(CONFIG.farmWater === 'over' ? {terrainDrawMode: 'offset', parameters: {depthCompare: 'always', depthWriteEnabled: false}} : {terrainDrawMode: 'drape'}),
-      getFillColor: (f, {index}) => f.depth == null || (index === S.selected && S.sheetAlpha > 0) ? [0, 0, 0, 0] : waterColor(f.depth),
-      opacity: S.waterAlpha, visible: !close && S.waterAlpha > 0, updateTriggers: {getFillColor: [S.selected, S.sheetAlpha > 0]}}),
+      getFillColor: (f, {index}) => f.depth == null || (index === S.selected && (S.sheetAlpha > 0 || inside)) ? [0, 0, 0, 0] : waterColor(f.depth),
+      opacity: S.waterAlpha, visible: !close && S.waterAlpha > 0, updateTriggers: {getFillColor: [S.selected, S.sheetAlpha > 0, !!inside]}}),
     new PolygonLayer({id: 'farm-lines', data: S.farms, extensions: [terrainExt], getPolygon: f => f.outline,
       filled: false, stroked: true, visible: z >= 12.8 || S.selected >= 0, lineWidthMinPixels: 1, getLineWidth: 1.5,
       getLineColor: (f, {index}) => index === S.selected ? [...LINE, 235] : [...LINE, 55],
@@ -273,20 +276,26 @@ function layers() {
       filterTransformColor: true, filterTransformSize: true,
       // each light is part see-through and none hides another, so thick groves glow brighter than thin ones
       parameters: {depthWriteEnabled: false}}),
-    // the Depth view: each farm a column as tall as its water beyond need, in the same five tints, lit so its
+    // the Depth view: each farm a column as tall as its water above need, in the same five tints, lit so its
     // sides read; drawn after the palms and part see-through, so the lights still show through them
     new PolygonLayer({id: 'farm-depth', data: S.farms, extensions: [terrainExt], terrainDrawMode: 'offset', getPolygon: f => f.prism,
       extruded: true, filled: true, stroked: false, pickable: true,
       getElevation: f => columnM(f), elevationScale: S.depthRise,
-      getFillColor: (f, {index}) => f.depth > 0 ? [...waterColor(f.depth).slice(0, 3), index === S.selected ? 245 : 190] : [0, 0, 0, 0],   // see-through enough that the palms inside still show
-      material: {ambient: 0.78, diffuse: 0.38, shininess: 4, specularColor: [10, 12, 14]},
-      opacity: S.depthAlpha, visible: !close && S.depthAlpha > 0, updateTriggers: {getFillColor: S.selected}}));
+      // nearly solid, so each column reads against the sand; with the top farms shown, the rest stand back
+      getFillColor: (f, {index}) => !(f.depth > 0) ? [0, 0, 0, 0] : [...waterColor(f.depth).slice(0, 3), S.showTop && !topSet().has(index) ? 60 : index === S.selected ? 250 : 228],
+      // less light from the sky and more from the sun: the sides turned from the sun fall darker than the tops
+      material: {ambient: 0.5, diffuse: 0.7, shininess: 4, specularColor: [10, 12, 14]},
+      opacity: S.depthAlpha, visible: !close && S.depthAlpha > 0, updateTriggers: {getFillColor: [S.selected, S.showTop]}}));
+  if (inside) out.push(new PolygonLayer({id: 'farm-inside', data: inside, extensions: [terrainExt], getPolygon: c => c.poly,
+    terrainDrawMode: 'offset', parameters: {depthCompare: 'always', depthWriteEnabled: false},
+    filled: true, stroked: true, getFillColor: c => [...TINTS[c.step][1].slice(0, 3), 235], getLineColor: [18, 32, 42, 45], lineWidthMinPixels: 1, getLineWidth: 1,
+    opacity: Math.max(S.palmsAlpha, S.waterAlpha), updateTriggers: {getFillColor: sel.id}}));
   if (close && S.near.length) out.push(new SimpleMeshLayer({id: 'palms-3d', data: S.near, mesh: PALM, extensions: [terrainExt],
     getPosition: i => [S.lon[i], S.lat[i], 0], getScale: i => [S.h[i], S.h[i], S.h[i]],
     getOrientation: i => [((i * 7919) % 7) - 3, (i * 137.5) % 360, 0],
     getColor: i => [S.tint[i * 3], S.tint[i * 3 + 1], S.tint[i * 3 + 2], 255],
     material: {ambient: 0.5, diffuse: 0.75, shininess: 10, specularColor: [30, 30, 25]}, pickable: true}));
-  // Close up: a person 1.75 m tall stands in the farm, and the water lost beyond need rises around the
+  // Close up: a person 1.75 m tall stands in the farm, and the water lost above need rises around the
   // palms and the person to its depth, following the land: a surface, a waterline, and the side of the
   // water along the edge of the farm, like a cut through a model. The water is not lit by the sun, so
   // it keeps the pale colour of water catching the sky. All of it stands on the land as drawn (the terrain
@@ -307,6 +316,22 @@ function layers() {
   }
   return out;
 }
+
+/* A farm's 30 m squares (site/data/cells.json), each cut to the farm's outline and set to a step from much
+   drier (0) to much wetter (4) than the farm's own average (insideSteps, shared.js). null if there are none. */
+function insideCells(f) {
+  if (f.inside !== undefined) return f.inside;
+  const c = S.cells, rows = c?.farms?.[f.id];
+  const steps = rows?.length >= 4 ? insideSteps(rows.map(r => r[2])) : null;
+  f.inside = !steps ? null : rows.map(([col, row], k) => {
+    const x0 = c.x0 + col * c.dx, x1 = x0 + c.dx, ya = c.y0 + row * c.dy, yb = ya + c.dy;
+    const poly = clipRing(f.outline, x0, Math.min(ya, yb), x1, Math.max(ya, yb));
+    return poly.length > 2 ? {poly: poly.map(([x, y]) => [x, y, 3]), step: steps[k]} : null;
+  }).filter(Boolean);
+  return f.inside?.length ? f.inside : (f.inside = null);
+}
+/* the farms that lose the most above need (RULES.top), as indexes, for the depth view's "show the 10 farms" */
+const topSet = () => S.topSet || (S.topSet = new Set(ranked().slice(0, CONFIG.top)));
 
 /* The height of the land as drawn under the person: the camera circles it, and the sounding beside the
    person is measured up from it. The land on screen is a simplified mesh, a few metres off the raw
@@ -542,9 +567,10 @@ const at = (lat, lon, d) => `${deg(lat, 'N', 'S', d)}<tspan dx="10">${deg(lon, '
 const line = (d, cls = '') => `<path class="h ${cls}" d="${d}"/><path class="l ${cls}" d="${d}"/>`;
 const ring = (x, y, r) => `<circle class="h" cx="${x}" cy="${y}" r="${r}"/><circle class="l" cx="${x}" cy="${y}" r="${r}"/>`;
 const label = (x, y, txt, cls, anchor) => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${txt}</text>`;
-const BOX = {card: null, sheet: null};
+const BOX = {card: null, sheet: null, side: null};
 function measureBoxes() {
   BOX.sheet = $('#sheet').getBoundingClientRect();
+  BOX.side = $('#side').hidden ? null : $('#side').getBoundingClientRect();
   BOX.card = $('#card').classList.contains('on') ? $('#card').getBoundingClientRect() : null;
   schedule();
 }
@@ -598,6 +624,7 @@ function renderMarks() {
       }
     }
   }
+  if (S.depthAlpha > 0.5 && S.depthRise > 0.9 && S.view.zoom < 15) out.push(...columnLabels(vp, onScreen, rtl));
   // the scale and the position of the centre of the view, in the bottom corner (not on phones)
   if (innerWidth > 760 && innerHeight > 500 && S.placed && sh) {
     const v = S.view, mpp = metresPerPixel(v.latitude, v.zoom), max = mpp * 150, p = 10 ** Math.floor(Math.log10(max));
@@ -615,10 +642,54 @@ function renderMarks() {
   $('#marks').innerHTML = out.join('');
 }
 
+/* The depth view's direct labels: the CONFIG.labels farms that lose the most above need (the first of the list
+   beside the scene, and of the sheet's finding), each named at the top of its column with that water. Each label sits on a short stem; one that would touch another label or the paper moves up a line, and
+   is left out if it still can't stand clear. */
+let measureCtx = null;
+const widths = new Map();                                          // each label measured once, not every frame
+function textWidth(s) {
+  if (widths.has(s)) return widths.get(s);
+  if (!measureCtx) {
+    measureCtx = document.createElement('canvas').getContext('2d');
+    measureCtx.font = `700 15px ${getComputedStyle(document.documentElement).getPropertyValue('--display')}`;
+  }
+  const w = measureCtx.measureText(s).width;
+  if (document.fonts.status === 'loaded') widths.set(s, w);          // keep it once the real font is in
+  return w;
+}
+function columnLabels(vp, onScreen, rtl) {
+  const out = [], placed = [], paper = [BOX.sheet, BOX.card, BOX.side].filter(b => b && b.height > 0);
+  if (!S.labelled) S.labelled = ranked().slice(0, CONFIG.labels);
+  const hit = (a, b) => a.x0 < b.right && a.x1 > b.left && a.y0 < b.bottom && a.y1 > b.top;
+  for (const i of S.labelled) {
+    if (i === S.selected) continue;                                   // its own label is open
+    const f = S.farms[i];
+    if (f.labelGround == null && !(performance.now() < f.groundTry)) {   // the land under it, looked up until found, at most twice a second
+      f.labelGround = landAt(f.center[0], f.center[1]); f.groundTry = performance.now() + 500;
+    }
+    const [x, y] = vp.project([f.center[0], f.center[1], (f.labelGround ?? S.liwaH) + columnM(f) * S.depthRise]);
+    if (!onScreen(x, y, 8)) continue;
+    const txt = t('colLabel', {id: f.id, v: `${fmt(f.beyond_m3)}${NB}${t('m3')}`}), w = textWidth(txt) + 8;
+    // up a line at a time, the label centred on its stem, or hung to one side of it, kept on screen
+    let box = null;
+    for (let k = 0; k < 4 && !box; k++) for (const x0 of [x - w / 2, x - 6, x - w + 6]) {
+      const l = clamp(x0, 8, innerWidth - 8 - w), ty = y - 22 - k * 22, b = {x0: l, x1: l + w, y0: ty - 15, y1: ty + 5, ty};
+      if (b.x0 <= x && b.x1 >= x && b.y0 > 60 && !placed.some(p => hit(b, {left: p.x0, right: p.x1, top: p.y0, bottom: p.y1})) && !paper.some(p => hit(b, p))) { box = b; break; }
+    }
+    if (!box) continue;
+    placed.push(box);
+    out.push(line(`M${x} ${y - 3}V${box.ty + 6}`),
+      `<text x="${(box.x0 + box.x1) / 2}" y="${box.ty}" font-size="15" font-weight="700" text-anchor="middle"${rtl ? ' direction="rtl"' : ''}>${esc(txt)}</text>`);
+  }
+  return out;
+}
+
 /* ---------- palms or water ---------- */
-function setMode(m) {
+function setMode(m, stay = false) {
   if (!S.n) return;
   if (m !== 'palms' && S.mode === 'palms') S.waterOpens++;          // the meaning of "lost to the air" shows on the first
+  if (S.waterOpens === 1 && !S.firstWet && m !== 'palms') S.firstWet = m;   // ... of the water or depth view, and only there
+  if (m !== 'depth' && S.showTop) S.showTop = false;
   const was = S.mode;
   S.mode = m;
   for (const [id, k] of [['#mPalms', 'palms'], ['#mWater', 'water'], ['#mDepth', 'depth']]) $(id).setAttribute('aria-pressed', String(m === k));
@@ -627,9 +698,10 @@ function setMode(m) {
   // the columns rise from the ground as the camera swings round to see them; reduced motion: they are just there
   if (m === 'depth' && was !== 'depth') {
     S.depthRise = reduced ? 1 : 0; if (!reduced) fade('depthRise', 1, 1600);   // reduced motion: the columns stand at full height and only fade in
-    if (S.stage === 'ledger' && S.selected < 0 && S.view.zoom < 15) { const [lon, lat] = liwa(); flyTo(lon, lat, CONFIG.depthView, reduced ? 0 : 1800); }
+    if (!stay && S.stage === 'ledger' && S.selected < 0 && S.view.zoom < 15) { const [lon, lat] = liwa(); flyTo(lon, lat, CONFIG.depthView, reduced ? 0 : 1800); }
   }
-  renderLegend(); renderTop(); remember();
+  renderLegend(); renderTop(); renderLead(); remember();
+  if (S.selected >= 0) renderInside(S.farms[S.selected]);
 }
 const wet = () => S.mode !== 'palms';                              // the water and the depth views
 $('#mPalms').onclick = () => setMode('palms');
@@ -655,12 +727,12 @@ function renderLegend() {
   // the same five steps as the map, each as it looks laid over the night, marked where it begins
   const ink = [18, 32, 42], over = c => c.slice(0, 3).map((v, k) => Math.round(v * c[3] / 255 + ink[k] * (1 - c[3] / 255))).join(',');
   const starts = ['0', '30', '60', '90', `120+${NB}${t('cm')}`];
-  const what = S.waterOpens === 1 ? `<p class="what">${t('whatLost')}</p>` : '';
+  const what = S.waterOpens === 1 && S.mode === S.firstWet ? `<p class="what">${t('whatLost')}</p>` : '';
   // the key itself stays; what the depth means, the need and the checks fold behind one link
   $('#legend').innerHTML = `${what}<div class="steps">${TINTS.map(([, c]) => `<span style="background:rgb(${over(c)})"></span>`).join('')}</div>
     <div class="ticks num">${starts.map(x => `<span>${x}</span>`).join('')}</div>
     <p>${t('keyColour')}</p>${S.mode === 'depth' ? `<p>${t('keyHeight', {n: CONFIG.depthScale})}</p>` : ''}
-    <div class="more-only"><p>${t('keyDepth')}</p><p>${t('needRule', {need: CONFIG.needPerPalm})}</p>${more('water')}</div>
+    <div class="more-only"><p>${t('aboveWhat')}</p><p>${t('keyDepth')}</p><p>${t('needRule', {need: CONFIG.needPerPalm})}</p>${more('water')}</div>
     <button class="link fold" type="button" aria-expanded="${S.legendOpen}">${t(S.legendOpen ? 'legendLess' : 'legendMore')}</button>`;
   $('#legend').classList.toggle('open', S.legendOpen);
   $('#legend .fold').onclick = () => { S.legendOpen = !S.legendOpen; renderLegend(); measureBoxes(); };
@@ -669,6 +741,7 @@ function renderLegend() {
 /* ---------- the farm label ---------- */
 function select(fi) {
   S.selected = fi; schedule(); renderSide();
+  if (fi >= 0 && S.showTop && !topSet().has(fi)) { S.showTop = false; renderLead(); }
   document.body.classList.toggle('carding', fi >= 0);
   if (fi < 0) { $('#card').classList.remove('on'); measureBoxes(); remember(); return; }
   if (!S.hinted) { S.hinted = true; $('#hint').hidden = true; }
@@ -749,6 +822,8 @@ function renderCard() {
   $('#cNeedRule').textContent = t('needRule', {need: CONFIG.needPerPalm});
   renderLook(f, c);
   renderQuick(f, c, has);
+  renderInside(f);
+  $('#cAbove').hidden = !(has && f.beyond_m3 > 0);
   $('#cConfRule').textContent = t('confRule', {hHa: hi.ha, hHaN: NOUNS[lang].hectares(hi.ha), hP: fmt(hi.palms), mHa: mid.ha, mHaN: NOUNS[lang].hectares(mid.ha), mP: fmt(mid.palms)});
   if (has) {
     // the sum the depth comes from: lost to the air, minus what the palms need
@@ -767,31 +842,40 @@ function renderCard() {
   if (chk) $('#cCheck').textContent = t('checkFarm', {pic: picture(chk.picture), n: fmt(chk.by_hand), palmsN: N.palm(chk.by_hand), ours: fmt(f.palms)});
   renderWeek(); renderLive();
 }
-/* Your farm in 20 seconds: where it stands among similar farms, litres a palm a day beyond need (with how far
-   to trust it), what a palm needs this week, and the one line on where to look first. All computed here. */
+/* The label's first block, after the one thing to check: the farm's water lost a hectare above need (mm a year,
+   estimated, with how far to trust it) and where that stands among similar farms, what a palm needs this week,
+   and inside the farm. All computed here. */
 function renderQuick(f, c, has) {
-  const N = NOUNS[lang], rank = has ? similarRank(f, S.farms) : null, r = S.checks?.water?.r;
-  $('#qRank').hidden = !rank;
-  if (rank) {
-    $('#qRankV').textContent = rank.below >= 50 ? t('qRankMore', {p: rank.below}) : t('qRankLess', {p: 100 - rank.below});
-    $('#qRankN').innerHTML = t('qRankNote', {k: rank.k, r: r != null ? t('qRankR', {r}) : ''});
-  }
-  const l = has ? litresBeyond(f) : null;
-  $('#qLpdV').textContent = l == null ? t('notMeasured') : l > 0 ? t('qLpd', {l: fmt(Math.round(l)), litresN: N.litres(Math.round(l))}) : t('qLpdNone');
-  $('#qConf').hidden = !has;
+  const rank = has ? similarRank(f, S.farms) : null, r = S.checks?.water?.r, mm = has ? Math.max(0, f.depth) : 0;
+  $('#qRank').hidden = !has; if (!has) return;
+  $('#qMmV').textContent = mm > 0 ? t('qMm', {mm: `${fmt(mm)}${NB}${t('mm')}`}) : t('qNone');
+  $('#qRankV').hidden = !rank;
+  if (rank) $('#qRankV').textContent = rank.below >= 50 ? t('qRankMore', {p: rank.below, k: rank.k}) : t('qRankLess', {p: 100 - rank.below, k: rank.k});
+  $('#qRankN').innerHTML = rank ? t('qRankNote', {r: r != null ? t('qRankR', {r}) : ''}) : '';
+  $('#qAbove').hidden = !(mm > 0); $('#qAbove').textContent = t('aboveIncl');
   $('#qConf .conf').dataset.level = c; $('#qConfT').textContent = t('conf', {level: TX[lang].confLevel[c]});
 }
-/* Where to look first, by rule (CONFIG.denseFrom and the oasis median of water beyond need a hectare) */
+/* inside the farm: the five steps as drawn, its key, and in the depth view a pointer to the views that show it */
+function renderInside(f) {
+  const cells = insideCells(f);
+  $('#qIn').hidden = $('#cInRule').hidden = !cells;
+  if (!cells) return;
+  const ink = [18, 32, 42], over = c => c.slice(0, 3).map((v, k) => Math.round(v * 235 / 255 + ink[k] * (1 - 235 / 255))).join(',');
+  if (!$('#qInSteps').firstChild) $('#qInSteps').innerHTML = TINTS.map(([, c]) => `<span style="background:rgb(${over(c)})"></span>`).join('');
+  $('#qInKey').hidden = S.mode === 'depth'; $('#qInDepth').hidden = S.mode !== 'depth';
+}
+/* Where to look first, by rule (CONFIG.denseFrom and the oasis median of water above need a hectare) */
 function oasisMedian() {
   if (S.medianMm === undefined) S.medianMm = median(S.farms.map(f => f.depth));
   return S.medianMm;
 }
+/* the label opens on the one thing to check first, from the same rule, in plain words, and why */
 function renderLook(f, c) {
   const med = oasisMedian(), key = lookKey(f, c, med, CONFIG.denseFrom);
   $('#cLook').hidden = $('#cLookRule').hidden = !key; if (!key) return;
-  const dense = f.palms / f.area_ha;
+  const dense = f.palms / f.area_ha, k = key.slice(4);                 // Dense, Sparse, Unsure or Less
   const cm = mm => { const v = mm / 10; return Math.abs(v) >= 10 ? fmt(v) : v.toFixed(1); };
-  $('#cLookH').textContent = t('qLookL'); $('#cLookT').textContent = t(key);
+  $('#cLookT').textContent = t(`do${k}`); $('#cLookN').textContent = t('doRule', {why: t(`why${k}`)});
   $('#cLookRule').textContent = t('lookRule', {dense: CONFIG.denseFrom, d: fmt(dense), med: cm(med), cm: cm(f.depth)});
 }
 function renderWeek() {
@@ -867,7 +951,7 @@ function maybeRise() {
 }
 $('#compass').onclick = () => fly({bearing: 0}, 900);
 
-/* Farms in order of the water they lose beyond need (m³). The sheet offers the first (in the water view, the
+/* Farms in order of the water they lose above need (m³). The sheet offers the first (in the water view, the
    first five); with a label open, ] and [ step to the next and the one before, so the farms can be read without a mouse. */
 const ranked = () => S.farms.map((f, i) => [f.beyond_m3 ?? -1, i]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]).map(([, i]) => i);
 const confMark = c => `<span class="conf" data-level="${c}" aria-hidden="true"><i></i><i></i><i></i></span>`;
@@ -883,7 +967,7 @@ function renderTop() {
       <span>${t('farm', {id: f.id})}</span>${confMark(c)}<span class="num">${v}</span></button></li>`;
   }).join('')}</ol>${all.length > 3 ? `<button type="button" class="link" id="rankMore" aria-expanded="${!!S.rankAll}">${t(S.rankAll ? 'rankLess' : 'rankMore')}</button>` : ''}`;
 }
-/* What-if, not a forecast: the estimated water beyond need on all farms, cut by a share the reader picks.
+/* What-if, not a forecast: the estimated water above need on all farms, cut by a share the reader picks.
    Folded behind a link, so the sheet stays short enough for a laptop screen. */
 function renderWhatIf() {
   const box = $('#whatif'), water = wet() && S.stage === 'ledger';
@@ -914,10 +998,14 @@ const WIDE = matchMedia('(min-width: 1101px)');
 function placeSide() {
   const host = WIDE.matches ? $('#side') : $('#p-ledger');
   for (const el of [$('#rank'), $('#whatif')]) if (el.parentElement !== host) host.appendChild(el);
+  if (WIDE.matches && $('#find').parentElement !== $('#side')) $('#side').prepend($('#find'));
+  else if (!WIDE.matches && $('#find').parentElement !== $('#p-ledger')) $('#showTop').after($('#find'));
   renderSide();
 }
 function renderSide() {
-  $('#side').hidden = !WIDE.matches || S.selected >= 0 || ($('#rank').hidden && $('#whatif').hidden);
+  const was = $('#side').hidden;
+  $('#side').hidden = !WIDE.matches || S.selected >= 0 || S.stage !== 'ledger' || !S.n;
+  if (was !== $('#side').hidden) requestAnimationFrame(measureBoxes);
 }
 WIDE.addEventListener('change', () => { placeSide(); measureBoxes(); });
 $('#rank').onclick = e => {
@@ -953,20 +1041,85 @@ function renderLead() {
   const v = {palmsN: N.palms(S.n), farms: fmt(S.farms.length), farmsN: N.farms(S.farms.length)};
   if (!measured.length) { $('#lead').innerHTML = t('leadDry', v); return; }
   const beyond = measured.reduce((s, f) => s + Math.max(0, f.beyond_m3), 0), pools = approx(beyond / CONFIG.pool);
-  $('#lead').innerHTML = t('lead', {...v, beyond: beyond >= 1e6 ? t('million', {v: (beyond / 1e6).toFixed(1)}) : fmt(beyond) + NB + t('m3'),
-    pools: fmt(pools), poolsN: N.pools(pools)});
-  // how concentrated it is: the farms that lose the most, and their share of the estimated total
+  $('#lead').innerHTML = `${t('lead', {...v, beyond: beyond >= 1e6 ? t('million', {v: (beyond / 1e6).toFixed(1)}) : fmt(beyond) + NB + t('m3'),
+    pools: fmt(pools), poolsN: N.pools(pools)})} ${t('aboveIncl')}`;
+  // first: how concentrated it is, the farms that lose the most and their share of the estimated total, and the way to them
   const top = topShare(S.farms);
-  $('#topLine').hidden = !top;
-  if (top) $('#topLine').innerHTML = `${t('topShare', {n: fmt(top.n), farmsN: N.farms(top.n), p: top.p, share: top.share})} <a href="about.html#how&lang=${lang}">${t('topHow')}</a>`;
+  $('#topLine').hidden = $('#showTop').hidden = !top;
+  if (top) {
+    $('#topLine').innerHTML = `${t('topShare', {n: fmt(top.n), farmsN: N.farms(top.n), p: top.p, share: top.share})} <a href="about.html#how&lang=${lang}">${t('topHow')}</a>`;
+    $('#showTop').textContent = S.showTop ? t('showAll') : t('showTop', {n: fmt(top.n)});
+  }
 }
+/* Show the 10 farms: the depth view, framed on the farms that lose the most, the others stepped back */
+$('#showTop').onclick = () => {
+  if (S.showTop) { S.showTop = false; renderLead(); schedule(); return; }
+  if (S.selected >= 0) select(-1);
+  S.showTop = true;
+  if (S.mode !== 'depth') setMode('depth', true); else { renderLead(); schedule(); }
+  const fs = [...topSet()].map(i => S.farms[i]), b = fs.reduce((a, f) => [Math.min(a[0], f.bbox[0]), Math.min(a[1], f.bbox[1]), Math.max(a[2], f.bbox[2]), Math.max(a[3], f.bbox[3])], [180, 90, -180, -90]);
+  // the zoom that holds them all in the part of the screen the paper leaves clear, eased back for the tilt
+  const W = phone() ? innerWidth : Math.max(320, innerWidth - 2 * ($('#sheet').getBoundingClientRect().width + 48)), H = phone() ? innerHeight * 0.4 : innerHeight * 0.7;
+  const fit = new WebMercatorViewport({width: W, height: H}).fitBounds([[b[0], b[1]], [b[2], b[3]]], {padding: 24});
+  flyTo((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, {zoom: Math.min(13.4, fit.zoom - 0.3), pitch: CONFIG.depthView.pitch, bearing: CONFIG.depthView.bearing}, reduced ? 0 : 1800);
+};
+
+/* ---------- find my farm: by this device's location, by farm number, or by place name ---------- */
+function findMsg(s) { $('#findMsg').hidden = !s; $('#findMsg').textContent = s || ''; }
+/* the farm a point is on, or the nearest (by its outline), and how far, in metres */
+function nearestFarm(lon, lat) {
+  const on = farmAt(lon, lat); if (on >= 0) return [on, 0];
+  const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110574;
+  let best = -1, d = Infinity;
+  S.farms.forEach((f, i) => { for (const [x, y] of f.outline) { const e = Math.hypot((x - lon) * kx, (y - lat) * ky); if (e < d) { d = e; best = i; } } });
+  return [best, d];
+}
+const distance = m => m < 1000 ? `${fmt(Math.max(10, Math.round(m / 10) * 10))}${NB}${t('m')}` : `${m < 1e5 ? (m / 1000).toFixed(1) : fmt(m / 1000)}${NB}${t('km')}`;
+function openFarm(fi, said) {
+  const f = S.farms[fi]; S.showTop = false; findMsg('');
+  select(fi); if (said) toast(said);
+  flyTo(f.center[0], f.center[1], {zoom: 14.2, pitch: 58, bearing: S.view.bearing}, reduced ? 0 : 1800, f);
+}
+function goNear(lon, lat, place) {
+  const [fi, d] = nearestFarm(lon, lat); if (fi < 0) return;
+  const id = S.farms[fi].id;
+  openFarm(fi, place ? t('findPlaceHit', {place, id}) : d === 0 ? t('findOn', {id}) : d < 2000 ? t('findNear', {id, d: distance(d)}) : t('findFar', {id, d: distance(d)}));
+}
+$('#findBtn').onclick = () => {
+  if (!navigator.geolocation) { findMsg(t('findNoGeo')); return; }
+  findMsg(t('findLooking'));
+  navigator.geolocation.getCurrentPosition(p => goNear(p.coords.longitude, p.coords.latitude),
+    e => findMsg(t(e.code === 1 ? 'findDenied' : 'findNoGeo')), {enableHighAccuracy: true, timeout: 15000, maximumAge: 60000});
+};
+$('#findForm').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('#findQ').value.trim(); if (!q || !S.n) return;
+  // a number, in Latin or Arabic digits, with or without the word "farm"
+  const num = q.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/^(farm|المزرعة|مزرعة)\s*/i, '');
+  if (/^\d+$/.test(num)) {
+    const fi = S.farms.findIndex(f => f.id === +num);
+    if (fi < 0) findMsg(t('findNone', {q: num, max: S.farms.length})); else openFarm(fi);
+    return;
+  }
+  // a place: OpenStreetMap's place search, kept to the area around the oasis (credited in the sources)
+  findMsg(t('findPlace'));
+  try {
+    const [x0, y0, x1, y1] = S.meta.box, m = 0.15;
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&bounded=1&accept-language=${lang}&viewbox=${x0 - m},${y1 + m},${x1 + m},${y0 - m}&q=${encodeURIComponent(q)}`;
+    const hits = await (await fetch(url)).json();
+    if (!hits.length) { findMsg(t('findPlaceNone', {q})); return; }
+    goNear(+hits[0].lon, +hits[0].lat, hits[0].name || hits[0].display_name.split(',')[0]);
+  } catch (err) { findMsg(t('findFail')); }
+};
+/* from the opening: go in, then hand over to the finder (the location is asked for only when its button is pressed) */
+$('#findOpen').onclick = () => { S.findAfter = true; enter(); };
 
 /* ---------- language ---------- */
 /* the credits; the palm line names the years of the pictures under the canopy map, from meta.json */
 function renderSources() {
   const y = S.meta?.image_years || [], years = !y.length ? null : y[0] === y.at(-1) ? `${y[0]}` : `${y[0]}–${y.at(-1)}`;
   const lines = TX[lang].credits.map((line, i) => i === 0 && !years ? TX[lang].creditsNoYears : line.split('{years}').join(years));
-  $('#sources').innerHTML = lines.map(line => `<p>${line.split('{x}').join(CONFIG.exaggeration)}</p>`).join('');
+  $('#sources').innerHTML = lines.map(line => `<p>${line.split('{x}').join(CONFIG.exaggeration)}</p>`).join('') + `<p>${t('placeCredit')}</p>`;
   // the footer keeps every source named in one line; the full credits open above it
   $('#creditShort').innerHTML = t('creditShort', {x: CONFIG.exaggeration});
   $('#srcOpen').textContent = t($('#sources').hidden ? 'sourcesOpen' : 'sourcesClose');
@@ -982,6 +1135,7 @@ function renderText() {
   $('#lang').textContent = t('lang'); $('#lang').lang = lang === 'ar' ? 'en' : 'ar';
   $('#compass').setAttribute('aria-label', t('north'));
   $('#close').setAttribute('aria-label', t('close'));
+  $('#findQ').placeholder = t('findPh');
   $('#mPalms').title = t('mPalmsKey'); $('#mWater').title = t('mWaterKey'); $('#mDepth').title = t('mDepthKey');
   renderSources();
   $('#hint').textContent = t(coarse ? 'hintTap' : 'hintClick');
@@ -1027,7 +1181,7 @@ async function enter() {
   const [lon, lat] = liwa();
   preloadLand(await flyTo(lon, lat, CONFIG.arrive, 4000));
   const bloom = () => {
-    S.stage = 'ledger'; page('ledger'); fade('reticle', 0, 900);
+    S.stage = 'ledger'; page('ledger'); fade('reticle', 0, 900); renderSide();
     S.bloomR = reduced ? Infinity : 0; S.palmsAlpha = reduced ? 0 : 1;
     ledgerReady();
     if (['water', 'depth'].includes(HASH.get('mode'))) setMode(HASH.get('mode'));
@@ -1080,12 +1234,13 @@ function ledgerReady() {
   renderLead(); renderCount(S.bloomR === Infinity ? S.n * S.palmsAlpha : 0);
   $('#hint').hidden = S.hinted;
   renderTop();
+  if (S.findAfter) { S.findAfter = false; $('#find').scrollIntoView({block: 'nearest'}); $('#findBtn').focus({preventScroll: true}); }
 }
 /* a link to a farm (#farm=63) skips the opening and flies straight to it, label open */
 function openLinked(fi) {
   S.entered = true; S.stage = 'ledger'; S.hinted = true; S.reticle = 0; S.palmsAlpha = 1;
   document.documentElement.classList.add('entered');
-  page('ledger'); ledgerReady(); renderCount(S.n);
+  page('ledger'); ledgerReady(); renderCount(S.n); renderSide();
   if (['water', 'depth'].includes(HASH.get('mode'))) setMode(HASH.get('mode'));
   const f = S.farms[fi]; select(fi);
   flyTo(f.center[0], f.center[1], {zoom: 14.2, pitch: 58, bearing: CONFIG.arrive.bearing}, 4200, f);

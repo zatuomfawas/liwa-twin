@@ -162,6 +162,13 @@
 .res .lab{display:block;margin-top:var(--s1);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
 #limits{list-style:none;margin:var(--s4) 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5) var(--s6);max-width:none}
 #limits li{padding-top:var(--s3);border-top:1px solid var(--ink)}
+#limits a{position:relative;color:inherit;text-underline-offset:3px}
+#limits a::after{content:"";position:absolute;inset:calc(50% - var(--tap) / 2) 0}   /* a 44 px place to press, the text unchanged */
+#needIf p{margin-top:var(--s3)}
+#needIf td:first-child,#needIf th:first-child,#needIf td:last-child{white-space:nowrap}
+#needIf thead th{color:var(--ink-2)}
+#needIf .ours td{font-weight:700}
+#mgrChanged{margin-top:var(--s5)}
 @media (max-width:1100px){
   .steps li{grid-template-columns:var(--s6) minmax(0,1fr)}
   .steps .res{grid-column:2;grid-row:auto;margin-top:var(--s3)}
@@ -301,11 +308,20 @@ html{scroll-behavior:smooth}
       <ul id="basis"></ul>
       <h3 data-t="limitsH"></h3>
       <ul id="limits"></ul>
+      <h3 data-t="needIfH"></h3>
+      <div id="needIf"></div>
     </div>
   </section>
   <section id="proof" class="part" aria-labelledby="proofH">
     <h2 id="proofH" data-t="proofH"></h2>
     <div class="body" id="proofBody"></div>
+  </section>
+  <section id="manager" class="part" aria-labelledby="mgrH">
+    <h2 id="mgrH" data-t="mgrH"></h2>
+    <div class="body">
+      <div id="mgrQuotes"></div>
+      <p id="mgrChanged" data-t="mgrChanged"></p>
+    </div>
   </section>
   <section id="testers" class="part" aria-labelledby="testersH">
     <h2 id="testersH" data-t="testersH"></h2>

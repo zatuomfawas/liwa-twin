@@ -11,8 +11,8 @@ Tatweer Hackathon Edition 2, Track 1: Environment. The step-by-step build guide 
 Track 1 asks: what are you protecting, what threatens it, and what is the evidence that your
 solution reduces the harm.
 
-- **What we protect:** the groundwater under Liwa. The oasis's date farms are watered from it,
-  mostly through wells, and the desert puts little back.
+- **What we protect:** Liwa's groundwater. The oasis's date farms are watered mostly from
+  groundwater, and the UAE has a hyper-arid climate.
 - **What threatens it:** water lost to the air beyond what the palms need. The twin finds
   82,006 date palms on 239 farms. Beyond the palms' need of 50 m³ each a year, those farms lose
   an estimated 7.9 million m³ a year, about 3,100 Olympic pools.
@@ -31,7 +31,9 @@ solution reduces the harm.
   - All of this is on the site's About page, under Proof.
 
 **See it in two minutes:** open the site and press *Enter Liwa*, or press P for the 40-second
-tour. Press 3 for the depth view, then ] to open the farm that loses the most, and *Fly down to the
+tour. Press 3 for the depth view, then ] to open the farm that loses the most. Its label opens on "Your farm in 20 seconds": how it ranks against
+similar farms, litres a palm a day beyond need, what a palm needs this week, and where to look first.
+Press *Fly down to the
 palms* to stand at its edge as the water rises to its depth. The About page (top menu) sets out
 the method, the proof and where to start. Everything works in Arabic (عربي, top right), on a phone,
 and with a keyboard.
@@ -95,7 +97,7 @@ What the twin shows, how each number is made, and what it assumes. The site says
 | Every palm | Peaks in Meta and WRI's CHMv2 1 m canopy height map, made from satellite pictures taken 2016 to 2019 over this box (years in `work/palms_raw_info.json`): a palm is a point at least 3 m tall with nothing taller within 3 m (`pipeline/palms.py`) | The palms as they stood in those pictures. Farms planted since then and young palms under 3 m are not counted, so some dark farm squares in the 2024 picture have no lights; crowns touching within 3 m are merged. Check against hand counts (guide, Step 6) |
 | Farms | Palms standing within about 15 m of each other form a block; a block of 30 palms or more is a farm (`pipeline/farms.py`) | Smaller groups are gardens, roadside rows or stray trees |
 | Water lost to the air | Landsat 8/9 surface temperature, scaled in each picture between the greenest 2% of the box (full reference rate) and dry sand (nothing): the hot-and-cold-pixel idea of SEBAL and METRIC, in SSEBop's linear form. Times FAO WaPOR v3 reference evaporation, month by month, in 30 m squares, summed over each farm (`earth_engine/eta_year.js`) | The heat band is 100 m, so small farms blur with the sand around them and read low. The greenest farms are assumed to lose water at the full reference rate. Bare ground (NDVI 0 to 0.15) counts as 0. A month without a clear picture takes the year's median. Checked against FAO WaPOR on the same 300 m farm squares |
-| What the palms need | 50 m³ a palm a year (Environment Agency – Abu Dhabi sap-flow studies: 43–57 m³) | Every palm needs the same, whatever its age |
+| What the palms need | 50 m³ a palm a year: our assumption, drawn from published date-palm water-use studies, not a measurement | Every palm needs the same, whatever its age |
 | Beyond need | Water lost to the air minus what the palms need, shown as a depth over the farm (m³ ÷ area) and in Olympic pools (2,500 m³) | Not all of it is waste: soil, weeds and other crops also lose water |
 | This week, a palm needs | 50 m³ spread over the year in proportion to this week's reference evaporation from the Open-Meteo forecast | A typical month's value when the forecast cannot be reached (the label says so) |
 | The land | AWS Terrain Tiles, drawn 1.5 times taller; Sentinel-2 cloudless 2024 picture by EOX | Heights exaggerated so the dunes read from above |
@@ -155,6 +157,9 @@ python tools/type/icons.py          # the favicon, and (with Playwright) the app
 - Terrain: AWS Terrain Tiles (Terrarium). Imagery: Sentinel-2 cloudless 2024 by EOX IT Services,
   free for non-commercial use with credit. A commercial version would need EOX's commercial licence.
 - Water: Landsat 8/9 surface temperature and reflectance (USGS), FAO WaPOR v3 reference and actual evaporation.
-- Palm water need: 50 m³ a palm a year, from the Environment Agency – Abu Dhabi sap-flow studies (43–57).
+- Palm water need: 50 m³ a palm a year, an assumption drawn from published date-palm water-use studies,
+  not a measurement. (Name the exact study here once it is confirmed.)
+- About page cover (site/depth.jpg): a screenshot of the twin's depth view, drawn on Sentinel-2
+  cloudless 2024 by EOX IT Services (contains modified Copernicus Sentinel data); credited beside it.
 - Type: Falaj, drawn for Liwa Twin, and IBM Plex Sans Arabic, both under the SIL Open Font License
   (licences in site/fonts).

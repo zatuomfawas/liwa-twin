@@ -59,7 +59,8 @@
 .fig{font:300 var(--t-name)/1.1 var(--display)}
 .fig .v{font-size:var(--t-count);line-height:1}
 :lang(ar) .fig{font-weight:400}
-#picCap{margin-top:var(--s5);font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--on-map-2);text-align:end}
+#picCap{margin-top:var(--s5);font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--on-map-2);text-align:end;text-wrap:pretty}
+#picCap a{color:inherit;text-decoration:underline;text-underline-offset:2px;padding-block:var(--s4)}   /* a taller place to press, the text unchanged */
 
 /* the report: paper the full width of the window, the text on a 1120 px column. Each part opens under a
    rule in ink, its heading large in the margin, staying in view while you read the part beside it. */
@@ -120,6 +121,7 @@
 #userList li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:var(--s5);padding:var(--s4) 0;border-top:1px solid var(--rule);max-width:none}
 #userList li:first-child{border-top:0;padding-top:0}
 #userList b{font:400 var(--t-name)/1.25 var(--display)}
+#userList li.note{display:block;border-top:0;padding-top:var(--s2)}
 @media (max-width:900px){
   #basis,.stats{grid-template-columns:minmax(0,1fr)}
   .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
@@ -284,7 +286,7 @@ html{scroll-behavior:smooth}
 <figure id="hero">
   <img src="depth.jpg" width="1440" height="720" alt="" fetchpriority="high">
   <figcaption>
-    <div class="title wrap"><h1 data-t="abClaim"></h1><p id="sub" data-t="abHead"></p><a id="go" class="btn" href="index.html"></a></div>
+    <div class="title wrap"><h1 data-t="claim"></h1><p id="sub" data-t="abHead"></p><a id="go" class="btn" href="index.html"></a></div>
     <div class="wrap"><dl id="figs"></dl><p id="picCap"></p></div>
   </figcaption>
 </figure>

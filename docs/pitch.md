@@ -18,7 +18,8 @@ event"). It does give us four things to go on:
   so the judges first meet us through the submission: the README's "For the judges" section, the site
   and the commit history. Submissions are in English.
 - **The track's sponsor is Ma Hawa, which gives the Ma Hawa Environment Award.** Be ready to say who in
-  Al Dhafra would use the twin (farm owners, EAD, ADAFSA) and what they would do on Monday morning.
+  Al Dhafra could use the twin (farm owners, and agencies such as EAD or ADAFSA) and what they could do
+  with it. Never say or imply that any agency uses, supports or endorses it.
 
 ## The 3-minute script
 
@@ -27,11 +28,11 @@ The words are a guide: say them in your own way.
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 0:00 | The opening: "Every palm in Liwa, counted from space." | "Liwa's farms are watered from the groundwater under the dunes, and the desert puts little back. We wanted to see where that water goes." |
+| 0:00 | The opening: "See where Liwa's water goes, farm by farm." | "Liwa's farms are watered mostly from groundwater, and the UAE has a hyper-arid climate. We wanted to see where that water goes." |
 | 0:15 | Press *Enter Liwa*. The flight, then the lights spread out. | "Every light is one real palm, found from space. 82,006 of them, on 239 farms." (Let the count finish. This is the first wow: don't talk over it.) |
 | 0:40 | Press 2, then 3: water, then depth. | "This is the water each farm loses to the air, from Landsat's heat readings. The tall columns lose the most beyond what their palms need: 7.9 million cubic metres a year, about 3,100 Olympic pools." |
 | 1:10 | Press ] (the farm that loses the most), then *Fly down to the palms*. | "This is Farm 4. Down here a person 1.75 metres tall stands at its edge, and the water rises to what the farm loses beyond need in a year." (Second wow: wait for the water to stop.) |
-| 1:40 | The label: *Where to look first*. | "The twin doesn't just measure. It tells the owner what to check first: here, the irrigation schedule and leaks." |
+| 1:40 | The label's first block: *Your farm in 20 seconds*. | "An owner gets four answers: this farm loses more water a hectare than 95% of farms like it, about 735 litres a palm a day beyond need (estimated), a palm needs 75 litres a day this week, and what to check first: the irrigation schedule and leaks. Comparing farms is the reliable part." (Read the numbers off the screen: the weekly figure follows the forecast.) |
 | 2:00 | The About page, Proof. | "Can you trust it? We counted palms by hand on 8 farms, three of them twice and blind. The twin counts fewer on every one, about 31% off on average, so its numbers err on the low side for palms. Our water figure is above FAO WaPOR's, so we treat it as the upper end." |
 | 2:30 | The About page, Act: move the what-if to 10%. | "If these farms cut the water beyond need by just 10%, about 787,000 cubic metres a year would stay in the ground. Trials in Oman saved up to 40% by switching to subsurface drip." |
 | 2:50 | Press عربي. | "It works in Arabic and English, on a phone, and it is open source." End on the map. |
@@ -42,8 +43,8 @@ If the time is shorter, press P and talk over the 40-second tour instead.
 
 Judges reward a team that knows its limits. Say the limit before they find it.
 
-- **"Isn't evapotranspiration just the palms drinking?"** Partly. What the palms need (50 m³ a palm a year,
-  from EAD's sap-flow studies, 43 to 57) is taken away first. Some of the rest is soil, weeds and other
+- **"Isn't evapotranspiration just the palms drinking?"** Partly. What the palms need (50 m³ a palm a year, an
+  assumption drawn from published date-palm water-use studies, not a measurement) is taken away first. Some of the rest is soil, weeds and other
   crops, not waste, and the labels say so.
 - **"Why is your palm count lower than the hand count?"** The tree map is made from pictures taken 2016
   to 2019. Palms planted since then, and palms under 3 m, are missing. Touching crowns can merge into
@@ -75,6 +76,6 @@ Judges reward a team that knows its limits. Say the limit before they find it.
 
 ## New Arabic to check
 
-In `site/shared.js`, the `ar` block: `case` and `caseLabel` (the three columns on the About page), and
+In `site/shared.js`, the `ar` block: `picCredit`, `basis`, `users`, `usersH`, `case` and `caseLabel` (the three columns on the About page), and
 the first sentence of `about` (the map's opening). Also the keys from earlier passes: `howRes`,
 `chartCap`, `chartUnit`, `tableShow`.

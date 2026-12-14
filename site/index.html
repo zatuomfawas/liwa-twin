@@ -84,10 +84,11 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
    dark halo, and one thing to press */
 html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s5));background:none;box-shadow:none;color:var(--on-map);width:min(720px,calc(100% - 2 * var(--edge-x)));padding:0;overflow:visible}
 #p-intro{text-shadow:0 0 1px rgba(11,20,27,.9),0 0 4px rgba(11,20,27,.6)}
-#title-ar{font:400 var(--t-depth)/1.2 var(--display);direction:rtl;text-align:left}
-[dir=rtl] #title-ar{text-align:right}
-#title-en{margin-top:var(--s2);font:300 var(--t-count)/1.1 var(--display);text-wrap:balance;max-width:14em}
-[dir=rtl] #title-en{text-align:right;margin-inline-start:auto}
+/* the opening says what the twin does for people first: the claim large, one line under it */
+#title{margin:0;font:300 var(--t-count)/1.08 var(--display);text-wrap:balance;max-width:13em}
+:lang(ar) #title{font-weight:400;line-height:1.3}
+#subline{margin-top:var(--s3);font:300 var(--t-name)/1.35 var(--display);text-wrap:balance;max-width:24em}
+:lang(ar) #subline{font:400 var(--t-name)/1.6 var(--text)}
 #enter{margin-top:var(--s6);width:auto;min-width:300px;background:var(--on-map);color:var(--night);font-size:var(--t-body);text-shadow:none;
   box-shadow:0 1px 2px rgba(5,10,14,.4),0 16px 32px -20px rgba(5,10,14,.9)}
 #enter .ar{font-size:18px}
@@ -112,6 +113,10 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 #altitude{margin-top:var(--s2);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
 #count{font:300 var(--t-count)/1 var(--display);letter-spacing:-.01em;margin-top:-4px}
 #lead{margin-top:var(--s3);text-wrap:pretty}
+#topLine{margin-top:var(--s2);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
+#topLine b{color:var(--ink);font-weight:700}
+#topLine a{color:var(--ink);text-underline-offset:3px;position:relative}
+#topLine a::after{content:'';position:absolute;inset:calc(50% - var(--tap) / 2) 0}
 /* one hero figure on screen at a time: with a farm's label open, its depth leads and the count steps down */
 .carding #count{font-size:var(--t-head);letter-spacing:0;margin-top:0}
 #lead b{font-weight:700}
@@ -205,10 +210,35 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 .bal .sum{border-top:1px solid var(--ink);margin-top:var(--s1);padding-top:var(--s1)}
 .bal .sum dt,.bal .sum dd,.bal .sum .op{color:var(--ink);font-weight:700}
 #cEq{text-align:end;font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
-#cWeek,#cNote,#cNeedRule,#cConfRule{font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
+#cNote,#cNeedRule,#cConfRule,#cDepthSum{font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
 #cNeedRule,#cConfRule{margin-top:var(--s2)}
-#cLook{margin-top:var(--s3);font:400 var(--t-label)/var(--l-label) var(--text);text-wrap:pretty}
-#cLook b{font-weight:700}
+/* your farm in 20 seconds: four answers, each a label and a value set a size up; the depth stands in for
+   them close up, where the water rises beside the person */
+#quick{margin-top:var(--s1)}
+#qH{margin:0 0 var(--s2);font:700 var(--t-body)/var(--l-body) var(--display)}
+#quick dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--s4)}
+#qRank,#cLook{grid-column:1 / -1}
+#quick dl>div{padding:var(--s3) 0;border-top:1px solid var(--rule)}
+#quick dl>div:first-child{border-top:0;padding-top:var(--s1)}
+#quick .conf-line{flex-wrap:wrap}
+#quick dt{font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
+#quick dd{margin:var(--s1) 0 0}
+#quick dd b{display:block;font:400 var(--t-name)/1.25 var(--display);text-wrap:pretty}
+:lang(ar) #quick dd b{font:600 var(--t-body)/var(--l-body) var(--text)}
+#qLpdV{color:var(--water-ink)}
+#cLook dd b{font:400 var(--t-body)/var(--l-body) var(--text)}
+#quick dd>span{display:block;margin-top:var(--s1);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
+#quick .conf-line{display:flex;align-items:center;gap:var(--s2)}
+.acts{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s5);margin-bottom:calc(-1 * var(--s3))}
+.acts .more{margin-bottom:0}
+#card:not(.compact) #cDepthBox,#card:not(.compact) #cDepthL,#card:not(.compact) #cConf,#card.compact #quick,#card.compact #share,#card.compact #cDepthSum{display:none}
+#cDepthSum{margin-top:var(--s3)}
+/* a word that something happened (the link copied), then gone */
+#toast{position:fixed;left:50%;bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s4));z-index:20;margin:0;padding:var(--s3) var(--s4);
+  background:var(--night);color:var(--on-map);font:400 var(--t-body)/var(--l-body) var(--text);max-width:calc(100% - 2 * var(--edge-x));
+  overflow-wrap:anywhere;opacity:0;transform:translate(-50%,8px);pointer-events:none;transition:opacity .15s ease,transform .15s ease}
+#toast.on{opacity:1;transform:translate(-50%,0);transition:opacity .24s var(--ease-out),transform .24s var(--ease-out)}
+#toast:empty{display:none}
 #cLookRule,#cCheck{margin-top:var(--s3);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
 #cCoord{margin-top:var(--s2)}
 #cNote{margin-top:var(--s2)}
@@ -233,7 +263,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
   .entered #sheet{max-height:52%}
   #card{top:auto;bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s2));inset-inline:var(--edge-x);width:auto;
     max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4) - var(--foot-h,48px) - var(--s2))}
-  #title-en{font-size:var(--t-head)}
+  #subline{font:400 var(--t-body)/var(--l-body) var(--text)}
   #veil::before,[dir=rtl] #veil::before{background:linear-gradient(0deg,rgba(11,20,27,.84) 0,rgba(11,20,27,.72) 45%,rgba(11,20,27,0) 75%)}
   #enter{width:100%;min-width:0}
 }
@@ -254,6 +284,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
   :root{--t-ar:40px;--t-head:20px;--t-count:40px;--t-depth:52px;--t-name:20px;--pad:16px;--furn:0px}
   html:not(.entered) #sheet{max-height:calc(100% - var(--edge-t) - var(--edge-b))}
 }
+@media (prefers-reduced-motion:reduce){#toast,#toast.on{transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){
   #card,#card.on{transform:none}
   .btn:active,.ctl:active,.link:active,#modes button:active,.x:active{transform:none}
@@ -282,11 +313,11 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
   </div>
 </header>
 
-<section id="sheet" class="paper dark" aria-labelledby="title-en">
+<section id="sheet" class="paper dark" aria-labelledby="title">
   <p class="strip" id="notice" hidden></p>
   <div class="page" id="p-intro">
-    <p id="title-ar" lang="ar">كل نخلة في ليوا</p>
-    <p id="title-en" lang="en" dir="ltr">Every palm in Liwa, counted from space.</p>
+    <h1 id="title" data-t="claim"></h1>
+    <p id="subline" data-t="openSub"></p>
     <button id="enter" class="btn" type="button"><span lang="en">Enter Liwa</span><span class="ar" lang="ar">ادخل ليوا</span></button>
     <button id="story" class="link" type="button" aria-keyshortcuts="p"></button>
   </div>
@@ -297,6 +328,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
   <div class="page" id="p-ledger" hidden>
     <div id="count" class="num lg-only" aria-hidden="true">0</div>
     <p id="lead" class="lg-only" aria-live="polite"></p>
+    <p id="topLine" class="lg-only" hidden></p>
     <div class="rule lg-only"></div>
     <div id="modes" class="lg-only" role="group" aria-label="View">
       <button type="button" id="mPalms" aria-pressed="true" aria-keyshortcuts="1" data-t="mPalms">Palms</button>
@@ -322,8 +354,16 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
   <div class="rule"></div>
   <div class="depth" id="cDepthBox"><span id="cDepth"></span><span id="cUnit"></span></div>
   <p id="cDepthL"></p>
-  <div id="cLook" hidden><p><b id="cLookH"></b> <span id="cLookT"></span></p></div>
-  <button id="more" class="link more" type="button" aria-expanded="false" aria-controls="cMore"></button>
+  <section id="quick" aria-labelledby="qH">
+    <h3 id="qH" data-t="quickH"></h3>
+    <dl>
+      <div id="qRank"><dt data-t="qRankL"></dt><dd><b id="qRankV"></b><span id="qRankN"></span></dd></div>
+      <div id="qLpd"><dt data-t="qLpdL"></dt><dd><b id="qLpdV"></b><span class="conf-line" id="qConf"><span class="conf" aria-hidden="true"><i></i><i></i><i></i></span><span id="qConfT"></span></span></dd></div>
+      <div id="qWeek"><dt data-t="qWeekL"></dt><dd><b id="qWeekV"></b><span id="qWeekN"></span></dd></div>
+      <div id="cLook" hidden><dt id="cLookH"></dt><dd><b id="cLookT"></b></dd></div>
+    </dl>
+  </section>
+  <div class="acts"><button id="more" class="link more" type="button" aria-expanded="false" aria-controls="cMore"></button><button id="share" class="link" type="button" data-t="share"></button></div>
   <div id="cMore">
     <p id="cLookRule"></p>
     <p id="cCheck" hidden></p>
@@ -334,10 +374,10 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
       <div class="sum"><dt><span class="op">=</span><span data-t="rBeyond">Beyond need</span></dt><dd id="cBeyond"></dd></div>
     </dl>
     <p id="cEq"></p>
+    <p id="cDepthSum"></p>
     <p id="cNeedRule" hidden></p>
     <p id="cConfRule" hidden></p>
     <div class="rule"></div>
-    <p id="cWeek"></p>
     <p id="cNote"></p>
     <p id="cCoord" class="num"></p>
   </div>
@@ -346,6 +386,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 </aside>
 
 <div id="sources" class="paper dark" translate="no" hidden></div>
+<p id="toast" class="dark" role="status" aria-live="polite"></p>
 <footer id="foot">
   <p id="about" data-t="about"></p>
   <p id="credit"><span id="creditShort"></span> <button id="srcOpen" class="link" type="button" aria-expanded="false" aria-controls="sources"></button></p>

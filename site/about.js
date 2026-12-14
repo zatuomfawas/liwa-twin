@@ -39,7 +39,7 @@ function render() {
   });
   $('#back').textContent = t('backMap'); $('#back').href = mapLink();
   $('#go').textContent = t('openMap'); $('#go').href = mapLink();
-  $('#hero img').alt = t('abPicAlt'); $('#picCap').innerHTML = t('keyHeight', {n: RULES.depthScale});
+  $('#hero img').alt = t('abPicAlt'); $('#picCap').innerHTML = `${t('keyHeight', {n: RULES.depthScale})} ${t('picCredit')}`;   // the picture is our render on EOX imagery: its credit stands beside it
   const need = RULES.needPerPalm, y = years();
 
   // how it works, and its limits
@@ -71,7 +71,11 @@ function render() {
     return `<li class="rv"><h3>${name}</h3><p>${rest}</p>${res[i] ? `<p class="res"><span class="fig">${res[i].fig}</span><span class="lab">${res[i].lab}</span></p>` : ''}</li>`;
   }).join('');
   $('#basis').innerHTML = TX[lang].basis.map(([name, what, who], i) => `<li class="rv" style="--i:${i % 2}"><b>${name}</b><span>${what}</span><small>${who}</small></li>`).join('');
-  $('#userList').innerHTML = TX[lang].users.map(([who, what], i) => `<li class="rv" style="--i:${i}"><b>${who}</b><p>${what}</p></li>`).join('');
+  // who gets what: the inspector's line carries the live share of the farms that lose the most
+  const top = topShare(D.farms);
+  $('#userList').innerHTML = TX[lang].users.filter((_, i) => i !== 1 || top).map(([who, what], i) => `<li class="rv" style="--i:${i}"><b>${who}</b><p>${
+    what.replace('{n}', top ? fmt(top.n) : '').replace('{share}', top ? top.share : '')}</p></li>`).join('')
+    + `<li class="rv note"><p class="quiet small">${t('usersNote')}</p></li>`;
   $('#limits').innerHTML = TX[lang].limits.map((s, i) => i === 0 && !y ? '' : `<li>${s.split('{years}').join(y).split('{need}').join(need)}</li>`).join('');
 
   // proof: the hand counts against the twin, the water against WaPOR, the confidence rule

@@ -8,7 +8,7 @@ form one block, and every block with at least MIN_PALMS palms is a farm.
 
 Water: the Earth Engine export from Step 4 gives the water lost to the air in a year
 (mm) for every 30 m pixel. A farm's water = the sum over its outline. What the palms need
-= palms x 50 m³ (Environment Agency – Abu Dhabi sap-flow study: 43–57 m³ a palm a year).
+= palms x 50 m³ (an assumption from published date-palm water-use studies, not a measurement).
 
 Writes site/data/palms.bin, site/data/farms.json and site/data/meta.json.
 """

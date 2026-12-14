@@ -4,8 +4,10 @@
 
 /* ---------- rules: each one is a choice we made, shown on screen as a rule, not a measurement ---------- */
 const RULES = {
-  needPerPalm: 50,                                      // m³ a palm a year (EAD sap-flow studies: 43–57)
+  needPerPalm: 50,                                      // m³ a palm a year: our assumption, from published date-palm water-use studies (not a measurement)
   pool: 2500,                                           // m³ in an Olympic pool
+  top: 10,                                              // the sheet's line and the about page: the farms that lose the most beyond need
+  similar: 40,                                          // a farm is compared with the 40 farms closest to it in palms a hectare (a rule)
   // How far to trust a farm's water, by its size alone: Landsat reads heat in 100 m squares (1 ha each),
   // so a small farm is only a few squares, partly mixed with the sand around it. A rule, not a measurement.
   confidence: {high: {ha: 5, palms: 300}, medium: {ha: 2, palms: 100}},
@@ -23,7 +25,7 @@ const RULES = {
 const NB = ' ';                                    // no-break space
 const TX = {
   en: {
-    about: `Liwa’s farms are watered from the groundwater under the dunes. Each point of light is one real palm in Liwa, Al Dhafra, found in a 1${NB}m <span class="nw">tree-height</span> map made by Meta and the World Resources Institute. The water comes from Landsat’s heat readings, measured in <span class="nw">Google Earth Engine</span>.`,
+    about: `Liwa’s farms are watered mostly from groundwater. Each point of light is one real palm in Liwa, Al Dhafra, found in a 1${NB}m <span class="nw">tree-height</span> map made by Meta and the World Resources Institute. The water comes from Landsat’s heat readings, measured in <span class="nw">Google Earth Engine</span>.`,
     flight: 'Flying to Liwa…', alt: `{v}${NB}km above the ground`,
     lead: '{palmsN} counted from space, on <b>{farms}</b> {farmsN}. Beyond what the palms need, the farms lose an estimated <b>{beyond}</b> of water to the air each year, about <b>{pools}</b> Olympic pools.',
     leadDry: '{palmsN} counted from space, on <b>{farms}</b> {farmsN}. Their water is not measured yet.',
@@ -54,28 +56,42 @@ const TX = {
     whatIfOpen: 'What if farms cut the water beyond need?', whatIfClose: 'Hide the what-if',
     /* the about page (about.html) */
     abTitle: 'Liwa Twin: how it works, proof and what to do',
-    abClaim: 'See where Liwa’s water goes, farm by farm.', openMap: 'Open the map',
+    picCredit: 'Picture: our render of the twin on <a href="https://s2maps.eu">Sentinel-2 cloudless 2024</a> by EOX IT Services, contains modified Copernicus Sentinel data.',
+    claim: 'See where Liwa’s water goes, farm by farm.', openMap: 'Open the map',
+    openSub: 'Find the farms to visit first, and what each palm needs this week.',
+    topShare: '<b>{n}</b> farms ({p}% of all) hold about <b>{share}%</b> of the estimated water beyond need.', topHow: 'How it is worked out',
+    // the farm label's first block
+    quickH: 'Your farm in 20 seconds',
+    qRankL: 'Against similar farms', qRankMore: 'Loses more water a hectare than {p}% of them', qRankLess: 'Loses less water a hectare than {p}% of them',
+    qRankNote: 'The {k} farms closest to it in palms a hectare. Comparing farms is more reliable than the figure itself{r}.',
+    qRankR: ': {r} agreement with FAO WaPOR on which areas are wetter',
+    qLpdL: 'Beyond need, a palm a day, estimated', qLpd: '{l} litres', qLpdNone: 'None: within what its palms need',
+    qWeekL: 'A palm needs this week', qWeek: '{l} litres a day', qWeekLive: 'Open-Meteo forecast for Liwa.', qWeekTyp: 'Typical for {mon}; the live forecast was not reachable.',
+    qLookL: 'Where to look first',
+    share: 'Share this farm', copied: 'Link copied', copyFail: 'Copy this link: {url}',
+    depthOver: 'Spread over its {ha} ha, that is {cm} of water a year beyond need.',
+    usersNote: 'What each could do. No farmer, agency or institution uses, supports or endorses the twin.',
     abHead: 'How the twin is made, how far to trust it, and where to start.',
     backMap: 'Back to the map',
     // the case, as the Track 1 brief asks for it: what we protect, what threatens it, how the twin cuts the harm
     caseLabel: 'The case in three lines',
-    case: [['What we protect', 'The groundwater under Liwa. Its date farms are watered from it, mostly through wells, and the desert puts little back.', 'How it is measured', 'how'],
+    case: [['What we protect', 'Liwa’s groundwater. The oasis’s date farms are watered mostly from groundwater, and the UAE has a hyper-arid climate.', 'How it is measured', 'how'],
       ['What threatens it', 'Water lost to the air beyond what the palms need: {beyond} a year, about {pools} Olympic pools{poolsN}.', 'How far to trust it', 'proof'],
       ['How the twin cuts the harm', 'It finds the farms that lose the most and says what to check first on each. If they cut the water beyond need by {x}%, about {saved} a year less would be lost.', 'Where to start', 'act']],
     // what the method rests on: each source, what it gives the twin, and who publishes it
     basisH: 'What it rests on',
     basis: [['CHMv2 canopy height map', `Every tree’s height in 1${NB}m squares, from satellite pictures.`, 'Meta and the World Resources Institute'],
       ['Landsat 8 and 9', `The heat of the ground in every clear picture of the year, in 30${NB}m squares.`, 'USGS and NASA'],
-      ['The SSEBop method', 'Turns heat into water lost: dry sand loses none, the greenest farms the full rate.', 'USGS (Senay and others)'],
+      ['Our heat-to-water scale', 'Inspired by SSEBop (USGS) and SEBAL/METRIC: in each picture dry sand loses none and the greenest farms the full rate, in SSEBop’s linear form.', 'Our own variant, not the published methods'],
       ['FAO WaPOR v3', 'Reference evaporation month by month, and a second water map to check ours against.', 'Food and Agriculture Organization of the UN'],
-      ['Sap-flow studies', `What a date palm needs: 43–57${NB}m³ a year, measured in Abu Dhabi.`, 'Environment Agency – Abu Dhabi']],
+      ['What a palm needs', `50${NB}m³ a palm a year, every palm the same: an assumption drawn from published date-palm water-use studies, not a measurement.`, 'Our assumption']],
     // the proof in three figures, read from checks.json
     proofStats: ['farms counted by hand, on outlines alone', 'of them counted twice, by two people who did not see each other’s count', 'agreement with FAO WaPOR’s water map on which areas are wetter (correlation, {year})'],
-    // who it is for, and what each can do with it
-    usersH: 'Who it is for',
-    users: [['Farm owners and workers', 'Open your farm, see how it compares with the rest of the oasis, and read what to check first.'],
-      ['EAD and ADAFSA', 'See where the water goes, farm by farm, and which farms are worth a visit first.'],
-      ['Researchers and students', 'Every step is open source and can be run again on another oasis.']],
+    // who it could help, and what each could do with it; no one named here uses, supports or endorses the twin
+    usersH: 'Who gets what',
+    users: [['A farmer', 'Could open their farm and see how it ranks against farms with a similar palm density, what a palm needs this week, and where to look first.'],
+      ['An inspector or regulator', 'Could start with the {n} farms that lose the most beyond need, which hold about {share}% of the estimated total, and plan visits from there.'],
+      ['A researcher', 'Could check the method and its data limits on this page, and run every step again from the open code.']],
     howH: 'How it works',
     how: [`<b>Palms.</b> Every palm is a peak in Meta and WRI’s 1${NB}m canopy height map (CHMv2) at least 3${NB}m tall, with nothing taller within 3${NB}m.`,
       `<b>Farms.</b> Palms within about 15${NB}m of each other are joined into one farm, and a group of at least 30 palms is drawn as a farm with an outline around it.`,
@@ -134,7 +150,7 @@ const TX = {
     checkFarm: 'Counted by hand on a {pic} picture: {n} palms (ours: {ours}).',
     checkPalms: 'Checked by hand on {k} {farmsN}: our counts differ by {p}% on average.',
     checkWater: `Compared with FAO WaPOR on the same farmland in {year}: {ours}${NB}mm a year here, {theirs}${NB}mm in WaPOR.`,
-    more: 'Show how it is worked out', less: 'Hide how it is worked out', legendMore: 'More about these numbers', legendLess: 'Fewer notes',
+    more: 'Show the sum', less: 'Hide the sum', legendMore: 'More about these numbers', legendLess: 'Fewer notes',
     abPicAlt: 'Liwa from above in the depth view: each farm stands as a column as tall as the water it loses to the air beyond what its palms need; the lighter and taller, the more.', worst: 'Show the farm that loses the most', view: 'View',
     fly: 'Fly down to the palms', back: 'Back up to the farms', close: 'Close', lang: 'عربي', north: 'Point north',
     noData: 'No palm data yet. Run Step 2 of the build guide.', sample: 'Test data: these are not real palms.',
@@ -146,7 +162,7 @@ const TX = {
     creditShort: `Palms: Meta and WRI <span class="nw">(CC BY 4.0)</span>. Picture: <a class="nw" href="https://s2maps.eu">Sentinel-2 cloudless 2024</a> by <span class="nw">EOX IT Services</span> (contains modified Copernicus Sentinel data). Water: Landsat, <span class="nw">FAO WaPOR</span>. Terrain: AWS, <span class="nw">heights ×{x}</span>.`,
     sourcesOpen: 'All sources', sourcesClose: 'Hide sources'},
   ar: {
-    about: 'تُروى مزارع ليوا من المياه الجوفية تحت الكثبان. كل نقطة ضوء نخلة حقيقية في ليوا بمنطقة الظفرة، وُجدت في خريطة لارتفاع الأشجار بدقة متر واحد من إعداد ميتا ومعهد الموارد العالمية. والمياه من قراءات الحرارة التي يلتقطها القمر الصناعي لاندسات، محسوبة في <bdi>Google Earth Engine</bdi>.',
+    about: 'تُروى مزارع ليوا في الغالب من المياه الجوفية. كل نقطة ضوء نخلة حقيقية في ليوا بمنطقة الظفرة، وُجدت في خريطة لارتفاع الأشجار بدقة متر واحد من إعداد ميتا ومعهد الموارد العالمية. والمياه من قراءات الحرارة التي يلتقطها القمر الصناعي لاندسات، محسوبة في <bdi>Google Earth Engine</bdi>.',
     flight: 'في الطريق إلى ليوا…', alt: `{v}${NB}كم فوق الأرض`,
     lead: '{palmsN} معدودة من الفضاء، في <b>{farms}</b> {farmsN}. وفوق حاجة النخيل، تفقد المزارع في الهواء بحسب تقديرنا <b>{beyond}</b> من المياه سنوياً، أي نحو <b>{pools}</b> {poolsN}.',
     leadDry: '{palmsN} معدودة من الفضاء، في <b>{farms}</b> {farmsN}. لم تُقَس مياهها بعد.',
@@ -176,24 +192,37 @@ const TX = {
     rankMore: 'اعرض المزيد', rankLess: 'اعرض أقل',
     whatIfOpen: 'ماذا لو خفّضت المزارع المياه فوق الحاجة؟', whatIfClose: 'أخفِ الافتراض',
     abTitle: 'توأم ليوا: كيف يعمل، والإثبات، وماذا نفعل',
-    abClaim: 'اعرف أين تذهب مياه ليوا، مزرعةً مزرعة.', openMap: 'افتح الخريطة',
+    picCredit: 'الصورة: رسمنا للتوأم على <a href="https://s2maps.eu"><bdi>Sentinel-2 cloudless 2024</bdi></a> من <bdi>EOX IT Services</bdi>، وتتضمن بيانات معدّلة من <bdi>Copernicus Sentinel</bdi>.',
+    claim: 'اعرف أين تذهب مياه ليوا، مزرعةً مزرعة.', openMap: 'افتح الخريطة',
+    openSub: 'اعرف المزارع التي تُزار أولاً، وما تحتاجه كل نخلة هذا الأسبوع.',
+    topShare: 'تضم <b>{n}</b> {farmsN} ({p}% من الكل) نحو <b>{share}%</b> من المياه المقدّرة فوق الحاجة.', topHow: 'طريقة الحساب',
+    quickH: 'مزرعتك في 20 ثانية',
+    qRankL: 'مقارنةً بالمزارع المشابهة', qRankMore: 'تفقد للهكتار مياهاً أكثر من {p}% منها', qRankLess: 'تفقد للهكتار مياهاً أقل من {p}% منها',
+    qRankNote: 'أقرب {k} مزرعة إليها في عدد النخيل للهكتار. المقارنة بين المزارع أوثق من الرقم نفسه{r}.',
+    qRankR: '؛ إذ يبلغ الاتفاق مع <bdi>FAO WaPOR</bdi> على المناطق الأكثر رطوبة {r}',
+    qLpdL: 'فوق الحاجة، لكل نخلة يومياً، تقديراً', qLpd: '{l} {litresN}', qLpdNone: 'لا شيء: ضمن حاجة نخيلها',
+    qWeekL: 'ما تحتاجه النخلة هذا الأسبوع', qWeek: '{l} {litresN} يومياً', qWeekLive: 'توقعات <bdi class="nw">Open-Meteo</bdi> لليوا.', qWeekTyp: 'قيمة معتادة في {mon}؛ لم تتوفر التوقعات الحية.',
+    qLookL: 'أين تبحث أولاً',
+    share: 'شارك هذه المزرعة', copied: 'نُسخ الرابط', copyFail: 'انسخ هذا الرابط: {url}',
+    depthOver: 'موزعةً على مساحتها البالغة {ha} هكتار، يساوي ذلك {cm} من المياه سنوياً فوق الحاجة.',
+    usersNote: 'هذا ما يمكن لكل منهم فعله. لا يستخدم التوأمَ أيُّ مزارع أو جهة أو مؤسسة، ولا يدعمه أو يعتمده أحد منهم.',
     abHead: 'كيف صُنع التوأم، وإلى أي حد يمكن الوثوق به، ومن أين نبدأ.',
     backMap: 'العودة إلى الخريطة',
     caseLabel: 'القضية في ثلاثة أسطر',
-    case: [['ما نحميه', 'المياه الجوفية تحت ليوا. منها تُروى مزارع النخيل، غالباً عبر الآبار، والصحراء لا تعيد إليها إلا القليل.', 'كيف نقيس', 'how'],
+    case: [['ما نحميه', 'المياه الجوفية في ليوا. تُروى مزارع النخيل في الواحة في الغالب من المياه الجوفية، ومناخ الإمارات شديد الجفاف.', 'كيف نقيس', 'how'],
       ['ما يهددها', 'المياه المفقودة في الهواء فوق حاجة النخيل: {beyond} سنوياً، أي نحو {pools} {poolsN}.', 'إلى أي حد نثق به', 'proof'],
       ['كيف يخفف التوأم الضرر', 'يحدد المزارع الأكثر فقداً ويقول ما يُفحص أولاً في كل منها. ولو خفّضت المزارع المياه فوق الحاجة بنسبة {x}%، لقلّ الفقد بنحو {saved} سنوياً.', 'من أين نبدأ', 'act']],
     basisH: 'ما يستند إليه',
     basis: [['خريطة ارتفاع الأشجار <bdi>CHMv2</bdi>', `ارتفاع كل شجرة في مربعات من متر واحد، من صور الأقمار الصناعية.`, 'ميتا ومعهد الموارد العالمية'],
       ['لاندسات 8 و9', `حرارة الأرض في كل صورة صافية خلال السنة، في مربعات من 30${NB}متراً.`, 'هيئة المسح الجيولوجي الأمريكية وناسا'],
-      ['طريقة <bdi>SSEBop</bdi>', 'تحوّل الحرارة إلى مياه مفقودة: الرمل الجاف لا يفقد شيئاً، وأكثر المزارع اخضراراً تفقد المعدل كاملاً.', 'هيئة المسح الجيولوجي الأمريكية (سيناي وزملاؤه)'],
+      ['مقياسنا لتحويل الحرارة إلى مياه', 'مستوحى من <bdi>SSEBop</bdi> (هيئة المسح الجيولوجي الأمريكية) ومن <bdi>SEBAL/METRIC</bdi>: في كل صورة لا يفقد الرمل الجاف شيئاً، وتفقد أكثر المزارع اخضراراً المعدل كاملاً، بالصيغة الخطية لـ<bdi>SSEBop</bdi>.', 'صيغة خاصة بنا، لا الطرق المنشورة نفسها'],
       ['<bdi>FAO WaPOR</bdi> الإصدار 3', 'التبخر المرجعي شهراً بشهر، وخريطة مياه ثانية نقارن خريطتنا بها.', 'منظمة الأغذية والزراعة للأمم المتحدة'],
-      ['دراسات تدفق النسغ', `ما تحتاجه النخلة: 43–57${NB}م³ سنوياً، مقيسة في أبوظبي.`, 'هيئة البيئة – أبوظبي']],
+      ['ما تحتاجه النخلة', `50${NB}م³ للنخلة سنوياً، والنخيل كله سواء: افتراض مأخوذ من دراسات منشورة عن استهلاك نخيل التمر للمياه، لا قياس.`, 'افتراض منا']],
     proofStats: ['مزارع عُدّت يدوياً، على الحدود وحدها', 'منها عُدّت مرتين، بشخصين لم يرَ أحدهما عدّ الآخر', 'اتفاق مع خريطة المياه من <bdi>FAO WaPOR</bdi> على المناطق الأكثر رطوبة (معامل الارتباط، {year})'],
-    usersH: 'لمن صُنع',
-    users: [['أصحاب المزارع والعاملون فيها', 'افتح مزرعتك، وقارنها ببقية الواحة، واقرأ ما يُفحص أولاً.'],
-      ['هيئة البيئة وجهاز أبوظبي للزراعة والسلامة الغذائية', 'اعرف أين تذهب المياه، مزرعةً مزرعة، وأي المزارع تستحق الزيارة أولاً.'],
-      ['الباحثون والطلاب', 'كل خطوة مفتوحة المصدر، ويمكن إعادة تشغيلها على واحة أخرى.']],
+    usersH: 'من يستفيد بماذا',
+    users: [['المزارع', 'يمكنه فتح مزرعته ومعرفة ترتيبها بين المزارع ذات كثافة النخيل المشابهة، وما تحتاجه النخلة هذا الأسبوع، وأين يبحث أولاً.'],
+      ['المفتش أو الجهة الرقابية', 'يمكنه البدء بالمزارع الـ{n} الأكثر فقداً فوق الحاجة، التي تضم نحو {share}% من المجموع المقدّر، وتخطيط الزيارات من هناك.'],
+      ['الباحث', 'يمكنه مراجعة الطريقة وحدود البيانات في هذه الصفحة، وإعادة تشغيل كل خطوة من الشيفرة المفتوحة.']],
     howH: 'كيف يعمل',
     how: [`<b>النخيل.</b> كل نخلة قمةٌ في خريطة ارتفاع الأشجار بدقة متر من ميتا ومعهد الموارد العالمية (<bdi>CHMv2</bdi>) لا يقل ارتفاعها عن 3${NB}أمتار، ولا يعلوها شيء ضمن 3${NB}أمتار حولها.`,
       `<b>المزارع.</b> يُجمع النخيل المتقارب ضمن نحو 15${NB}متراً في مزرعة واحدة، وتُرسم كل مجموعة من 30 نخلة على الأقل مزرعةً يحيط بها خط.`,
@@ -251,7 +280,7 @@ const TX = {
     checkFarm: 'عُدّت يدوياً على صورة {pic}: {n} {palmsN} (عدّنا: {ours}).',
     checkPalms: 'تحققنا يدوياً في {k} {farmsN}: يختلف عدّنا بنسبة {p}% في المتوسط.',
     checkWater: `قارنّاها بـ<bdi>FAO WaPOR</bdi> على الأراضي الزراعية نفسها في {year}: {ours}${NB}مم سنوياً هنا، و{theirs}${NB}مم في <bdi>WaPOR</bdi>.`,
-    more: 'اعرض طريقة الحساب', less: 'أخفِ طريقة الحساب', legendMore: 'المزيد عن هذه الأرقام', legendLess: 'ملاحظات أقل',
+    more: 'اعرض الحساب', less: 'أخفِ الحساب', legendMore: 'المزيد عن هذه الأرقام', legendLess: 'ملاحظات أقل',
     abPicAlt: 'ليوا من الأعلى في عرض العمق: كل مزرعة عمودٌ بطول المياه التي تفقدها في الهواء فوق حاجة نخيلها؛ كلما كان أفتح وأطول كان الفقد أكبر.', worst: 'اعرض المزرعة التي تفقد أكثر المياه', view: 'العرض',
     fly: 'انزل إلى النخيل', back: 'اصعد إلى المزارع', close: 'إغلاق', lang: 'English', north: 'اتجه شمالاً',
     noData: 'لا توجد بيانات نخيل بعد. نفّذ الخطوة 2 من دليل البناء.', sample: 'بيانات اختبار: هذه ليست نخيلاً حقيقياً.',
@@ -289,6 +318,25 @@ const pictureDate = (v, lang) => {
 };
 /* water beyond need as a depth over the farm, in mm */
 const depthMmOf = f => f.beyond_mm ?? (f.beyond_m3 != null ? f.beyond_m3 / (f.area_ha * 1e4) * 1000 : null);
+/* The farms that lose the most beyond need (RULES.top), and their share of the estimated total beyond need
+   on all farms: {n, of, p (n as a share of all farms, %), share (%)}; null until the water is measured. */
+function topShare(farms, n = RULES.top) {
+  const beyond = farms.filter(f => f.beyond_m3 != null).map(f => Math.max(0, f.beyond_m3)).sort((a, b) => b - a);
+  const total = beyond.reduce((s, v) => s + v, 0);
+  if (!total || beyond.length < n) return null;
+  return {n, of: farms.length, p: Math.round(n / farms.length * 100), share: Math.round(beyond.slice(0, n).reduce((s, v) => s + v, 0) / total * 100)};
+}
+/* Where a farm stands among the RULES.similar farms closest to it in palms a hectare, by water lost beyond need
+   a hectare (its depth): the share of them that lose less, in %. null when either is not measured. */
+function similarRank(f, farms, k = RULES.similar) {
+  if (f.depth == null) return null;
+  const d = f.palms / f.area_ha;
+  const near = farms.filter(g => g !== f && g.depth != null).sort((a, b) => Math.abs(a.palms / a.area_ha - d) - Math.abs(b.palms / b.area_ha - d)).slice(0, k);
+  if (!near.length) return null;
+  return {k: near.length, below: Math.round(near.filter(g => g.depth < f.depth).length / near.length * 100)};
+}
+/* litres a palm a day beyond need, estimated: the farm's yearly water beyond need shared out over its palms */
+const litresBeyond = f => f.beyond_m3 == null ? null : Math.max(0, f.beyond_m3) * 1000 / f.palms / 365;
 function median(values) {
   const d = values.filter(v => v != null).sort((a, b) => a - b), k = d.length >> 1;
   return !d.length ? null : d.length % 2 ? d[k] : (d[k - 1] + d[k]) / 2;

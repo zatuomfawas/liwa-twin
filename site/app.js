@@ -748,6 +748,7 @@ function renderCard() {
   $('#cConfT').textContent = t('conf', {level: TX[lang].confLevel[c]});
   $('#cNeedRule').textContent = t('needRule', {need: CONFIG.needPerPalm});
   renderLook(f, c);
+  renderQuick(f, c, has);
   $('#cConfRule').textContent = t('confRule', {hHa: hi.ha, hHaN: NOUNS[lang].hectares(hi.ha), hP: fmt(hi.palms), mHa: mid.ha, mHaN: NOUNS[lang].hectares(mid.ha), mP: fmt(mid.palms)});
   if (has) {
     // the sum the depth comes from: lost to the air, minus what the palms need
@@ -757,12 +758,28 @@ function renderCard() {
     const pools = approx(f.beyond_m3 / CONFIG.pool);
     $('#cEq').textContent = t('eq', {pools: fmt(pools), poolsN: N.pools(pools)});
   }
+  $('#cDepthSum').hidden = !(has && f.beyond_m3 > 0);
+  if (has && f.beyond_m3 > 0) $('#cDepthSum').textContent = t('depthOver', {ha: f.area_ha.toFixed(1), cm: `${cm >= 10 ? fmt(cm) : cm.toFixed(1)}${NB}${t('cm')}`});
   $('#cCoord').textContent = `${deg(f.center[1], 'N', 'S')}, ${deg(f.center[0], 'E', 'W')}`;
   // proof: this farm's palms counted by hand, if the team has (site/data/checks.json)
   const chk = S.checks?.palms?.find(c => String(c.farm) === String(f.id) && c.by_hand > 0);
   $('#cCheck').hidden = !chk;
   if (chk) $('#cCheck').textContent = t('checkFarm', {pic: picture(chk.picture), n: fmt(chk.by_hand), palmsN: N.palm(chk.by_hand), ours: fmt(f.palms)});
   renderWeek(); renderLive();
+}
+/* Your farm in 20 seconds: where it stands among similar farms, litres a palm a day beyond need (with how far
+   to trust it), what a palm needs this week, and the one line on where to look first. All computed here. */
+function renderQuick(f, c, has) {
+  const N = NOUNS[lang], rank = has ? similarRank(f, S.farms) : null, r = S.checks?.water?.r;
+  $('#qRank').hidden = !rank;
+  if (rank) {
+    $('#qRankV').textContent = rank.below >= 50 ? t('qRankMore', {p: rank.below}) : t('qRankLess', {p: 100 - rank.below});
+    $('#qRankN').innerHTML = t('qRankNote', {k: rank.k, r: r != null ? t('qRankR', {r}) : ''});
+  }
+  const l = has ? litresBeyond(f) : null;
+  $('#qLpdV').textContent = l == null ? t('notMeasured') : l > 0 ? t('qLpd', {l: fmt(Math.round(l)), litresN: N.litres(Math.round(l))}) : t('qLpdNone');
+  $('#qConf').hidden = !has;
+  $('#qConf .conf').dataset.level = c; $('#qConfT').textContent = t('conf', {level: TX[lang].confLevel[c]});
 }
 /* Where to look first, by rule (CONFIG.denseFrom and the oasis median of water beyond need a hectare) */
 function oasisMedian() {
@@ -774,7 +791,7 @@ function renderLook(f, c) {
   $('#cLook').hidden = $('#cLookRule').hidden = !key; if (!key) return;
   const dense = f.palms / f.area_ha;
   const cm = mm => { const v = mm / 10; return Math.abs(v) >= 10 ? fmt(v) : v.toFixed(1); };
-  $('#cLookH').textContent = t('lookH'); $('#cLookT').textContent = t(key);
+  $('#cLookH').textContent = t('qLookL'); $('#cLookT').textContent = t(key);
   $('#cLookRule').textContent = t('lookRule', {dense: CONFIG.denseFrom, d: fmt(dense), med: cm(med), cm: cm(f.depth)});
 }
 function renderWeek() {
@@ -782,7 +799,8 @@ function renderWeek() {
   const eto = S.etoDay ?? typical[mon], etoYear = S.meta?.eto_year_mm || 2554;
   const l = Math.round(CONFIG.needPerPalm * 1000 * eto / etoYear / 5) * 5;
   const month = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-AE' : 'en-GB', {month: 'long'}).format(new Date(2026, mon, 15));
-  $('#cWeek').innerHTML = t(S.etoLive ? 'weekLive' : 'weekTyp', {l: fmt(l), litresN: NOUNS[lang].litres(l), mon: month});
+  $('#qWeekV').textContent = t('qWeek', {l: fmt(l), litresN: NOUNS[lang].litres(l)});
+  $('#qWeekN').innerHTML = S.etoLive ? t('qWeekLive') : t('qWeekTyp', {mon: month});
 }
 /* what changes as you fly: the note about the sheet, and the one action (down, or back up) */
 function renderLive() {
@@ -808,6 +826,22 @@ function openSum(open) {
 }
 $('#more').onclick = () => openSum(!$('#card').classList.contains('open'));
 $('#close').onclick = () => select(-1);
+/* share: copy the link that opens this farm, and say so */
+let toastT;
+function toast(msg) {
+  const el = $('#toast'); el.textContent = msg; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('on'); setTimeout(() => { if (!el.classList.contains('on')) el.textContent = ''; }, 200); }, 2400);
+}
+$('#share').onclick = async () => {
+  const f = S.farms[S.selected]; if (!f) return;
+  const url = `${location.origin}${location.pathname}#farm=${f.id}&lang=${lang}`;
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; } catch {
+    const a = document.createElement('textarea'); a.value = url; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
+    document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch {} a.remove();
+  }
+  toast(ok ? t('copied') : t('copyFail', {url}));
+};
 $('#fly').onclick = () => {
   const f = S.farms[S.selected]; if (!f) return;
   if (S.view.zoom >= 15) { S.risePending = false; flyTo(f.center[0], f.center[1], {...CONFIG.arrive, bearing: S.view.bearing - 30}, 3200); }
@@ -921,6 +955,10 @@ function renderLead() {
   const beyond = measured.reduce((s, f) => s + Math.max(0, f.beyond_m3), 0), pools = approx(beyond / CONFIG.pool);
   $('#lead').innerHTML = t('lead', {...v, beyond: beyond >= 1e6 ? t('million', {v: (beyond / 1e6).toFixed(1)}) : fmt(beyond) + NB + t('m3'),
     pools: fmt(pools), poolsN: N.pools(pools)});
+  // how concentrated it is: the farms that lose the most, and their share of the estimated total
+  const top = topShare(S.farms);
+  $('#topLine').hidden = !top;
+  if (top) $('#topLine').innerHTML = `${t('topShare', {n: fmt(top.n), farmsN: N.farms(top.n), p: top.p, share: top.share})} <a href="about.html#how&lang=${lang}">${t('topHow')}</a>`;
 }
 
 /* ---------- language ---------- */

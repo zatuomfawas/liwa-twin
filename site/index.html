@@ -188,6 +188,19 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #legend .ticks{margin:var(--s1) 0 var(--s2);font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--ink);white-space:nowrap}
 #hint{margin-top:var(--s3);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink)}
 #worst{margin-bottom:calc(-1 * var(--s3))}
+#legend p+p{margin-top:var(--s1)}
+#legend .what{margin-bottom:var(--s3);color:var(--ink);text-wrap:pretty}   /* the first time the water view opens */
+/* the farms that lose the most: each row flies to its farm */
+#rank{margin-top:var(--s3);font:400 var(--t-label)/var(--l-label) var(--text)}
+#rank ol{margin:var(--s1) 0 0;padding:0;list-style:none}
+#rank button{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:var(--s3);width:100%;min-height:var(--tap);
+  border-top:1px solid var(--rule);text-align:start;transition:transform .16s var(--ease-out)}
+#rank button:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){#rank button:hover span:first-child{text-decoration:underline;text-underline-offset:3px}}
+/* confidence, from size alone: three squares, as many filled as the level (low 1, medium 2, high 3) */
+.conf{display:inline-flex;gap:2px}
+.conf i{width:8px;height:8px;box-shadow:inset 0 0 0 1px var(--ink)}
+.conf[data-level="0"] i:first-child,.conf[data-level="1"] i:nth-child(-n+2),.conf[data-level="2"] i{background:var(--ink)}
 #sources{font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--ink-2);text-wrap:pretty}
 #sources p+p{margin-top:2px}
 #sources a{color:inherit;text-underline-offset:2px;padding-block:var(--s4)}   /* a taller place to press, the text unchanged */
@@ -201,6 +214,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #card .head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s4)}
 #cName{font:700 var(--t-name)/1.15 var(--display);text-wrap:balance}
 #cSub{margin-top:var(--s2);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
+#cConf{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s1);font:400 var(--t-label)/var(--l-label) var(--text)}
 #cCoord{font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--ink-2);direction:ltr;unicode-bidi:isolate}
 [dir=rtl] #cCoord{text-align:end}
 .x{position:relative;flex:none;width:var(--tap);height:var(--tap);margin-block-start:-12px;margin-inline-end:-14px;color:var(--ink-2);transition:color .15s ease,transform .16s var(--ease-out)}
@@ -218,7 +232,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .bal .sum{border-top:1px solid var(--ink);margin-top:var(--s1);padding-top:var(--s1)}
 .bal .sum dt,.bal .sum dd,.bal .sum .op{color:var(--ink);font-weight:700}
 #cEq{text-align:end;font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
-#cWeek,#cNote{font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
+#cWeek,#cNote,#cNeedRule,#cConfRule{font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
+#cNeedRule,#cConfRule{margin-top:var(--s2)}
 #cNote{margin-top:var(--s2)}
 #fly{margin-top:var(--s4)}
 .more{display:none}
@@ -247,7 +262,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 @media (max-width:760px) and (orientation:portrait),(max-height:500px){
   .more{display:inline-flex;margin-bottom:calc(-1 * var(--s3))}
   #card:not(.open) #cMore{display:none}
-  #card.compact #cSub,#card.compact #cCoord,#card.compact .more,#card.compact #cMore{display:none}
+  #card.compact #cSub,#card.compact #cConf,#card.compact #cCoord,#card.compact .more,#card.compact #cMore{display:none}
 }
 /* the smallest phones, and windows only a few hundred pixels high: the title and the way in fit without scrolling */
 @media (max-width:760px) and (orientation:portrait) and (max-height:620px),(max-height:500px){
@@ -307,6 +322,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     <div id="legend" class="lg-only"></div>
     <p id="hint" class="lg-only" hidden></p>
     <button id="worst" class="link lg-only" type="button" aria-keyshortcuts="]" hidden></button>
+    <div id="rank" class="lg-only" hidden></div>
   </div>
   <div class="rule src"></div>
   <div id="sources" translate="no"></div>
@@ -314,7 +330,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 <aside id="card" class="paper" aria-labelledby="cName" aria-live="polite">
   <div class="head">
-    <div><h2 id="cName"></h2><p id="cSub"></p><p id="cCoord" class="num"></p><p id="cCheck" hidden></p></div>
+    <div><h2 id="cName"></h2><p id="cSub"></p><p id="cConf" hidden><span class="conf" aria-hidden="true"><i></i><i></i><i></i></span><span id="cConfT"></span></p><p id="cCoord" class="num"></p><p id="cCheck" hidden></p></div>
     <button id="close" class="x" type="button" aria-label="Close"></button>
   </div>
   <div class="rule"></div>
@@ -329,6 +345,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
       <div class="sum"><dt><span class="op">=</span><span data-t="rBeyond">Beyond need</span></dt><dd id="cBeyond"></dd></div>
     </dl>
     <p id="cEq"></p>
+    <p id="cNeedRule" hidden></p>
+    <p id="cConfRule" hidden></p>
     <div class="rule"></div>
     <p id="cWeek"></p>
     <p id="cNote"></p>

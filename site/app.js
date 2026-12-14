@@ -22,6 +22,9 @@ const CONFIG = {
   person: 1.75,                                         // m: the height of the person drawn for scale
   needPerPalm: 50,                                      // m³ a palm a year (EAD sap-flow studies: 43–57)
   pool: 2500,                                           // m³ in an Olympic pool
+  // How far to trust a farm's water, by its size alone: Landsat reads heat in 100 m squares (1 ha each),
+  // so a small farm is only a few squares, partly mixed with the sand around it. A rule, not a measurement.
+  confidence: {high: {ha: 5, palms: 300}, medium: {ha: 2, palms: 100}},
   sun: Date.UTC(2026, 11, 27, 13, 5),                   // 27 Dec 2026, 5:05 pm in Liwa, half an hour before sunset
 };
 
@@ -33,12 +36,18 @@ const TX = {
   en: {
     about: `Each point of light is one real palm in Liwa, Al Dhafra, found in a 1${NB}m <span class="nw">tree-height</span> map made by Meta and the World Resources Institute. The water comes from Landsat’s heat readings, measured in <span class="nw">Google Earth Engine</span>.`,
     flight: 'Flying to Liwa…', alt: `{v}${NB}km above the ground`,
-    lead: '{palmsN} counted from space, on <b>{farms}</b> {farmsN}. Beyond what the palms need, the farms lose <b>{beyond}</b> of water to the air each year, about <b>{pools}</b> Olympic pools.',
+    lead: '{palmsN} counted from space, on <b>{farms}</b> {farmsN}. Beyond what the palms need, the farms lose an estimated <b>{beyond}</b> of water to the air each year, about <b>{pools}</b> Olympic pools.',
     leadDry: '{palmsN} counted from space, on <b>{farms}</b> {farmsN}. Their water is not measured yet.',
     m3: 'm³', million: `{v}${NB}million${NB}m³`, cm: 'cm', m: 'm', km: 'km',
     mPalms: 'Palms', mWater: 'Water', mPalmsKey: 'Palms (key 1)', mWaterKey: 'Water (key 2)',
     legendPalms: 'Each point of light is one palm, at the top of its crown.',
-    legendWater: 'Water each farm loses to the air in a year beyond what its palms need, as a depth over the farm.',
+    whatLost: 'Lost to the air means water that leaves the farm as vapour from its leaves and soil, estimated from satellite heat. It is not the amount irrigated, and not all of it can be saved.',
+    keyColour: `Colour: each lighter tint is 30${NB}cm more water lost to the air a year, beyond what the palms need.`,
+    keyDepth: `Depth: that water spread over the farm; 30${NB}cm over one hectare is 3,000${NB}m³.`,
+    needRule: `Need: {need}${NB}m³ a palm a year, the same for every palm, whatever its age or size.`,
+    conf: 'Confidence: {level}', confLevel: ['low', 'medium', 'high'],
+    confRule: `Confidence comes from a rule on size, not a measurement: high from {hHa}${NB}ha and {hP} palms, medium from {mHa}${NB}ha and {mP}, low below that, as satellite heat is read in 100${NB}m squares.`,
+    top: 'The farms that lose the most beyond need', topRow: 'Farm {id}, {v}, confidence {level}',
     hintClick: 'Click a farm to read its water.', hintTap: 'Tap a farm to read its water.',
     farm: 'Farm {id}', sub: `{n} palms on {ha}${NB}ha`,
     depthL: 'of water a year lost to the air, beyond what its palms need.', within: 'All of it within what its palms need.',
@@ -65,12 +74,18 @@ const TX = {
   ar: {
     about: 'كل نقطة ضوء نخلة حقيقية في ليوا بمنطقة الظفرة، وُجدت في خريطة لارتفاع الأشجار بدقة متر واحد من إعداد ميتا ومعهد الموارد العالمية. والمياه من قراءات الحرارة التي يلتقطها القمر الصناعي لاندسات، محسوبة في <bdi>Google Earth Engine</bdi>.',
     flight: 'في الطريق إلى ليوا…', alt: `{v}${NB}كم فوق الأرض`,
-    lead: '{palmsN} معدودة من الفضاء، في <b>{farms}</b> {farmsN}. وفوق حاجة النخيل، تفقد المزارع في الهواء <b>{beyond}</b> من المياه سنوياً، أي نحو <b>{pools}</b> {poolsN}.',
+    lead: '{palmsN} معدودة من الفضاء، في <b>{farms}</b> {farmsN}. وفوق حاجة النخيل، تفقد المزارع في الهواء بحسب تقديرنا <b>{beyond}</b> من المياه سنوياً، أي نحو <b>{pools}</b> {poolsN}.',
     leadDry: '{palmsN} معدودة من الفضاء، في <b>{farms}</b> {farmsN}. لم تُقَس مياهها بعد.',
     m3: 'م³', million: `{v}${NB}مليون${NB}م³`, cm: 'سم', m: 'م', km: 'كم',
     mPalms: 'النخيل', mWater: 'المياه', mPalmsKey: 'النخيل (المفتاح 1)', mWaterKey: 'المياه (المفتاح 2)',
     legendPalms: 'كل نقطة ضوء نخلة واحدة، عند قمة تاجها.',
-    legendWater: 'المياه التي تفقدها كل مزرعة في الهواء سنوياً فوق حاجة نخيلها، كعمق فوق المزرعة.',
+    whatLost: 'المفقود في الهواء هو الماء الذي يغادر المزرعة بخاراً من أوراقها وتربتها، ويُقدَّر من حرارة السطح في صور الأقمار الصناعية. وهو ليس كمية الري، ولا يمكن توفيره كله.',
+    keyColour: `اللون: كل درجة أفتح تعني 30${NB}سم إضافية من المياه المفقودة في الهواء سنوياً فوق حاجة النخيل.`,
+    keyDepth: `العمق: تلك المياه موزعةً على المزرعة؛ و30${NB}سم على هكتار واحد تساوي 3,000${NB}م³.`,
+    needRule: `الحاجة: {need}${NB}م³ لكل نخلة سنوياً، وهي واحدة لكل نخلة مهما كان عمرها أو حجمها.`,
+    conf: 'الثقة: {level}', confLevel: ['منخفضة', 'متوسطة', 'عالية'],
+    confRule: `تأتي الثقة من قاعدة على الحجم، لا من قياس: عالية من {hHa}${NB}{hHaN} و{hP} نخلة، ومتوسطة من {mHa}${NB}{mHaN} و{mP} نخلة، ومنخفضة دون ذلك، لأن حرارة السطح تُقرأ في مربعات عرضها 100${NB}م.`,
+    top: 'المزارع التي تفقد أكثر المياه فوق الحاجة', topRow: 'المزرعة {id}، {v}، الثقة {level}',
     hintClick: 'اضغط على مزرعة لتقرأ مياهها.', hintTap: 'المس مزرعة لتقرأ مياهها.',
     farm: 'المزرعة {id}', sub: `{n} {palmsN} على {ha}${NB}هكتار`,
     depthL: 'من المياه سنوياً تفقدها المزرعة في الهواء، فوق حاجة نخيلها.', within: 'كلها ضمن حاجة نخيلها.',
@@ -102,10 +117,13 @@ function arN(n, [one, two, few, many]) {
   return n === 2 ? two : r >= 3 && r <= 10 ? few : r >= 11 ? many : one;
 }
 const NOUNS = {
-  en: {palms: n => n === 1 ? 'date palm' : 'date palms', farms: n => n === 1 ? 'farm' : 'farms', pools: () => '', litres: () => '', palm: () => ''},
+  en: {palms: n => n === 1 ? 'date palm' : 'date palms', farms: n => n === 1 ? 'farm' : 'farms', pools: () => '', litres: () => '', palm: () => '', hectares: () => ''},
   ar: {palms: n => arN(n, ['نخلة', 'نخلتان', 'نخلات', 'نخلة']), farms: n => arN(n, ['مزرعة', 'مزرعتين', 'مزارع', 'مزرعة']),
     pools: n => arN(n, ['مسبح أولمبي', 'مسبحين أولمبيين', 'مسابح أولمبية', 'مسبحاً أولمبياً']),
-    litres: n => arN(n, ['لتر', 'لترين', 'لترات', 'لتراً']), palm: n => arN(n, ['نخلة', 'نخلتين', 'نخلات', 'نخلة'])},
+    litres: n => arN(n, ['لتر', 'لترين', 'لترات', 'لتراً']), palm: n => arN(n, ['نخلة', 'نخلتين', 'نخلات', 'نخلة']),
+    // for whole numbers only (the confidence thresholds), always after a preposition, so the dual is genitive;
+    // a decimal keeps the singular
+    hectares: n => Number.isInteger(n) ? arN(n, ['هكتار', 'هكتارين', 'هكتارات', 'هكتاراً']) : 'هكتار'},
 };
 /* The language to open in: a link can say (#lang=ar), otherwise the browser's own first language.
    The address keeps the language, the view and the farm you chose, so a link opens the same place. */
@@ -197,7 +215,7 @@ const S = {meta: null, farms: [], n: 0, lon: null, lat: null, h: null, farm: nul
   view: {...CONFIG.start, longitude: 54.3, latitude: 24.0}, near: [], selected: -1, mode: 'palms', entered: false, hinted: false,
   stage: 'intro', reticle: 0, liwaH: 0, placed: false,
   palmsAlpha: 0, waterAlpha: 0, sheetAlpha: 0, sheetFade: 1, etoDay: null, etoLive: false,
-  dist: null, ranked: null, bloomR: Infinity, rise: 0, risePending: false, checks: null, story: 0};
+  dist: null, ranked: null, waterOpens: 0, bloomR: Infinity, rise: 0, risePending: false, checks: null, story: 0};
 const terrainExt = new TerrainExtension(), filterExt = new DataFilterExtension({filterSize: 1});
 
 /* deck.gl 9.4's TerrainLayer learns how high the land is as its tiles load, but its tiles keep the old range
@@ -512,9 +530,9 @@ async function flyTo(lon, lat, view, ms, farm) {
   const raw = await Promise.race([groundHeight(lon, lat).catch(() => null), new Promise(r => setTimeout(() => r(null), picked == null && farm ? 3000 : 600))]);
   const h = picked ?? raw ?? 0;
   if (farm) { farm.rawGround = raw ?? h; farm.ground = null; } else if (!S.entered || S.selected < 0) S.liwaH = h;
-  aim(lon, lat, h, view, ms);
+  const goal = aim(lon, lat, h, view, ms);
   if (farm) setTimeout(measureGround, (reduced ? 0 : ms) + 400);   // once landed and the land has drawn
-  return h;
+  return goal;                                                      // the view the flight ends on
 }
 /* Fly so that a point h metres up lands at the aim point on screen. The camera circles a point at the
    height of the ground (position), not at sea level. */
@@ -522,7 +540,9 @@ function aim(lon, lat, h, view, ms) {
   const W = innerWidth, H = innerHeight, bearing = view.bearing ?? S.view.bearing, [ax, ay] = aimPoint();
   const vp = new WebMercatorViewport({width: W, height: H, longitude: lon, latitude: lat, zoom: view.zoom, pitch: view.pitch, bearing, position: [0, 0, h]});
   const [aimLon, aimLat] = vp.unproject([W - ax, H - ay], {targetZ: h});
-  fly({...view, bearing, longitude: aimLon, latitude: aimLat, position: [0, 0, h]}, ms);
+  const goal = {...view, bearing, longitude: aimLon, latitude: aimLat, position: [0, 0, h]};
+  fly(goal, ms);
+  return goal;
 }
 /* the opening view: the whole emirate, with Liwa in the clear part of the screen */
 function placeStart() {
@@ -530,6 +550,7 @@ function placeStart() {
   const [lon, lat] = liwa(), W = innerWidth, H = innerHeight, [ax, ay] = aimPoint();
   const vp = new WebMercatorViewport({width: W, height: H, longitude: lon, latitude: lat, zoom: CONFIG.start.zoom});
   const [cLon, cLat] = vp.unproject([W - ax, H - ay]);
+  groundHeight(lon, lat).catch(() => {});   // read Liwa's ground height now, so the flight in can leave at once
   map.setProps({initialViewState: {...CONFIG.start, longitude: cLon, latitude: cLat, ...VIEW_LIMITS}});
   S.view = {...S.view, ...CONFIG.start, longitude: cLon, latitude: cLat};
   if (!S.placed) { S.placed = true; fade('reticle', 1, 700); } else schedule();
@@ -642,11 +663,12 @@ function renderMarks() {
 /* ---------- palms or water ---------- */
 function setMode(m) {
   if (!S.n) return;
+  if (m === 'water' && S.mode !== 'water') S.waterOpens++;          // the meaning of "lost to the air" shows on the first
   S.mode = m;
   $('#mPalms').setAttribute('aria-pressed', String(m === 'palms'));
   $('#mWater').setAttribute('aria-pressed', String(m === 'water'));
   fade('waterAlpha', m === 'water' ? 1 : 0, 600);
-  renderLegend(); remember();
+  renderLegend(); renderTop(); remember();
 }
 $('#mPalms').onclick = () => setMode('palms');
 $('#mWater').onclick = () => setMode('water');
@@ -673,8 +695,10 @@ function renderLegend() {
   // the same five steps as the map, each as it looks laid over the night, marked where it begins
   const ink = [18, 32, 42], over = c => c.slice(0, 3).map((v, k) => Math.round(v * c[3] / 255 + ink[k] * (1 - c[3] / 255))).join(',');
   const starts = ['0', '30', '60', '90', `120+${NB}${t('cm')}`];
-  $('#legend').innerHTML = `<div class="steps">${TINTS.map(([, c]) => `<span style="background:rgb(${over(c)})"></span>`).join('')}</div>
-    <div class="ticks num">${starts.map(x => `<span>${x}</span>`).join('')}</div><p>${t('legendWater')}</p>${more('water')}`;
+  const what = S.waterOpens === 1 ? `<p class="what">${t('whatLost')}</p>` : '';
+  $('#legend').innerHTML = `${what}<div class="steps">${TINTS.map(([, c]) => `<span style="background:rgb(${over(c)})"></span>`).join('')}</div>
+    <div class="ticks num">${starts.map(x => `<span>${x}</span>`).join('')}</div>
+    <p>${t('keyColour')}</p><p>${t('keyDepth')}</p><p>${t('needRule', {need: CONFIG.needPerPalm})}</p>${more('water')}`;
 }
 
 /* ---------- the farm label ---------- */
@@ -752,6 +776,13 @@ function renderCard() {
   $('#cDepthL').textContent = !has ? t('notMeasured') : f.beyond_m3 > 0 ? t('depthL') : t('within');
   $('#cBal').hidden = !has;
   $('#cEq').hidden = !(has && f.beyond_m3 > 0);
+  // how far to trust it, from its size alone, and the two assumptions behind the sum
+  const c = confidence(f), {high: hi, medium: mid} = CONFIG.confidence;
+  $('#cConf').hidden = $('#cConfRule').hidden = $('#cNeedRule').hidden = !has;
+  $('#cConf .conf').dataset.level = c;
+  $('#cConfT').textContent = t('conf', {level: TX[lang].confLevel[c]});
+  $('#cNeedRule').textContent = t('needRule', {need: CONFIG.needPerPalm});
+  $('#cConfRule').textContent = t('confRule', {hHa: hi.ha, hHaN: NOUNS[lang].hectares(hi.ha), hP: fmt(hi.palms), mHa: mid.ha, mHaN: NOUNS[lang].hectares(mid.ha), mP: fmt(mid.palms)});
   if (has) {
     // the sum the depth comes from: lost to the air, minus what the palms need
     $('#cLost').textContent = fmt(f.eta_m3) + unit;
@@ -823,9 +854,27 @@ function maybeRise() {
 }
 $('#compass').onclick = () => fly({bearing: 0}, 900);
 
-/* Farms in order of the water they lose beyond need. The sheet offers the first; with a label open,
-   ] and [ step to the next and the one before, so the farms can be read without a mouse. */
-const ranked = () => S.farms.map((f, i) => [f.depth ?? -1, i]).filter(([d]) => d > 0).sort((a, b) => b[0] - a[0]).map(([, i]) => i);
+/* Farms in order of the water they lose beyond need (m³). The sheet offers the first (in the water view, the
+   first five); with a label open, ] and [ step to the next and the one before, so the farms can be read without a mouse. */
+const ranked = () => S.farms.map((f, i) => [f.beyond_m3 ?? -1, i]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]).map(([, i]) => i);
+/* 2 high, 1 medium, 0 low: from the farm's size and palm count only (CONFIG.confidence) */
+function confidence(f) {
+  const {high, medium} = CONFIG.confidence;
+  return f.area_ha >= high.ha && f.palms >= high.palms ? 2 : f.area_ha >= medium.ha && f.palms >= medium.palms ? 1 : 0;
+}
+const confMark = c => `<span class="conf" data-level="${c}" aria-hidden="true"><i></i><i></i><i></i></span>`;
+function renderTop() {
+  const r = ranked().slice(0, 5), water = S.mode === 'water' && S.stage === 'ledger';
+  $('#rank').hidden = !water || !r.length;
+  $('#worst').hidden = water || !r.length;
+  if ($('#rank').hidden) return;
+  $('#rank').innerHTML = `<p>${t('top')}</p><ol>${r.map((fi, k) => {
+    const f = S.farms[fi], v = fmt(f.beyond_m3) + NB + t('m3'), c = confidence(f);
+    return `<li><button type="button" data-k="${k}" aria-label="${t('topRow', {id: f.id, v, level: TX[lang].confLevel[c]})}">
+      <span>${t('farm', {id: f.id})}</span>${confMark(c)}<span class="num">${v}</span></button></li>`;
+  }).join('')}</ol>`;
+}
+$('#rank').onclick = e => { const b = e.target.closest('button[data-k]'); if (b) showRank(+b.dataset.k); };
 function showRank(k) {
   const r = ranked(); if (!r.length) return;
   const fi = r[(k % r.length + r.length) % r.length], f = S.farms[fi];
@@ -876,7 +925,7 @@ function renderText() {
   renderSources();
   $('#hint').textContent = t(coarse ? 'hintTap' : 'hintClick');
   $('#more').textContent = t($('#card').classList.contains('open') ? 'less' : 'more');
-  $('#worst').textContent = t('worst'); $('#modes').setAttribute('aria-label', t('view'));
+  $('#worst').textContent = t('worst'); $('#modes').setAttribute('aria-label', t('view')); renderTop();
   $('#story').textContent = t('story'); $('#stop').textContent = t('stop');
   if (noticeKey) notice(noticeKey);
   if (S.stage === 'flight') $('#altitude').textContent = t('alt', {v: altitudeKm()});
@@ -904,7 +953,7 @@ async function enter() {
   S.stage = 'flight'; renderText(); page('flight');
   document.documentElement.classList.add('entered');
   const [lon, lat] = liwa();
-  await flyTo(lon, lat, CONFIG.arrive, 4500);
+  preloadLand(await flyTo(lon, lat, CONFIG.arrive, 4000));
   const bloom = () => {
     S.stage = 'ledger'; page('ledger'); fade('reticle', 0, 900);
     S.bloomR = reduced ? Infinity : 0; S.palmsAlpha = reduced ? 0 : 1;
@@ -915,12 +964,21 @@ async function enter() {
   const t0 = performance.now(), wait = () => {
     // the palms come on once the flight is nearly over and every land tile in view has loaded, so they never
     // light over blank ground (or after 30 s, whatever happens: slow 4G needs about 16 s)
-    const flown = performance.now() - t0 > (reduced ? 0 : 3800), landed = landLoaded();
+    const flown = performance.now() - t0 > (reduced ? 0 : 3300), landed = landLoaded();
     if (flown && (landed || performance.now() - t0 > (reduced ? 2500 : 30000))) bloom(); else setTimeout(wait, 150);
   };
   wait();
 }
 $('#enter').onclick = enter;
+/* Ask for the land the flight ends on as it sets off, so it is already in the browser's cache when
+   deck.gl asks for it at the end of the flight; deck.gl alone would only start on it then. */
+function preloadLand(view) {
+  const tiles = map.layerManager?.getLayers().find(l => l.id === 'terrain-tiles'), set = tiles?.state.tileset;
+  if (!set) return;
+  const vp = new WebMercatorViewport({width: innerWidth, height: innerHeight, ...view});
+  for (const {x, y, z} of set.getTileIndices({viewport: vp, minZoom: set._minZoom, maxZoom: set._maxZoom, zRange: tiles.props.zRange}))
+    for (const url of [CONFIG.terrain, CONFIG.imagery]) fetch(url.replace('{x}', x).replace('{y}', y).replace('{z}', z)).catch(() => {});
+}
 /* every land tile in view has loaded, at its own detail (not a coarser tile standing in for it) */
 function landLoaded() {
   const tiles = map.isInitialized && map.layerManager.getLayers().find(l => l.id === 'terrain-tiles')?.state.tileset?.selectedTiles;
@@ -949,7 +1007,7 @@ function ledgerReady() {
   if (!S.n) return;
   renderLead(); renderCount(S.bloomR === Infinity ? S.n * S.palmsAlpha : 0);
   $('#hint').hidden = S.hinted;
-  $('#worst').hidden = !ranked().length;
+  renderTop();
 }
 /* a link to a farm (#farm=63) skips the opening and flies straight to it, label open */
 function openLinked(fi) {

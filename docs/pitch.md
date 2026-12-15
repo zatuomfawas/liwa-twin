@@ -30,7 +30,7 @@ The words are a guide: say them in your own way.
 | --- | --- | --- |
 | 0:00 | The opening: "See where Liwa's water goes, farm by farm." | "In Abu Dhabi, groundwater supplies 91% of the water used on farms and forests, says the Environment Agency, and the UAE is hyper-arid. We wanted to see where Liwa's share goes." |
 | 0:15 | Press *Enter Liwa*. The flight, then the lights spread out. | "Every light is one real palm, found from space. 82,006 of them, on 239 farms." (Let the count finish. This is the first wow: don't talk over it.) |
-| 0:40 | Press *Show the 10 farms*. | "Ten farms, 4% of all, hold about half of the water lost to the air above what their palms need: an estimated 7.9 million cubic metres a year in all. Not all of that is waste: it includes soil, windbreaks and other plants, and some is deliberate, to flush salts. But it tells an inspector where to start." |
+| 0:40 | Press *Show the 10 farms*. | "Ten farms, 4% of all, hold about half of the water lost to the air above what their palms need: at 50 cubic metres a palm, an estimated 7.9 million cubic metres a year in all. Not all of that is waste: it includes soil, windbreaks and other plants, and some is deliberate, to flush salts. But it tells an inspector where to start." |
 | 1:10 | Press ] (the farm that loses the most), then *Fly down to the palms*. | "This is Farm 4. Down here a person 1.75 metres tall stands at its edge, and the water rises to what the farm loses above need in a year." (Second wow: wait for the water to stop.) |
 | 1:40 | Back up; the label's first block. | "A farm manager told us: give me something I can act on. So the label opens on it: check the irrigation schedule and leaks. Then this farm's water lost a hectare above need, more than 95% of the 40 farms most like it; comparing farms is the reliable part. And what a palm needs this week. These lighter squares are the parts of the farm that lose more than the rest of it: a rough guide, as the heat is read at 100 metres." (Read the numbers off the screen: the weekly figure follows the forecast.) |
 | 2:00 | The About page, Proof. | "Can you trust it? We counted palms by hand on 8 farms, three of them twice and blind. The twin counts fewer on every one, about 31% off on average, so its numbers err on the low side for palms. Our water figure is above FAO WaPOR's, so we treat it as the upper end." |
@@ -77,6 +77,16 @@ Judges reward a team that knows its limits. Say the limit before they find it.
 ## New Arabic to check
 
 In `site/shared.js`, the `ar` block, from the About rebuild: `abLead`, `strip*`, `q*` (the four questions), `navLimits`, `methodsH`, `methods`,
-`palmsH`, `proofWhy`, `waterH`, `needIf*`, `need*`, `heard*`, `changedL`, `roles`, `start*`, `abWhatIf*`, `limitList`; on the map `qWeek`,
-`qWeekLive`, `moreBelow`, and the first sentence of `about` (the map's opening). Also the keys from earlier passes: `howRes`,
+`palmsH`, `proofWhy`, `waterH`, `needIf*`, `need*` (new: `needMostly`; `needIfLead` and `methods` reworded), `heard*`, `changedL`, `roles`, `start*`, `abWhatIf*`, `limitList`; on the map `week` (now one line on the sheet),
+`lead`, `moreBelow`, and the first sentence of `about` (the map's opening). Also the keys from earlier passes: `howRes`,
 `chartCap`, `chartUnit`, `tableShow`.
+
+From the About layout pass (about-pass2), new or changed, please read each in place on the page as well:
+- `tags` (معدود، مقدّر، مفترض: the three words for where a figure comes from, also on the map's label) and `tagKeys`.
+- `howLead`, `flowL` (the three line headings of each step), `flowAlt`, and `flow`: the five steps, each with what we do, why
+  you can trust it and what it lets you do. `heatFig`, `needFig`.
+- The picture captions and descriptions: `capHow`, `capProof`, `capAct`, `picHowAlt`, `picProofAlt`, `picActAlt`.
+- The takeaways: `proofLead`, `palmsTake`, `waterTake`, `needTake`; `moreDetail`; `waterOurs`, `waterTheirs`, `waterUnit`.
+- Act and limits: `actLead`, `gridCap`, `shareOf`, `shareCap`, `limitsLead`.
+- Reworded: `waterH` (تقديرنا مقابل FAO WaPOR), `needKept` (يبقى {k} من أعلى {n}), `needTotal` (… سنوياً فوق الحاجة),
+  `lookAbout` (the count now stands beside each line, not in brackets).

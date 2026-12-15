@@ -47,77 +47,145 @@ function render() {
   $('#go').textContent = t('openMap'); $('#go').href = mapLink();
   $('#hero img').alt = t('abPicAlt');
   $('#picCap').innerHTML = `${t('keyHeight', {n: RULES.depthScale})} ${t('picCredit')}`;   // the picture is our render on EOX imagery: its credit stands beside it
-  const need = RULES.needPerPalm, y = years(), lo = Math.min(...RULES.needWhatIf), hi = Math.max(...RULES.needWhatIf);
+  const need = RULES.needPerPalm, y = years();
   const measured = D.farms.filter(f => f.eta_m3 != null), M = D.meta, share = topShare(D.farms), top = ranked().slice(0, RULES.top);
   const beyondAll = measured.reduce((s, f) => s + Math.max(0, f.beyond_m3 ?? 0), 0);
 
   // the cover: what is lost, the 10 farms, and that it is an estimate; then the finding drawn
-  $('#sub').innerHTML = beyondAll && share ? t('abLead', {beyond: `<b>${m3(beyondAll)}</b>`, n: fmt(share.n), farmsN: N.farms(share.n), p: share.p, share: share.share}) : '';
+  $('#sub').innerHTML = beyondAll && share ? t('abLead', {beyond: m3(beyondAll), n: fmt(share.n), farmsN: N.farms(share.n), p: share.p, share: `<b>${share.share}%</b>`, need}) : '';
   renderStrip(share, top, beyondAll);
 
-  // how it works: each step, with what it gave on this oasis (only once the data is in, and only what the data says)
-  const big = v => String(v).replace(/[\d.,]+/, d => `<span class="v num">${d}</span>`);
+  // the band pictures: what each shows, for a screen reader and in the caption under it
+  $('#picHow').alt = t('picHowAlt');
+  $('#picProof').alt = t('picProofAlt', {id: PROOF_FARM}); $('#capProof').textContent = t('capProof', {id: PROOF_FARM});
+  $('#picAct').alt = t('picActAlt', {n: fmt(RULES.top)}); $('#capAct').textContent = t('capAct', {n: fmt(RULES.top)});
+
+  // the checks, worked out once: the hand counts, ours against WaPOR, the need tried at each value
+  const c = D.checks || {}, rows = (c.palms || []).map(x => [x, D.farms.find(f => String(f.id) === String(x.farm))]).filter(([x, f]) => f && x.by_hand > 0);
+  const k = rows.length, twin = rows.reduce((s, [, f]) => s + f.palms, 0), hand = rows.reduce((s, [x]) => s + x.by_hand, 0);
+  const W = c.water || {}, water = W.ours_mm > 0 && W.wapor_mm > 0 && W.year ? W : null;
+  const ck = {k: fmt(k), farmsN: N.farms(k), years: y || '', found: hand ? fmt(Math.round(twin / hand * 100)) : null,
+    off: k ? fmt(Math.round(rows.reduce((s, [x, f]) => s + Math.abs(f.palms - x.by_hand) / x.by_hand, 0) / k * 100)) : null,
+    r: W.r ?? null, year: W.year ?? '', ours: water ? fmt(W.ours_mm) : null, theirs: water ? fmt(W.wapor_mm) : null};
+  const nt = needTest(need);
+
+  // how it works: the key to the three words, then the five steps along the transect
+  $('#tagKey').innerHTML = ['C', 'E', 'A'].map(x => `<span>${tag(x)}<span>${TX[lang].tagKeys[x].split('{need}').join(need)}</span></span>`).join('');
   const vals = !M || !D.farms.length ? null : {palms: fmt(M.palms), palmsN: N.palms(M.palms), farms: fmt(D.farms.length), farmsN: N.farms(D.farms.length),
     inFarms: fmt(M.palms_in_farms ?? D.farms.reduce((s, f) => s + f.palms, 0)),
-    eta: measured.length ? m3(measured.reduce((s, f) => s + f.eta_m3, 0)) : null, beyond: measured.length ? m3(beyondAll) : null};
-  const res = !vals ? [] : TX[lang].howRes.map(tpl => {
-    const key = (tpl.match(/^\{(\w+)\}/) || [])[1];
-    if (!key || vals[key] == null) return null;
-    return {fig: big(vals[key]), lab: tpl.replace(`{${key}}`, '').trim().replace(/\{(\w+)\}/g, (_, k) => vals[k] ?? '')};
-  });
-  $('#howSteps').innerHTML = TX[lang].how.map((s, i) => {
-    const [, name, rest] = s.split('{need}').join(need).match(/^<b>(.*?)\.?<\/b>\s*(.*)$/s);
-    return `<li><h3>${name}</h3><p>${rest}</p>${res[i] ? `<p class="res"><span class="fig">${res[i].fig}</span><span class="lab">${res[i].lab}</span></p>` : ''}</li>`;
+    eta: measured.length ? m3(measured.reduce((s, f) => s + f.eta_m3, 0)) : null, beyond: measured.length ? m3(beyondAll) : null, need};
+  // a figure from a howRes line: the value set large, the rest of the line under it
+  const res = i => {
+    const tpl = TX[lang].howRes[i], key = (tpl.match(/^\{(\w+)\}/) || [])[1];
+    return !vals || vals[key] == null ? null : [vals[key], tpl.replace(`{${key}}`, '').trim().replace(/\{(\w+)\}/g, (_, x) => vals[x] ?? '')];
+  };
+  const figs = [[[res(0), 'C']], [[res(1), 'C']], [[ck.r != null ? [String(ck.r), t('heatFig', {year: ck.year})] : null, 'E']],
+    [[res(2), 'E']], [[[`${need}${NB}${t('m3')}`, t('needFig')], 'A'], [res(3), 'E']]];
+  // why trust each step: its check, with the real figure, or nothing where the check is not in yet
+  const trust = [ck.found && ck.off ? ['C', ck] : null, k ? ['C', {}] : null, ck.r != null ? ['E', ck] : null, water ? ['E', ck] : null,
+    nt ? ['A', {n: fmt(RULES.top), farmsN: N.farms(RULES.top), lo: nt.lo, hi: nt.hi, k: fmt(nt.minKept)}] : null];
+  const use = {n: fmt(RULES.top), farmsN: N.farms(RULES.top)}, L = TX[lang].flowL;
+  $('#steps').innerHTML = TX[lang].flow.map(([name, doing, why, lets], i) => {
+    const fs = figs[i].filter(([v]) => v).map(([[v, l], x]) => `<p class="fig"><span class="v">${v}</span><span class="l">${l}</span>${tag(x)}</p>`).join('');
+    const tr = trust[i] ? `<div><dt>${L[1]}</dt><dd>${fill(why, trust[i][1])} ${tag(trust[i][0])}</dd></div>` : '';
+    return `<li><div class="draw" aria-hidden="true">${DRAW[i]}</div><div class="stxt">
+      <h3><span class="k">${fmt(i + 1)}</span>${name}</h3>${fs ? `<div class="figs">${fs}</div>` : ''}
+      <dl class="sdl"><div><dt>${L[0]}</dt><dd>${fill(doing, {need})}</dd></div>${tr}<div><dt>${L[2]}</dt><dd>${fill(lets, use)}</dd></div></dl></div></li>`;
   }).join('');
-  const fill = s => s.split('{years}').join(y || '').split('{need}').join(need).split('{lo}').join(lo).split('{hi}').join(hi);
-  $('#basis').innerHTML = TX[lang].methods.map(([name, what, who]) => `<li><b>${name}</b><span>${fill(what)}</span><small>${who}</small></li>`).join('');
+  const methodFill = s => s.split('{years}').join(y || '').split('{need}').join(need).split('{list}').join(needList(need));
+  $('#basis').innerHTML = TX[lang].methods.map(([name, what, who]) => `<li><b>${name}</b><span>${methodFill(what)}</span><small>${who}</small></li>`).join('');
   $('#credits').innerHTML = TX[lang].credits.map((line, i) => i === 0 && !y ? TX[lang].creditsNoYears : line.split('{years}').join(y))
     .map(line => `<p>${line.split('{x}').join(RULES.exaggeration)}</p>`).join('') + `<p>${t('placeCredit')}</p>`;
   $('#creditLine').innerHTML = t('creditShort', {x: RULES.exaggeration});   // the data credits stay on screen, as the licences ask
 
-  // proof: the hand counts against the twin and why they differ, the water against WaPOR, the confidence rule
-  const c = D.checks || {}, rows = (c.palms || []).map(x => [x, D.farms.find(f => String(f.id) === String(x.farm))]).filter(([x, f]) => f && x.by_hand > 0);
+  // proof: three figures, then each check as a takeaway, its chart, one caption and more detail
   let proof = '';
-  if (!rows.length) proof += `<p>${t('proofNone')}</p>`;
+  if (!k) proof += `<p>${t('proofNone')}</p>`;
   else {
-    const k = rows.length, twice = rows.filter(([x]) => (x.counts || []).length > 1).map(([x]) => x.farm);
-    const S3 = TX[lang].proofStats, r = c.water?.r;
-    proof += `<dl class="stats">${[[fmt(k), S3[0]], [fmt(twice.length), S3[1]], ...(r != null && c.water?.year ? [[String(r), S3[2].replace('{year}', c.water.year)]] : [])]
-      .map(([v, l]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
-    proof += `<h3>${t('palmsH')}</h3><p>${t('proofIntro', {k: fmt(k), farmsN: N.farms(k)})}</p>`;
-    const twin = rows.reduce((s, [, f]) => s + f.palms, 0), hand = rows.reduce((s, [x]) => s + x.by_hand, 0), d = (twin - hand) / hand * 100;
-    proof += chart(rows, d, twice);
-    if (d < 0 && y) proof += `<p id="why">${t('proofWhy', {years: y})}</p>`;
+    const twice = rows.filter(([x]) => (x.counts || []).length > 1).map(([x]) => x.farm), S3 = TX[lang].proofStats, d = (twin - hand) / hand * 100;
+    proof += `<dl class="stats">${[[fmt(k), S3[0], 'C'], [fmt(twice.length), S3[1], 'C'], ...(ck.r != null && W.year ? [[String(ck.r), S3[2].replace('{year}', W.year), 'E']] : [])]
+      .map(([v, l, x]) => `<div><dt>${l}${tag(x)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
     const avg = rows.reduce((s, [x, f]) => s + Math.abs(f.palms - x.by_hand) / x.by_hand, 0) / k * 100;
-    proof += `<p>${t(d < 0 ? 'proofFewer' : 'proofMore', {twin: fmt(twin), twinN: N.palms(twin), hand: fmt(hand), p: pct(d)})} ${t('checkPalms', {k: fmt(k), farmsN: N.farms(k), p: avg < 10 ? avg.toFixed(1) : fmt(avg)})}</p>`;
-    if (twice.length) proof += `<p class="cap">${t('proofTwice', {ids: list(twice.map(String))})}</p>`;
+    proof += `<div class="block"><h3>${t('palmsH')}</h3><p class="take">${t('palmsTake', {found: ck.found})}</p><div class="pair">${chart(rows)}${table(rows, d)}</div>
+      ${more([t('proofIntro', {k: fmt(k), farmsN: N.farms(k)}), d < 0 && y ? t('proofWhy', {years: y}) : '',
+        `${t(d < 0 ? 'proofFewer' : 'proofMore', {twin: fmt(twin), twinN: N.palms(twin), hand: fmt(hand), p: pct(d)})} ${t('checkPalms', {k: fmt(k), farmsN: N.farms(k), p: avg < 10 ? avg.toFixed(1) : fmt(avg)})}`,
+        twice.length ? t('proofTwice', {ids: list(twice.map(String))}) : ''])}</div>`;
   }
-  if (c.water?.ours_mm > 0 && c.water?.wapor_mm > 0 && c.water?.year)
-    proof += `<h3>${t('waterH')}</h3><p>${t('checkWater', {year: c.water.year, ours: fmt(c.water.ours_mm), theirs: fmt(c.water.wapor_mm)})} ${waterGap(c.water, t)}</p><p>${t('proofWaterNote')}</p>`;
-  const {high: hc, medium: mc} = RULES.confidence;
-  proof += `<p>${t('confRule', {hHa: hc.ha, hHaN: N.hectares(hc.ha), hP: fmt(hc.palms), mHa: mc.ha, mHaN: N.hectares(mc.ha), mP: fmt(mc.palms)})}</p>`;
+  if (water) {
+    const top = Math.max(W.ours_mm, W.wapor_mm), bar = (cls, name, v) => `<div class="vrow ${cls}"><span>${name}</span><span class="bar"><i style="width:${(v / top * 80).toFixed(1)}%"></i><span>${fmt(v)}${NB}${t('mm')}</span></span></div>`;
+    const {high: hc, medium: mc} = RULES.confidence;
+    proof += `<div class="block"><h3>${t('waterH')}</h3><p class="take">${t('waterTake', {r: W.r})}</p>
+      <figure class="vs"><p class="keys">${t('waterUnit', {year: W.year})}</p>${bar('ours', t('waterOurs'), W.ours_mm)}${bar('theirs', t('waterTheirs'), W.wapor_mm)}<figcaption class="cap">${t('proofWaterNote')}</figcaption></figure>
+      ${more([`${t('checkWater', {year: W.year, ours: fmt(W.ours_mm), theirs: fmt(W.wapor_mm)})} ${waterGap(W, t)}`,
+        t('confRule', {hHa: hc.ha, hHaN: N.hectares(hc.ha), hP: fmt(hc.palms), mHa: mc.ha, mHaN: N.hectares(mc.ha), mP: fmt(mc.palms)})])}</div>`;
+  }
   $('#proofBody').innerHTML = proof;
-  renderNeed(need, lo, hi);
+  renderNeed(need, nt);
   $('#heard').innerHTML = TX[lang].heard.map(([q, who, changed]) => `<li><blockquote><p>${q}</p><footer>${who}</footer></blockquote><p class="changed"><b>${t('changedL')}</b> ${changed}</p></li>`).join('');
 
-  // act: the 10 farms to start with, each opening on the map; the rule; the what-if
+  // act: every farm a square, the 10 lit; the 10 in order, each with its share of the water above need; the rule; the what-if
+  const topIds = new Set(top.map(f => f.id));
+  $('#cells').innerHTML = D.farms.map(f => `<i${topIds.has(f.id) ? ' class="lit"' : ''}></i>`).join('');
+  $('#gridCap').textContent = t('gridCap', {all: fmt(D.farms.length), n: fmt(top.length)});
+  $('#grid').hidden = !top.length;
   $('#startH').textContent = t('startH', {n: fmt(top.length), farmsN: N.farms(top.length)});
-  $('#topList').innerHTML = top.map(f => `<li><a href="${mapLink(`&farm=${f.id}`)}"><span class="n">${t('farm', {id: f.id})}</span><span class="v">${m3(f.beyond_m3)}</span></a></li>`).join('');
+  const most = top.length ? top[0].beyond_m3 : 1;
+  $('#topList').innerHTML = top.map(f => {
+    const p = f.beyond_m3 / beyondAll * 100;
+    return `<li><a class="farm" href="${mapLink(`&farm=${f.id}`)}"><span class="n">${t('farm', {id: f.id})}</span><span class="v">${m3(f.beyond_m3)}</span>
+      <span class="sh"><i aria-hidden="true"><b style="width:${(f.beyond_m3 / most * 100).toFixed(1)}%"></b></i><span>${t('shareOf', {p: p < 10 ? p.toFixed(1) : fmt(p)})}</span></span></a></li>`;
+  }).join('');
   $('#startBtn').textContent = t('startBtn', {n: fmt(top.length)}); $('#startBtn').href = mapLink('&show=top');
   $('#startBtn').hidden = $('#topList').hidden = !top.length;
   renderWhatIf();
   const med = median(D.farms.map(f => f.depth)), count = {}, keys = ['lookUnsure', 'lookLess', 'lookDense', 'lookSparse'];
-  D.farms.forEach(f => { const k = lookKey(f, confidence(f), med, RULES.denseFrom) || 'none'; count[k] = (count[k] || 0) + 1; });
-  const n = k => t('lookCount', {n: fmt(count[k] || 0), farmsN: N.farms(count[k] || 0)});
+  D.farms.forEach(f => { const x = lookKey(f, confidence(f), med, RULES.denseFrom) || 'none'; count[x] = (count[x] || 0) + 1; });
+  const n = x => t('lookCount', {n: fmt(count[x] || 0), farmsN: N.farms(count[x] || 0)});
   $('#lookRule').textContent = med == null ? '' : t('lookAbout');
   // each line of the rule, with how many farms it goes to, and that share of all the farms as a bar
-  const bar = k => `<dd class="n num">${n(k)}<span class="bar" aria-hidden="true"><i style="width:${((count[k] || 0) / Math.max(1, D.farms.length) * 100).toFixed(1)}%"></i></span></dd>`;
-  $('#lookList').innerHTML = med == null ? '' : keys.map(k => `<div><dt>${TX[lang].lookIf[k].split('{med}').join(cm(med)).split('{dense}').join(RULES.denseFrom)}</dt>
-    <dd>${t(k)}</dd>${bar(k)}</div>`).join('') + `<div><dd>${t('lookNone')}</dd>${bar('none')}</div>`;
+  const bar = x => `<dd class="n num">${n(x)}<span class="bar" aria-hidden="true"><i style="width:${((count[x] || 0) / Math.max(1, D.farms.length) * 100).toFixed(1)}%"></i></span></dd>`;
+  $('#lookList').innerHTML = med == null ? '' : keys.map(x => `<div><dt>${TX[lang].lookIf[x].split('{med}').join(cm(med)).split('{dense}').join(RULES.denseFrom)}</dt>
+    <dd>${t(x)}</dd>${bar(x)}</div>`).join('') + `<div><dd>${t('lookNone')}</dd>${bar('none')}</div>`;
 
   // limits: the most important first, one line each
   $('#limitList').innerHTML = TX[lang].limitList.map(s => `<li>${s}</li>`).join('');
 }
+
+/* a figure's word: Counted, Estimated or Assumed (the same three words on the map) */
+const tag = x => `<span class="tag ${x}">${TX[lang].tags[x]}</span>`;
+/* {key} in a line from TX, filled from an object */
+const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, x) => v[x] ?? m);
+/* "More detail": the paragraphs behind a takeaway */
+const more = ps => { const p = ps.filter(Boolean); return p.length ? `<details class="more"><summary>${t('moreDetail')}</summary>${p.map(x => `<p>${x}</p>`).join('')}</details>` : ''; };
+/* the farm in the proof band's picture (tools/about_pictures.mjs frames the same one) */
+const PROOF_FARM = 189;
+
+/* The transect, one drawing a step, in the map's colours on its night: 240 x 140, the ground at 112.
+   1 palms: peaks over the 3 m line (dashed) are palms; the low one under it is not.
+   2 farms: a group of palms gets its outline; two on their own do not make a farm.
+   3 heat: the ground in 30 m squares, pale where hot (sand), dark where cool (under the palms).
+   4 water lost: each square's water lost to the air, rising from it in the five water tints.
+   5 above need: the line of need across the columns; only what stands above it is the water above need. */
+const GROUND = '<line class="gr" x1="-400" y1="112.5" x2="640" y2="112.5"/>';
+const palm = (x, top, cls = '') => `<line class="stem" x1="${x}" y1="112" x2="${x}" y2="${top}"${cls}/><circle class="palm" cx="${x}" cy="${top}" r="5"${cls}/>`;
+const SQ = [[0, 0.85, 0, 2], [30, 0.3, 3, 46], [60, 0.18, 4, 62], [90, 0.24, 3, 52], [120, 0.4, 2, 34], [150, 0.7, 1, 12], [180, 0.85, 0, 3], [210, 0.85, 0, 2]];
+const sqs = (fn) => SQ.map(([x, heat, tint, h]) => fn(x, heat, tint, h)).join('');
+const DRAW = [
+  `<svg viewBox="0 0 240 140" preserveAspectRatio="xMidYMid meet">${GROUND}<line class="thr" x1="-400" y1="76" x2="640" y2="76"/>
+    ${palm(42, 46)}${palm(84, 56)}${palm(128, 40)}${palm(170, 52)}${palm(208, 44)}<line class="stem" x1="106" y1="112" x2="106" y2="96"/><circle class="low" cx="106" cy="94" r="4"/></svg>`,
+  `<svg viewBox="0 0 240 140" preserveAspectRatio="xMidYMid meet">${GROUND}
+    ${[24, 46, 68, 90, 112, 134, 156].map((x, i) => palm(x, [48, 42, 54, 46, 40, 52, 46][i])).join('')}
+    <path class="ol" d="M14 112 V122 H166 V112"/>${palm(204, 50, ' opacity=".4"')}${palm(222, 44, ' opacity=".4"')}</svg>`,
+  `<svg viewBox="0 0 240 140" preserveAspectRatio="xMidYMid meet">${GROUND}
+    <g opacity=".35">${[40, 62, 84, 106, 128].map((x, i) => palm(x, [48, 42, 54, 46, 40][i])).join('')}</g>
+    ${sqs((x, heat) => `<rect class="hot" x="${x + 1}" y="114" width="28" height="12" opacity="${heat}"/>`)}</svg>`,
+  `<svg viewBox="0 0 240 140" preserveAspectRatio="xMidYMid meet">${GROUND}
+    ${sqs((x, heat, tint, h) => `<rect class="t${tint}" x="${x + 1}" y="114" width="28" height="12"/><rect class="t${tint}" x="${x + 6}" y="${110 - h}" width="18" height="${h}" opacity=".9"/>`)}</svg>`,
+  `<svg viewBox="0 0 240 140" preserveAspectRatio="xMidYMid meet">${GROUND}
+    ${sqs((x, heat, tint, h) => { const need = 28, lo = Math.min(h, need), hi = h - lo;
+      return `<rect class="t${tint}" x="${x + 1}" y="114" width="28" height="12"/><rect class="t${tint} below" x="${x + 6}" y="${110 - lo}" width="18" height="${lo}"/>`
+        + (hi > 0 ? `<rect class="t${tint}" x="${x + 6}" y="${110 - h}" width="18" height="${hi}"/>` : ''); })}
+    <line class="need" x1="-400" y1="82" x2="640" y2="82"/></svg>`];
 
 /* The finding, drawn: the 10 farms that lose the most against the other farms, first as a share of the
    farms, then as a share of the water above need. One slice a farm in the cyan part; in the water bar each
@@ -143,28 +211,38 @@ function renderStrip(share, top, total) {
 
 /* Does the ranking depend on the need a palm: at each need tried, our top 10 (at 50 m³) as ten squares in
    order, filled where that farm is still in the top 10; how many stay, and the oasis total above need */
-function renderNeed(need, lo, hi) {
-  const N = NOUNS[lang], ifs = RULES.needWhatIf.map(v => needWhatIf(D.farms, v)), base = needWhatIf(D.farms, need), n = RULES.top;
-  $('#needQ').innerHTML = t('needIfQ', {need});
-  if (!base || ifs.some(w => !w)) { $('#needIf').innerHTML = ''; return; }
-  const kept = w => w.top.filter(id => base.top.includes(id)).length, most = Math.max(...ifs.map(w => n - kept(w)));
-  $('#needIf').innerHTML = `<p>${t('needIfLead', {n: fmt(n), farmsN: N.farms(n), lo, hi})}</p>
+/* The other needs tried, as words: "35, 65, 100, and 140" */
+const needList = need => new Intl.ListFormat(lang, {type: 'conjunction'}).format(RULES.needWhatIf.filter(v => v !== need).map(fmt));
+function needTest(need) {
+  const ifs = RULES.needWhatIf.map(v => needWhatIf(D.farms, v)), base = needWhatIf(D.farms, need);
+  if (!base || ifs.some(w => !w)) return null;
+  const kept = w => w.top.filter(id => base.top.includes(id)).length;
+  return {ifs, base, kept, minKept: Math.min(...ifs.map(kept)), lo: Math.min(...RULES.needWhatIf), hi: Math.max(...RULES.needWhatIf),
+    // the lowest need at which the water above need is under half our total: from there on, most of what we show would be needed
+    mostly: ifs.find(w => w.need > need && w.total < base.total * RULES.needMostly)};
+}
+function renderNeed(need, nt) {
+  const N = NOUNS[lang], n = RULES.top, el = $('#needBlock');
+  el.hidden = !nt;
+  if (!nt) { el.innerHTML = ''; return; }
+  const {ifs, base, kept, minKept, lo, hi, mostly} = nt, most = n - minKept;
+  el.innerHTML = `<h3>${t('needIfQ', {need})}</h3><p class="take">${t('needTake', {lo, hi, k: fmt(minKept), n: fmt(n), farmsN: N.farms(n)})}</p>
+    <p class="cap">${t('needKey', {n: fmt(n), farmsN: N.farms(n), need})}</p>
     <div class="need" role="list">${ifs.map(w => `<div class="nrow${w.need === need ? ' ours' : ''}" role="listitem">
       <span class="nl"><span>${t('needRow', {need: fmt(w.need)})}</span>${w.need === need ? `<small>${t('needOurs')}</small>` : ''}</span>
       <span class="sq" aria-hidden="true">${base.top.map(id => `<i${w.top.includes(id) ? '' : ' class="out"'}></i>`).join('')}</span>
       <span class="nk">${t('needKept', {k: fmt(kept(w)), n: fmt(n)})}<small>${t('needTotal', {v: m3(w.total)})}</small></span></div>`).join('')}</div>
-    <p class="cap">${t('needKey', {n: fmt(n), farmsN: N.farms(n), need})}</p>
-    <p>${most === 0 ? t('needIfSame', {n: fmt(n)}) : t('needIfDiff', {n: fmt(n), k: fmt(most)})}</p>`;
+    ${mostly ? `<p>${t('needMostly', {need: fmt(mostly.need), v: m3(mostly.total), base: m3(base.total), ours: need})}</p>` : ''}
+    ${more([t('needIfLead', {n: fmt(n), farmsN: N.farms(n), list: needList(need)}), most === 0 ? t('needIfSame', {n: fmt(n)}) : t('needIfDiff', {n: fmt(n), k: fmt(most)})])}`;
 }
 
-/* The proof, drawn: one row a farm, the twin's count (yellow, a palm it found) and the count by hand (a
-   ring) on one scale from 0, the gap between them as a line, the difference at the end. The table below it
-   holds the same numbers. In Arabic the scale runs from the right, as the page does. */
-function chart(rows, d, twice) {
+/* The proof, drawn: one row a farm on a shared line from 0, the twin's count (yellow, a palm it found) and
+   the count by hand (a ring), the gap between them as a line, the difference at the end. The table beside it
+   holds the same numbers. In Arabic the line runs from the right, as the page does. */
+function chart(rows) {
   const max = Math.max(...rows.flatMap(([x, f]) => [x.by_hand, f.palms])), step = max > 600 ? 200 : 100, top = Math.ceil(max / step) * step;
-  const at = v => (v / top * 100).toFixed(2) + '%', k = rows.length, N = NOUNS[lang];
+  const at = v => (v / top * 100).toFixed(2) + '%';
   const sorted = [...rows].sort((a, b) => b[0].by_hand - a[0].by_hand);
-  const twin = rows.reduce((s, [, f]) => s + f.palms, 0), hand = rows.reduce((s, [x]) => s + x.by_hand, 0);
   const row = ([x, f]) => {
     const lo = Math.min(f.palms, x.by_hand), hi = Math.max(f.palms, x.by_hand), p = (f.palms - x.by_hand) / x.by_hand * 100;
     const label = `${t('farm', {id: f.id})}: ${t('colTwin')} ${fmt(f.palms)}, ${t('colHand')} ${fmt(x.by_hand)}`;
@@ -175,14 +253,16 @@ function chart(rows, d, twice) {
       <span class="diff" aria-hidden="true">${signed(p)}</span></a>`;
   };
   const ticks = Array.from({length: top / step + 1}, (_, i) => i * step);
-  return `<figure class="chart"><figcaption>${t('chartCap')}</figcaption>
-    <p class="keys"><span><i class="dot" aria-hidden="true"></i>${t('colTwin')}</span><span><i class="dot hand" aria-hidden="true"></i>${t('colHand')}</span></p>
+  return `<figure class="chart"><p class="keys"><span><i class="dot" aria-hidden="true"></i>${t('colTwin')}</span><span><i class="dot hand" aria-hidden="true"></i>${t('colHand')}</span></p>
     <div class="rows">${sorted.map(row).join('')}</div>
     <div class="axis" aria-hidden="true"><span class="ticks">${ticks.map(v => `<span style="inset-inline-start:${at(v)}">${fmt(v)}</span>`).join('')}</span></div>
-    <p class="axis-unit">${t('chartUnit')}</p>
-    <details class="numbers"><summary>${t('tableShow')}</summary><table class="num"><thead><tr><th scope="col">${t('colFarm')}</th><th scope="col">${t('colTwin')}</th><th scope="col">${t('colHand')}</th><th scope="col">${t('colDiff')}</th><th scope="col">${t('colPic')}</th></tr></thead><tbody>`
+    <p class="axis-unit">${t('chartUnit')}</p><figcaption class="cap">${t('chartCap')}</figcaption></figure>`;
+}
+function table(rows, d) {
+  const twin = rows.reduce((s, [, f]) => s + f.palms, 0), hand = rows.reduce((s, [x]) => s + x.by_hand, 0), k = rows.length, N = NOUNS[lang];
+  return `<table class="num"><caption class="vh">${t('chartCap')}</caption><thead><tr><th scope="col">${t('colFarm')}</th><th scope="col">${t('colTwin')}</th><th scope="col">${t('colHand')}</th><th scope="col">${t('colDiff')}</th><th scope="col">${t('colPic')}</th></tr></thead><tbody>`
     + rows.map(([x, f]) => `<tr><td><a href="${mapLink(`&farm=${f.id}`)}">${t('farm', {id: f.id})}</a></td><td>${fmt(f.palms)}</td><td>${fmt(x.by_hand)}</td><td>${signed((f.palms - x.by_hand) / x.by_hand * 100)}</td><td>${pictureDate(x.picture, lang)}</td></tr>`).join('')
-    + `</tbody><tfoot><tr><td>${t('total', {k: fmt(k), farmsN: N.farms(k)})}</td><td>${fmt(twin)}</td><td>${fmt(hand)}</td><td>${signed(d)}</td><td></td></tr></tfoot></table></details></figure>`;
+    + `</tbody><tfoot><tr><td>${t('total', {k: fmt(k), farmsN: N.farms(k)})}</td><td>${fmt(twin)}</td><td>${fmt(hand)}</td><td>${signed(d)}</td><td></td></tr></tfoot></table>`;
 }
 
 function renderWhatIf() {
@@ -229,6 +309,12 @@ function bar() {
   const top = $('#top'), y = scrollY, h = $('#hero').offsetHeight - top.offsetHeight, end = document.documentElement.scrollHeight - innerHeight;
   top.classList.toggle('solid', y > h);
   top.style.setProperty('--p', end > 0 ? Math.min(1, Math.max(0, y / end)).toFixed(4) : 0);
+  // each band's picture drifts a few pixels against the page as it passes (not with reduced motion)
+  if (!still.matches) {
+    const imgs = [...document.querySelectorAll('.bhead>img')], rs = imgs.map(img => img.parentElement.getBoundingClientRect());   // read all, then write
+    imgs.forEach((img, i) => { const r = rs[i];
+      if (r.bottom > 0 && r.top < innerHeight) img.style.setProperty('--py', `${Math.max(-16, Math.min(16, (r.top + r.height / 2 - innerHeight / 2) * -0.05)).toFixed(1)}px`); });
+  }
   if (Math.abs(y - lastY) < 6) return;
   const phone = matchMedia('(max-width:760px)').matches;
   top.classList.toggle('away', phone && y > h && y > lastY && !top.contains(document.activeElement));

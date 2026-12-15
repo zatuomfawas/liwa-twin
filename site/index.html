@@ -113,8 +113,8 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 #flight{font:300 var(--t-head)/1.2 var(--display);text-wrap:balance}
 #altitude{margin-top:var(--s2);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
 #count{font:300 var(--t-head)/1 var(--display);letter-spacing:-.01em}
-#lead{margin-top:var(--s2);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
-#lead b{color:var(--ink)}
+#lead,#week{margin-top:var(--s2);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
+#lead b,#week b{color:var(--ink)}
 #topLine{margin:0;font:300 var(--t-name)/1.3 var(--display);color:var(--ink);text-wrap:pretty}
 :lang(ar) #topLine{font:400 var(--t-name)/1.6 var(--display)}
 #topLine b{font-weight:700}
@@ -134,7 +134,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 #findGo{padding-inline:var(--s4);border:1px solid var(--ink-2);color:var(--ink)}
 #topLine a{color:var(--ink);text-underline-offset:3px;position:relative}
 #topLine a::after{content:'';position:absolute;inset:calc(50% - var(--tap) / 2) 0}
-#lead b{font-weight:700}
+#lead b,#week b{font-weight:700}
 #modes{display:flex;gap:var(--s5);margin:calc(-1 * var(--s2)) 0 0}
 #modes button{position:relative;min-height:var(--tap);min-width:var(--tap);font:400 var(--t-label)/1 var(--text);color:var(--ink-2);transition:color .15s ease,transform .16s var(--ease-out)}
 #modes button[aria-pressed=true]{color:var(--ink)}
@@ -226,6 +226,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 .bal dd{white-space:nowrap;text-align:end}
 .bal .sum{border-top:1px solid var(--ink);margin-top:var(--s1);padding-top:var(--s1)}
 .bal .sum dt,.bal .sum dd,.bal .sum .op{color:var(--ink);font-weight:700}
+.bal .tag{font-weight:400;margin-inline-start:var(--s1)}   /* where the figure comes from, in the about page's three words */
 #cEq{text-align:end;font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
 #cNote,#cNeedRule,#cConfRule,#cDepthSum,#cAbove,#cInRule{font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
 #cNeedRule,#cConfRule,#cAbove,#cInRule{margin-top:var(--s2)}
@@ -362,6 +363,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
     <div class="rule lg-only"></div>
     <div id="count" class="num lg-only" aria-hidden="true">0</div>
     <p id="lead" class="lg-only" aria-live="polite"></p>
+    <p id="week" class="lg-only" hidden></p>
     <div class="rule lg-only"></div>
     <div id="modes" class="lg-only" role="group" aria-label="View">
       <button type="button" id="mPalms" aria-pressed="true" aria-keyshortcuts="1" data-t="mPalms">Palms</button>
@@ -393,7 +395,6 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
       <div id="qRank"><dt data-t="qRankL"></dt><dd><b id="qMmV"></b><span id="qRankV"></span>
         <span class="conf-line" id="qConf"><span class="conf" aria-hidden="true"><i></i><i></i><i></i></span><span id="qConfT"></span></span>
         <span id="qRankN"></span><span id="qAbove"></span></dd></div>
-      <div id="qWeek"><dt data-t="qWeekL"></dt><dd><b id="qWeekV"></b><span id="qWeekN"></span></dd></div>
       <div id="qIn" hidden><dt data-t="inL"></dt><dd><span class="in-steps" id="qInSteps" aria-hidden="true"></span>
         <span class="in-ends" aria-hidden="true"><span data-t="inDrier"></span><span data-t="inAvg"></span><span data-t="inWetter"></span></span>
         <span id="qInKey" data-t="inKey"></span><span id="qInDepth" data-t="inDepth" hidden></span></dd></div>
@@ -405,9 +406,9 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
     <p id="cCheck" hidden></p>
     <div class="rule"></div>
     <dl class="bal num" id="cBal">
-      <div><dt><span class="op"></span><span data-t="rLost">Lost to the air</span></dt><dd id="cLost"></dd></div>
-      <div><dt><span class="op">−</span><span data-t="rNeed">What the palms need</span></dt><dd id="cNeed"></dd></div>
-      <div class="sum"><dt><span class="op">=</span><span data-t="rBeyond">Above need</span></dt><dd id="cBeyond"></dd></div>
+      <div><dt><span class="op"></span><span><span data-t="rLost">Lost to the air</span> <span class="tag E" data-tag="E"></span></span></dt><dd id="cLost"></dd></div>
+      <div><dt><span class="op">−</span><span><span data-t="rNeed">What the palms need</span> <span class="tag A" data-tag="A"></span></span></dt><dd id="cNeed"></dd></div>
+      <div class="sum"><dt><span class="op">=</span><span><span data-t="rBeyond">Above need</span> <span class="tag E" data-tag="E"></span></span></dt><dd id="cBeyond"></dd></div>
     </dl>
     <p id="cEq"></p>
     <p id="cAbove" data-t="aboveWhat"></p>

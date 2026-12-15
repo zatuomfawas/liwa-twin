@@ -31,6 +31,8 @@ CELL = 4.0          # metres: palms are placed on a grid this fine to find the b
 JOIN = 7.5          # metres: palms closer than about twice this belong to the same block
 MIN_PALMS = 30      # smaller groups are gardens, roadside rows or stray trees, not farms
 NEED = 50.0         # m³ a palm a year
+NEED_RANGE = [35, 50, 65, 100, 140]   # what-if: the need worked out again (RULES.needWhatIf in site/shared.js)
+TOP = 10            # the farms that lose the most above need (RULES.top)
 
 
 def load_palms(path):
@@ -163,11 +165,16 @@ def main():
     info = json.load(open(info_path)) if os.path.exists(info_path) else {}
     box = info.get("box") or [float(lon.min()), float(lat.min()), float(lon.max()), float(lat.max())]
     measured = [f for f in farms if f["eta_m3"] is not None]
+    need_range = [need_what_if(measured, need) for need in NEED_RANGE] if measured else []
+    base_top = next((r["top_ids"] for r in need_range if r["need"] == NEED), [])
+    for r in need_range:
+        r["top_kept"] = len(set(r["top_ids"]) & set(base_top))
     meta = {"name": a.name, "sample": False, "box": box, "center": [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2],
             "palms": int(len(lon)), "palms_in_farms": int((farm >= 0).sum()), "farms": len(farms),
             "chm_version": info.get("chm_version"), "image_years": info.get("image_years", []),
             "eta_year": a.eta_year, "need_m3_per_palm": NEED,
-            "beyond_m3_total": round(sum(f["beyond_m3"] for f in measured)) if measured else None}
+            "beyond_m3_total": round(sum(f["beyond_m3"] for f in measured)) if measured else None,
+            "need_range": need_range}
     with open(os.path.join(a.out, "meta.json"), "w") as fh:
         json.dump(meta, fh, indent=1)
 
@@ -176,6 +183,8 @@ def main():
         mms = np.array([f["eta_mm"] for f in measured])
         print(f"Water lost to the air on farms: median {np.median(mms):.0f} mm a year (most well-watered farms land between 800 and 2,000)")
         print(f"Beyond palm need, all farms: {meta['beyond_m3_total']:,} m³ a year = {meta['beyond_m3_total'] / 2500:,.0f} Olympic pools")
+        for r in need_range:
+            print(f"  if a palm needs {r['need']:>3} m³: {r['beyond_m3_total']:>12,} m³ above need, {r['top_kept']} of the top {TOP} at {NEED:.0f} stay in the top {TOP}")
         if not 300 < np.median(mms) < 3000:
             print("Warning: that median looks wrong. Check that the --eta file is the Step 4 export for this same box.")
         at_cap, flat_mm, flat_share = cap_check(a.eta)
@@ -184,6 +193,14 @@ def main():
                   f"on one value ({flat_mm:.0f} mm). Up to a few percent at the top value is expected: those are the densest "
                   "farms at the ceiling of 1.2 x reference evaporation. More than that, or many pixels on one value, means "
                   "bad heat readings may be counted as full evaporation. Look at the Step 4 Console checks before using these numbers.")
+
+
+def need_what_if(measured, need):
+    """The oasis total above need and the top farms if a palm needed `need` m³ a year. Same rule as
+    needWhatIf in site/shared.js: from each farm's rounded eta_m3 in farms.json, highest first."""
+    above = [(f["id"], max(0, f["eta_m3"] - f["palms"] * need)) for f in measured]
+    top = sorted([a for a in above if a[1] > 0], key=lambda a: -a[1])[:TOP]
+    return {"need": need, "beyond_m3_total": round(sum(v for _, v in above)), "top_ids": [i for i, _ in top]}
 
 
 if __name__ == "__main__":

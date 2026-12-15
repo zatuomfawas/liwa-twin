@@ -15,10 +15,11 @@ solution reduces the harm.
   used for agriculture and forestry ([Environment Agency – Abu Dhabi, quoted by Gulf News, 5 June 2021](https://gulfnews.com/uae/environment/abu-dhabi-building-two-massive-new-pipelines-to-enable-use-of-treated-wastewater-in-4100-farms-1.79569243));
   the figure is for the whole emirate, not Liwa alone. The UAE has a hyper-arid climate.
 - **What threatens it:** water use in a hyper-arid climate. The twin finds 82,006 date palms on
-  239 farms. Above the palms' need of 50 m³ each a year, those farms lose an estimated 7.9 million
-  m³ a year to the air, about 3,100 Olympic pools. That includes soil, other plants, windbreaks and
-  irrigation losses, and some is deliberate: growers add extra water to flush salts. 10 farms
-  (4% of all) hold about 48% of it.
+  239 farms, and 10 of them (4% of all) hold about 48% of the water those farms lose to the air
+  above what their palms need. At 50 m³ a palm a year (our assumed need), that water is an
+  estimated 7.9 million m³ a year, about 3,100 Olympic pools. That includes soil, other plants,
+  windbreaks and irrigation losses, and some is deliberate: growers add extra water to flush salts.
+  If palms need more, the total falls fast, but 9 of the same 10 farms stay on top (see *If palms need more*).
 - **How the twin reduces the harm:** it ranks the farms by water lost above need. It also says
   on each farm's label what to check first: the irrigation schedule and leaks where palms are
   dense, and soil evaporation and weeds where they are sparse. A farm with low confidence is
@@ -40,8 +41,7 @@ solution reduces the harm.
 **See it in two minutes:** open the site and press *Enter Liwa*, or press P for the 40-second
 tour. The sheet opens on the finding; press *Show the 10 farms* for the depth view framed on them.
 Press ] to open the farm that loses the most. Its label opens on the first thing to check, then its
-water lost a hectare above need (estimated) against the 40 most similar farms, what a palm needs
-this week, and which parts of the farm lose more than the rest of it. Press *Fly down to the
+water lost a hectare above need (estimated) against the 40 most similar farms, and which parts of the farm lose more than the rest of it. Press *Fly down to the
 palms* to stand at its edge as the water rises to its depth. The About page (top menu) sets out
 the method, the proof and where to start. Everything works in Arabic (عربي, top right), on a phone,
 and with a keyboard.
@@ -107,13 +107,31 @@ What the twin shows, how each number is made, and what it assumes. The site says
 | Every palm | Peaks in Meta and WRI's CHMv2 1 m canopy height map, made from satellite pictures taken 2016 to 2019 over this box (years in `work/palms_raw_info.json`): a palm is a point at least 3 m tall with nothing taller within 3 m (`pipeline/palms.py`) | The palms as they stood in those pictures. Farms planted since then and young palms under 3 m are not counted, so some dark farm squares in the 2024 picture have no lights; crowns touching within 3 m are merged. Check against hand counts (guide, Step 6) |
 | Farms | Palms standing within about 15 m of each other form a block; a block of 30 palms or more is a farm (`pipeline/farms.py`) | Smaller groups are gardens, roadside rows or stray trees |
 | Water lost to the air | Landsat 8/9 surface temperature, scaled in each picture between the greenest 2% of the box (full reference rate) and dry sand (nothing): the hot-and-cold-pixel idea of SEBAL and METRIC, in SSEBop's linear form. Times FAO WaPOR v3 reference evaporation, month by month, in 30 m squares, summed over each farm (`earth_engine/eta_year.js`) | The heat band is 100 m, so small farms blur with the sand around them and read low. The greenest farms are assumed to lose water at the full reference rate. Bare ground (NDVI 0 to 0.15) counts as 0. A month without a clear picture takes the year's median. Checked against FAO WaPOR on the same 300 m farm squares |
-| What the palms need | 50 m³ a palm a year: our assumption, not a measurement and not taken from one study | Every palm needs the same: a young offshoot and a 25-year-old palm count the same. The About page shows the totals and the top 10 at 35 and 65 m³ too (what-if) |
+| What the palms need | 50 m³ a palm a year: our assumption, not a measurement and not taken from one study | Every palm needs the same: a young offshoot and a 25-year-old palm count the same. The About page shows the totals and the top 10 at 35, 65, 100 and 140 m³ too (what-if; also in `meta.json` as `need_range`) |
 | Above need | Water lost to the air minus what the palms need, shown as a depth over the farm (m³ ÷ area) and in Olympic pools (2,500 m³) | Not palm water and not all waste: the farm outline holds soil, paths, windbreaks and other crops, irrigation losses count, and some is deliberate, to flush salts. We don't know each well's salinity |
 | Inside a farm | Each 30 m square of the water map inside the outline, against the farm's own average, in five steps (`pipeline/cells.py`, `RULES.inside`) | The heat is read in 100 m squares, so this is a rough guide, not block by block |
 | Reference evaporation | FAO WaPOR v3: the FAO Penman–Monteith equation on daily solar radiation and weather data (temperature, humidity, wind), on a grid about 30 km across ([FAO catalogue](https://data.apps.fao.org/catalog/iso/6f487301-9731-4317-b620-faeccc976443)) | One value covers a wide area, so it cannot tell nearby farms apart |
 | Find my farm | The device's location, used once in the browser and never sent; or a farm number; or a place name through OpenStreetMap Nominatim (said under the search box and credited in the sources) | A place search sends the typed words to OpenStreetMap |
-| This week, a palm needs | An estimate: litres a day = 50 m³ × 1,000 × this week's reference evaporation (mm a day, Open-Meteo forecast) ÷ the year's total (mm, Open-Meteo, the water map's year, 2,540 mm in 2025), both for Liwa; the label shows the sum | Spreads our assumption over the year; it is not a measured need, and every farm gets the same figure. Hidden when Open-Meteo cannot be reached |
+| This week, a palm needs | An estimate: litres a day = 50 m³ × 1,000 × this week's reference evaporation (mm a day, Open-Meteo forecast) ÷ the year's total (mm, Open-Meteo, the water map's year, 2,540 mm in 2025), both for Liwa's middle only (never the visitor's place); one line for the whole oasis on the map's sheet, with the sum | Spreads our assumption over the year; it is not a measured need, and every farm gets the same figure. Hidden when Open-Meteo cannot be reached |
 | The land | AWS Terrain Tiles, drawn 1.5 times taller; Sentinel-2 cloudless 2024 picture by EOX | Heights exaggerated so the dunes read from above |
+
+### If palms need more
+
+Need is our assumption, so `pipeline/farms.py` works the oasis total and the top 10 out again at other
+needs, the same way (each farm's water lost minus palms × need, never below 0), and writes them into
+`site/data/meta.json` as `need_range`. The About page shows the same rows (Proof). From the 2025 map:
+
+| Need, m³ a palm a year | Above need, whole oasis | Of our top 10 at 50 m³, still in the top 10 |
+| --- | --- | --- |
+| 35 | 8,848,422 m³ | 9 |
+| **50 (ours)** | **7,873,012 m³** | **10** |
+| 65 | 6,931,048 m³ | 10 (order changes) |
+| 100 | 4,983,177 m³ | 9 |
+| 140 | 3,357,033 m³ | 9 |
+
+All farms lose 11.2 million m³ a year to the air in all. At 140 m³ a palm the water above need is under half
+of the 7.9 million at 50, so more than half of what the map shows at 50 would be water the palms need; the
+About page says so under its table (`RULES.needMostly`, half the total at 50).
 
 Test data (`"sample": true` in `site/data/meta.json`) is always labelled on screen.
 
@@ -171,8 +189,8 @@ python tools/type/icons.py          # the favicon, and (with Playwright) the app
   free for non-commercial use with credit. A commercial version would need EOX's commercial licence.
 - Water: Landsat 8/9 surface temperature and reflectance (USGS), FAO WaPOR v3 reference and actual evaporation.
 - Palm water need: 50 m³ a palm a year, our assumption, not a measurement and not taken from one study.
-  The About page shows the totals and the top 10 at 35 and 65 m³ too.
-- Reference evaporation for "A palm needs this week": Open-Meteo forecast and historical weather APIs (CC BY 4.0).
+  The About page shows the totals and the top 10 at 35, 65, 100 and 140 m³ too.
+- Reference evaporation for "This week a palm in Liwa needs" (asked for Liwa's location only): Open-Meteo forecast and historical weather APIs (CC BY 4.0).
 - Groundwater share: Environment Agency – Abu Dhabi, quoted by Gulf News, 5 June 2021 (91% of agricultural and forestry water, whole emirate).
 - About page cover (site/depth.jpg): a screenshot of the twin's depth view, drawn on Sentinel-2
   cloudless 2024 by EOX IT Services (contains modified Copernicus Sentinel data); credited beside it.

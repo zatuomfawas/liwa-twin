@@ -12,7 +12,7 @@ from rasterio.transform import from_origin
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "pipeline"))
 from palms import quadkey, find_peaks          # noqa: E402
-from farms import find_farms, farm_water, cap_check   # noqa: E402
+from farms import find_farms, farm_water, cap_check, need_what_if, NEED_RANGE   # noqa: E402
 from cells import farm_cells                           # noqa: E402
 
 failed = 0
@@ -195,6 +195,19 @@ if all(fns) and shutil.which("node"):
     check(w35["total"] == 9150 and w35["top"] == [1, 3], f"what-if at 35 m³: {w35}")
     check(steps == [0, 1, 2, 3, 4], f"inside steps against the farm's average of 100 mm: {steps}")
     check(dry is None, "inside steps: a farm with all its squares dry gets none")
+
+    # 9. farms.py writes the same what-if into meta.json (need_range) as the about page works out, at every need tried
+    rules = re.search(r"needWhatIf: \[([\d, ]+)\]", src)
+    check(rules and [int(v) for v in rules.group(1).split(",")] == NEED_RANGE,
+          f"the needs tried are the same in farms.py ({NEED_RANGE}) and site/shared.js ({rules and rules.group(1)})")
+    import farms as farms_mod
+    farms_mod.TOP = 2
+    F = json.loads(farms_js)
+    js = "const RULES = {top: 2};\n" + fns[0].group(0) + f"\nconst F = {farms_js};\nconsole.log(JSON.stringify({NEED_RANGE}.map(v => needWhatIf(F, v))));"
+    node = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    py = [need_what_if([f for f in F if f["eta_m3"] is not None], v) for v in NEED_RANGE]
+    check([(w["total"], w["top"]) for w in node] == [(p["beyond_m3_total"], p["top_ids"]) for p in py],
+          f"need range: farms.py and site/shared.js agree ({[(p['need'], p['beyond_m3_total'], p['top_ids']) for p in py]})")
 
 print("\nall checks passed" if not failed else f"\n{failed} check(s) failed")
 sys.exit(1 if failed else 0)

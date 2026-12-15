@@ -15,17 +15,20 @@ least 2 real people), final submission 19 Dec, judging 21–23 Dec, demo day 27 
 - Farms and water: `python pipeline/farms.py [--eta work/liwa_eta_YEAR.tif --eta-year YEAR]` (writes site/data)
 - Each farm's 30 m squares: `python pipeline/cells.py --eta work/liwa_eta_YEAR.tif` (writes site/data/cells.json; after farms.py)
 - Checks: `python tests/test_pipeline.py` after any change in pipeline/. Must pass.
+- About page pictures: with the site running, `node tools/about_pictures.mjs http://localhost:8000/` (writes site/pics/how.jpg, proof.jpg, act.jpg from the real map; needs Chrome, `CHROME=` if not found).
 
 ## How it fits
 - site/app.js reads site/data/meta.json, farms.json and palms.bin (float32: lon, lat, height m, farm index).
 - site/shared.js holds what the map and the about page share: TX (every word, en and ar), the Arabic nouns and
   the rules (`RULES`: 50 m³ a palm, the pool, confidence, where to look first, the what-if steps). site/base.css
-  holds the fonts, tokens, paper and the top menu. site/about.html + about.js: How it works, Proof, Act, Limits (Sources and methods folded under How it works,
-  `#sources`), read live from site/data; links are `about.html#proof&lang=ar`. `index.html#show=top` opens the map on the 10 farms.
+  holds the fonts, tokens, paper and the top menu. site/about.html + about.js: How it works, Proof, Act, Limits as full-width bands (night and paper in turn), each opening on a picture of
+  the twin from site/pics; How it works is a five-step transect with every figure tagged Counted, Estimated or Assumed (`tags` in TX, the same words on the
+  map's label). Sources and methods folded under How it works (`#sources`), read live from site/data; links are `about.html#proof&lang=ar`. `index.html#show=top` opens the map on the 10 farms.
 - pipeline/palms.py reads CHMv2 tiles from Meta's public bucket over HTTPS (zoom-10 quadkeys), falls
   back to CHMv1 (zoom 9). A palm = a peak >= 3 m with nothing taller within 3 m.
 - pipeline/farms.py groups palms within ~15 m into farms (>= 30 palms), sums the Earth Engine
-  water map over each farm outline, and sets need = palms x 50 m³.
+  water map over each farm outline, and sets need = palms x 50 m³. It also writes the what-if at other needs
+  (`NEED_RANGE`, same as `RULES.needWhatIf` in shared.js; a test checks they agree) into meta.json as `need_range`.
 - earth_engine/eta_year.js: Landsat 8/9 heat scaled per picture between the greenest farms and dry sand (hot/cold pixels) x WaPOR reference ET; WaPOR RET x 0.1, AETI as stored.
 - The site has three views: palms (yellow lights, key 1), water (farms take one of five cyan tints by depth, key 2) and depth (each farm a column as tall as its water above need, `depthScale` m per cm, key 3; the three farms that lose the most named on their columns). Close up, a person 1.75 m tall stands just inside the farm's edge, 3D palms in natural colours around them, and the water rises to the farm's yearly loss beyond need (beyond_m3 / area): a surface, a waterline and the side of the water along the edge, all following the land.
 - Everything near the ground (palms, person, water) stands on the land as drawn through deck.gl's TerrainExtension (`terrainDrawMode: 'offset'`); the water is cut into cells (`waterCells`) so it can follow the land. `landAt(lon, lat)` reads the drawn height off the terrain tile meshes; use it, not screen picking, which fails up close.
@@ -47,7 +50,7 @@ Full system in DESIGN.md; who it is for in PRODUCT.md (Impeccable's design skill
   Tabular figures only where numbers line up or count (`.num`).
 - Use the tokens at the top of index.html (type sizes, colours, 4 px spacing, 44 px touch targets,
   `--ease-out`). Never add a new size or colour.
-- Motion: one entrance (the flight, then the lights spreading out from the middle of the oasis with the count), and the water rising up close. On the about page one reveal: the cover's water bar grows to its share (DESIGN.md, Motion). Otherwise only in answer to a person:
+- Motion: one entrance (the flight, then the lights spreading out from the middle of the oasis with the count), and the water rising up close. On the about page one reveal (band pictures may drift a few pixels as you scroll; none with reduced motion): the cover's water bar grows to its share (DESIGN.md, Motion). Otherwise only in answer to a person:
   arrivals ease out under 300 ms, exits faster, a press scales to 0.97; reduced motion keeps fades only.
 - No emoji, neon, glows, glass, stock icons, eyebrow labels or all-caps.
 - Show limits on screen (heights x1.5, picture years, 30 m water squares).

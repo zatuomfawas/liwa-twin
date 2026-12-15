@@ -33,11 +33,15 @@
   --t-ar:60px;                         /* the Arabic title */
   --t-count:56px;                      /* the palm count */
   --t-depth:76px;                      /* the water depth */
+  --t-q:clamp(40px,5.4vw,80px);        /* the about page: a band's question, set over its picture */
+  --t-stat:clamp(56px,5.6vw,84px);     /* the about page: a figure that carries a band */
   /* space: a 4 px grid */
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
   --frame:24px;      /* distance from every edge */
   --pad:24px;        /* inside paper */
   --tap:44px;        /* smallest thing you can press */
+  --band-x:clamp(16px,4vw,56px);   /* the about page: a band's outer margin */
+  --band-max:1320px;               /* the about page: the widest a band's content runs */
   --furn:64px;       /* room kept for the scale in the corner */
   /* edges, clear of notches and the home bar */
   --edge-t:max(var(--frame),env(safe-area-inset-top));
@@ -65,6 +69,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .num{font-variant-numeric:tabular-nums}
 .nw{white-space:nowrap}
 :lang(ar){--l-body:26px;--l-label:21px;--l-micro:19px;--l-read:32px}
+@media (max-width:760px){:lang(ar){--l-label:var(--l-body);--l-micro:var(--l-body)}}   /* on a phone small Arabic is set at a sentence's size, so it takes a sentence's leading */
 
 /* on laptops and larger screens the labels and notes are set at the size of a sentence, the small print a step down */
 @media (min-width:1101px){
@@ -121,3 +126,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   #modes button:hover,.x:hover{color:var(--ink)}
 }
 .btn .ar{font:400 16px/1 var(--display)}
+/* where a figure comes from, in three words used on the map and the about page alike: Counted (a palm's
+   yellow dot), Estimated (water's square), Assumed (a hollow square). The shape says it as well as the colour. */
+.tag{display:inline-flex;align-items:center;gap:var(--s1);white-space:nowrap;font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2)}
+.tag::before{content:"";flex:none;width:8px;height:8px}
+.tag.C::before{border-radius:50%;background:var(--palm);box-shadow:0 0 0 1px rgba(18,32,42,.35)}
+.tag.E::before{background:var(--water-ink)}
+.tag.A::before{box-shadow:inset 0 0 0 1.5px currentColor}

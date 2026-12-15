@@ -806,7 +806,7 @@ function renderCard() {
   const f = S.farms[S.selected]; if (!f) return;
   const N = NOUNS[lang], unit = `${NB}${t('m3')}`;
   $('#cName').textContent = t('farm', {id: f.id});
-  $('#cSub').textContent = t('sub', {n: fmt(f.palms), palmsN: N.palm(f.palms), ha: f.area_ha.toFixed(1)});
+  $('#cSub').innerHTML = `${t('sub', {n: fmt(f.palms), palmsN: N.palm(f.palms), ha: f.area_ha.toFixed(1)})} <span class="tag C">${TX[lang].tags.C}</span>`;
   const has = f.depth != null, cm = has ? Math.max(0, f.depth) / 10 : 0;
   $('#cDepthBox').classList.toggle('none', !has);
   $('#cDepth').textContent = has ? (cm >= 10 ? fmt(cm) : cm.toFixed(1)) : '–';
@@ -840,10 +840,10 @@ function renderCard() {
   const chk = S.checks?.palms?.find(c => String(c.farm) === String(f.id) && c.by_hand > 0);
   $('#cCheck').hidden = !chk;
   if (chk) $('#cCheck').textContent = t('checkFarm', {pic: picture(chk.picture), n: fmt(chk.by_hand), palmsN: N.palm(chk.by_hand), ours: fmt(f.palms)});
-  renderWeek(); renderLive();
+  renderLive();
 }
 /* The label's first block, after the one thing to check: the farm's water lost a hectare above need (mm a year,
-   estimated, with how far to trust it) and where that stands among similar farms, what a palm needs this week,
+   estimated, with how far to trust it) and where that stands among similar farms,
    and inside the farm. All computed here. */
 function renderQuick(f, c, has) {
   const rank = has ? similarRank(f, S.farms) : null, r = S.checks?.water?.r, mm = has ? Math.max(0, f.depth) : 0;
@@ -878,17 +878,16 @@ function renderLook(f, c) {
   $('#cLookT').textContent = t(`do${k}`); $('#cLookN').textContent = t('doRule', {why: t(`why${k}`)});
   $('#cLookRule').textContent = t('lookRule', {dense: CONFIG.denseFrom, d: fmt(dense), med: cm(med), cm: cm(f.depth)});
 }
-/* What a palm needs this week, an estimate: our need a palm a year (RULES.needPerPalm) shared out by Liwa's
+/* One line for the whole oasis on the sheet, what a palm needs this week, an estimate: our need a palm a year (RULES.needPerPalm) shared out by Liwa's
    reference evaporation, this week's daily mean against the whole year's total, both from Open-Meteo for the
    same place: litres a day = need m³ x 1,000 x this week's mm a day / the year's mm. Shown only when both
-   came in; there is no typed-in fallback. */
+   came in; there is no typed-in fallback. Asked for Liwa's middle (meta.json) only, never the person's place. */
 function renderWeek() {
-  const ok = S.etoDay > 0 && S.etoYear > 0;
-  $('#qWeek').hidden = !ok;
+  const ok = S.etoDay > 0 && S.etoYear > 0 && !!S.n;
+  $('#week').hidden = !ok;
   if (!ok) return;
   const l = Math.round(CONFIG.needPerPalm * 1000 * S.etoDay / S.etoYear / 5) * 5;
-  $('#qWeekV').textContent = t('qWeek', {l: fmt(l), litresN: NOUNS[lang].litres(l)});
-  $('#qWeekN').innerHTML = t('qWeekLive', {need: CONFIG.needPerPalm, d: S.etoDay.toFixed(1), y: fmt(S.etoYear), yr: S.etoYr});
+  $('#week').innerHTML = t('week', {l: fmt(l), litresN: NOUNS[lang].litres(l), need: CONFIG.needPerPalm, d: S.etoDay.toFixed(1), y: fmt(S.etoYear), yr: S.etoYr});
 }
 /* what changes as you fly: the note about the sheet, and the one action (down, or back up) */
 function renderLive() {
@@ -1077,7 +1076,8 @@ function renderLead() {
   const v = {palmsN: N.palms(S.n), farms: fmt(S.farms.length), farmsN: N.farms(S.farms.length)};
   if (!measured.length) { $('#lead').innerHTML = t('leadDry', v); return; }
   const beyond = measured.reduce((s, f) => s + Math.max(0, f.beyond_m3), 0), pools = approx(beyond / CONFIG.pool);
-  $('#lead').innerHTML = `${t('lead', {...v, beyond: beyond >= 1e6 ? t('million', {v: (beyond / 1e6).toFixed(1)}) : fmt(beyond) + NB + t('m3'),
+  renderWeek();
+  $('#lead').innerHTML = `${t('lead', {...v, need: CONFIG.needPerPalm, beyond: beyond >= 1e6 ? t('million', {v: (beyond / 1e6).toFixed(1)}) : fmt(beyond) + NB + t('m3'),
     pools: fmt(pools), poolsN: N.pools(pools)})} ${t('aboveIncl')}`;
   // first: how concentrated it is, the farms that lose the most and their share of the estimated total, and the way to them
   const top = topShare(S.farms);
@@ -1168,6 +1168,7 @@ function renderText() {
   const html = document.documentElement;
   html.lang = lang; html.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = t(el.dataset.t); });
+  document.querySelectorAll('[data-tag]').forEach(el => { el.textContent = TX[lang].tags[el.dataset.tag]; });   // Counted, Estimated, Assumed
   $('#lang').textContent = t('lang'); $('#lang').lang = lang === 'ar' ? 'en' : 'ar';
   $('#compass').setAttribute('aria-label', t('north'));
   $('#close').setAttribute('aria-label', t('close'));
@@ -1357,7 +1358,7 @@ async function forecast() {
       S.etoDay = week.reduce((a, b) => a + b, 0) / week.length; S.etoYear = year.reduce((a, b) => a + b, 0) / year.length * 365; S.etoYr = yr;
     }
   } catch (e) { /* offline: the line stays hidden */ }
-  if (S.selected >= 0) { renderWeek(); fitCard(); }
+  renderWeek();
 }
 
 /* ---------- start ---------- */

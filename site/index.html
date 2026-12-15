@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Liwa Twin | توأم ليوا</title>
-<meta name="description" content="Liwa Twin ranks farm sites for irrigation checks using satellite data. Compare visit plans, see the evidence in 3D and print a field sheet.">
+<meta name="description" content="Use satellite data to compare farms in Liwa, check irrigation and plan field visits to protect groundwater. Track daily use with your own meter readings.">
 <meta name="theme-color" content="#12202a">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Liwa Twin">
 <meta property="og:title" content="Liwa Twin | توأم ليوا">
-<meta property="og:description" content="Liwa Twin ranks farm sites for irrigation checks using satellite data. Compare visit plans, see the evidence in 3D and print a field sheet.">
+<meta property="og:description" content="Use satellite data to compare farms in Liwa, check irrigation and plan field visits to protect groundwater. Track daily use with your own meter readings.">
 <meta property="og:image" content="og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -30,7 +30,7 @@
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "WebApplication",
  "name": "Liwa Twin", "alternateName": "توأم ليوا", "inLanguage": ["en", "ar"],
- "description": "Use satellite estimates to prioritize irrigation checks in Liwa, inspect farm sites in 3D and prepare a field sheet.",
+ "description": "Compare farm sites, check irrigation and plan field visits in Liwa with satellite estimates and local meter records.",
  "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "browserRequirements": "The 3D map requires WebGL 2. The visit planner works without it.",
  "isAccessibleForFree": true,
  "spatialCoverage": {"@type": "Place", "name": "Liwa Oasis, Al Dhafra, Abu Dhabi",
@@ -80,14 +80,13 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
   font:400 var(--t-label)/var(--l-label) var(--text)}
 .page{transition:opacity .24s var(--ease-out)}
 .page.out{opacity:0}
-/* the opening is a picture with a title: no paper, the two titles set large straight on the scene with the
-   dark halo, and one thing to press */
+/* Two ways into the same groundwater investigation, set directly on the scene. */
 html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s5));background:none;box-shadow:none;color:var(--on-map);width:min(720px,calc(100% - 2 * var(--edge-x)));padding:0;max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--foot-h,48px) - var(--s6))}
 #p-intro{text-shadow:0 0 1px rgba(11,20,27,.9),0 0 4px rgba(11,20,27,.6)}
 /* the opening says what the twin does for people first: the claim large, one line under it */
 #title{margin:0;font:300 var(--t-q)/1.04 var(--display);text-wrap:balance;max-width:10em}
 :lang(ar) #title{font-weight:400;line-height:1.3}
-#subline{margin-top:var(--s3);font:300 var(--t-name)/1.35 var(--display);text-wrap:pretty;max-width:24em}
+#subline{margin-top:var(--s3);font:300 var(--t-name)/1.35 var(--display);text-wrap:pretty;max-width:27em}
 :lang(ar) #subline{font:400 var(--t-name)/1.6 var(--text)}
 #effort{margin:var(--s5) 0 0;max-width:34em;font:400 var(--t-body)/var(--l-body) var(--text)}
 #briefEffort{display:none}
@@ -95,23 +94,29 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 #effort dl{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--s2) var(--s4);margin-top:var(--s3)}
 #effort dd{display:flex;gap:var(--s3);align-items:center;justify-content:space-between}
 #effort dd span{min-width:6ch;text-align:end;white-space:nowrap}
-#effort .ruler{flex:1;display:flex;gap:2px;min-width:0;direction:inherit}
-.ruler i{flex:1;height:var(--s3);background:currentColor}
-.ruler .empty{visibility:hidden}
-#effort dd:last-child i{background:transparent;box-shadow:inset 0 0 0 1px currentColor}
-#effort dd:first-of-type span{font-weight:700}
-#enter{margin-top:var(--s5);width:auto;min-width:300px;background:var(--on-map);color:var(--night);font-size:var(--t-body);text-shadow:none;
-  box-shadow:0 1px 2px rgba(5,10,14,.4),0 16px 32px -20px rgba(5,10,14,.9)}
-#enter .ar{font-size:18px}
+#effort .ruler{flex:1;display:flex;background:rgba(243,245,244,.2);height:8px}
+#effort .ruler i{background:var(--water-on-night)}
+#effort dd:last-child i{background:var(--on-map-2)}
+#effort dd:first-of-type span{font-weight:700;color:var(--water-on-night)}
+#paths{display:flex;gap:var(--s3);max-width:34em;margin-top:var(--s5)}
+#paths .btn{justify-content:center;min-height:calc(var(--tap) + var(--s1));background:var(--on-map);color:var(--night);font-size:var(--t-body);text-decoration:none;text-shadow:none;line-height:1.25;text-align:center}
+#paths #planOpen{background:rgba(11,20,27,.62);color:var(--on-map);box-shadow:inset 0 0 0 1px currentColor}
+#startFind{max-width:30em}
+#startFind h2{font:400 var(--t-head)/1.25 var(--display)}
+#startFind p{max-width:33em;text-wrap:pretty}
+#startFind>p{margin-top:var(--s2);font:400 var(--t-body)/var(--l-body) var(--text)}
+#startFind #find{background:rgba(11,20,27,.82);padding:var(--s4);margin-bottom:var(--s1)}
+#startFind #findQ{background:var(--night)}
+#startFind #findGo{background:var(--on-map);color:var(--night)}
+#exampleFarm{margin-inline-end:var(--s5);color:var(--palm)}
 .mapPending :is(#enter,#findOpen,#story,#compass,#lang,#srcOpen){display:none}
-.mapPending #planOpen{margin-top:var(--s4)}
 .introLinks{display:flex;flex-wrap:wrap;column-gap:var(--s4);margin-top:var(--s1)}
 .introLinks .link{color:var(--on-map)}
 #story{gap:var(--s2)}
 #story svg{width:var(--s3);height:var(--s3);fill:currentColor}
 [dir=rtl] #story svg{transform:scaleX(-1)}
 .mapPending #notice{margin:0 0 var(--s3);padding:0;background:transparent;color:var(--on-map)}
-.mapPending #planOpen{background:var(--on-map);color:var(--night);padding-inline:var(--s4);text-shadow:none;text-decoration:none}
+.mapPending #paths #planOpen{background:var(--on-map);color:var(--night)}
 #whySite{color:var(--ink)}
 #cPriority{font:400 var(--t-body)/var(--l-body) var(--text);margin-top:var(--s3);color:var(--water-on-night)}
 #card.compact #cPriority,#card.peek #cPriority{display:none}
@@ -130,7 +135,7 @@ html:not(.entered) #compass{display:none}
 #tourNext:disabled{opacity:.65;cursor:default}
 @media (max-width:360px){
   #mark{gap:var(--s2);white-space:nowrap}
-  #enter{gap:var(--s2);padding-inline:var(--s3)}
+  #paths{gap:var(--s2)}
   #nav{margin-inline:var(--s2) auto}
   html.entered:lang(ar) #mark span[lang=en],html.entered:lang(en) #mark span[lang=ar],.entered #mark i{display:none}
 }
@@ -143,7 +148,23 @@ html:not(.entered) #compass{display:none}
 #visitJump{margin-top:var(--s1);color:var(--ink)}
 #card.compact #visitJump,#card.peek #visitJump{display:none}
 #visitReturn{margin-top:var(--s1)}
-@media (hover:hover) and (pointer:fine){#enter:hover{background:var(--on-map);box-shadow:inset 0 -2px 0 var(--palm),0 1px 2px rgba(5,10,14,.4)}#story:hover{color:var(--on-map)}}
+@media (hover:hover) and (pointer:fine){
+  #paths #findOpen:hover{background:var(--water-on-night)}
+  #paths #planOpen:hover{background:var(--night);color:var(--palm)}
+}
+.grower :is(#cPriority,#planResult,#whySite,#rank,#whatif,#worst,#count,#lead){display:none}
+.grower #sheet :is(#showTop,#topLine,.rule){display:none}
+#farmOptions{display:none}
+.grower #farmOptions{display:flex;flex-wrap:wrap;column-gap:var(--s4);margin-block-end:var(--s2)}
+.grower #quick dl{display:flex;flex-direction:column}
+.grower #annual{order:1}
+#sectionJump{color:var(--water-ink);margin-inline-end:var(--s3)}
+#visit #usage:not(:empty){color:var(--water-ink);border-block:1px solid var(--rule);padding-block:var(--s3)}
+#visit #usage.error{color:var(--palm)}
+#usageSummary{color:var(--water-ink);font:400 var(--t-label)/var(--l-label) var(--text)}
+#card.peek :is(#sectionJump,#usageSummary),#card.compact #usageSummary{display:none}
+#cPeer{margin-block:var(--s2);color:var(--water-ink);text-wrap:pretty}
+#card:is(.compact,.point,.peek) #cPeer,.grower #quick #qRankV,.grower #quick #visitJump{display:none}
 /* the footer: what you are looking at in one paragraph (only before you go in), then the credits in a line;
    the full credits open above it */
 #foot{position:fixed;inset-inline:var(--edge-x);bottom:var(--edge-b);font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--on-map-2);
@@ -335,7 +356,22 @@ html:not(.entered) #compass{display:none}
 #quick dd>.in-ends{display:flex;justify-content:space-between;gap:var(--s2);color:var(--ink)}
 #quick dd>span{display:block;margin-top:var(--s1);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
 #quick .conf-line{display:flex;align-items:center;gap:var(--s2)}
-#card.peek #visit,#card.compact #visit{display:none}
+#card.peek :is(#visit,#shape),#card.compact :is(#visit,#shape){display:none}
+#shape{font:400 var(--t-label)/var(--l-label) var(--text);border-bottom:1px solid var(--rule);margin-bottom:var(--s3)}
+#shape summary{display:flex;align-items:center;justify-content:space-between;min-height:var(--tap);cursor:pointer}
+#shape summary::-webkit-details-marker{display:none}
+#shape summary::after{content:'+';font-size:1.4em}
+#shape[open] summary::after{content:'−'}
+#shapeMap{display:block;width:100%;background:var(--night);color:var(--on-map);margin-top:var(--s2)}
+#shapeMap path{stroke:var(--on-map-2);fill:var(--on-map-2);fill-opacity:.15;cursor:pointer;stroke-width:1;vector-effect:non-scaling-stroke}
+#shapeMap path:hover{fill-opacity:.4}
+#shapeMap path.chosen{stroke:var(--palm);fill:var(--water-on-night);fill-opacity:.3;stroke-width:1.6;cursor:default}
+#shapeMap circle{fill:var(--palm);pointer-events:none}
+#shapeMap text{font:400 13px var(--text);fill:currentColor;pointer-events:none}
+#shape p{margin-block:var(--s2);text-wrap:pretty}
+#shapeHelp,#shapeWhy{color:var(--ink-2)}
+#shapePicker{display:block;width:100%;min-height:var(--tap);padding-inline:var(--s2);color:var(--ink);background:transparent;border:1px solid var(--rule);font:inherit}
+#shape button{display:flex;min-height:var(--tap);margin-bottom:var(--s1)}
 #visit{margin-top:var(--s3);font:400 var(--t-label)/var(--l-label) var(--text)}
 #visit summary{display:flex;align-items:center;min-height:var(--tap);cursor:pointer}
 #visit p,#visit label{display:block;margin:var(--s2) 0}
@@ -365,6 +401,13 @@ html:not(.entered) #compass{display:none}
 #cCoord{margin-top:var(--s2)}
 #cNote{margin-top:var(--s2)}
 #fly{flex:none;width:auto;margin:var(--s4) var(--pad) var(--pad)}
+#cardTools{display:contents}
+#trackJump{display:none}
+.grower #card:not(.compact,.point,.peek) #cardTools{display:flex;flex:none;justify-content:space-between;gap:var(--s2);margin-inline:var(--pad);border-top:1px solid var(--rule)}
+.grower #card:not(.compact,.point,.peek) #cardTools #cueMore{margin:0;border:0}
+.grower #card:not(.compact,.point,.peek) #fly{background:none;box-shadow:none;padding:0;margin:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font:400 var(--t-label)/1.3 var(--text);flex:0 1 auto}
+.grower #card:not(.compact,.point,.peek):not(:has(#visit[open])) #trackJump{display:flex;flex:none;width:auto;margin:0 var(--pad) var(--pad)}
+.grower #card:has(#visit[open]) #cardTools{margin-bottom:var(--s2)}
 /* the label's body ends after the last line that fits whole (fitCard in app.js); this says there is more, and scrolls to it */
 #cueMore{flex:none;margin:0 var(--pad);border-top:1px solid var(--rule)}
 #cueMore.end{visibility:hidden}
@@ -393,7 +436,9 @@ html:not(.entered) #compass{display:none}
   #title{font-size:min(var(--t-count),11vw)}
   #subline,:lang(ar) #subline{font:400 var(--t-body)/var(--l-body) var(--text)}
   #veil::before,[dir=rtl] #veil::before{background:linear-gradient(0deg,rgba(11,20,27,.84) 0,rgba(11,20,27,.7) 54%,rgba(11,20,27,.45) 72%,rgba(11,20,27,0) 88%)}
-  #enter{width:100%;min-width:0}
+  #paths .btn{padding-inline:var(--s2)}
+  .grower.sheet-min .carding #findJump{display:none}
+  .grower.sheet-min #card:not(.peek,.compact):not(:has(details[open])){max-height:min(54svh,calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--foot-h,48px) - var(--sheet-h,0px) - var(--s6)))}
 }
 /* little room (phones, short or zoomed windows): the label opens on its summary, the sum and the notes
    unfold on request, and close up it keeps only the depth and the way back */
@@ -402,7 +447,14 @@ html:not(.entered) #compass{display:none}
 }
 @media (max-width:760px) and (orientation:portrait) and (max-height:760px), (max-height:640px){
   #about{display:none}
-  #effort,#enter{margin-top:var(--s4)}
+  #effort,#paths{margin-top:var(--s4)}
+  /* Keep the first check visible. The comparison stays beside the full per-hectare figures. */
+  .grower #cPeer{display:none}
+  .grower #quick #qRankV{display:block}
+  .grower #card:not(.compact,.point) #cBody{display:flex;flex-direction:column}
+  .grower #cBody>*{flex:none}
+  .grower #cBody .head{order:-2}
+  .grower #quick{order:-1}
 }
 @media (max-height:640px), (max-width:360px) {
   #title{font-size:var(--t-head);max-width:100%}
@@ -412,7 +464,7 @@ html:not(.entered) #compass{display:none}
   #effort dl,#effort figcaption{display:none}
   #effort #briefEffort{display:block}
   #title{font-size:var(--t-name)}
-  #effort,#enter,#subline{margin-top:var(--s2)}
+  #effort,#paths,#subline{margin-top:var(--s2)}
 }
 @media (max-height:500px){
   :root{--t-ar:40px;--t-head:20px;--t-count:40px;--t-depth:52px;--t-name:20px;--pad:16px;--furn:0px}
@@ -452,16 +504,26 @@ html:not(.entered) #compass{display:none}
   <p class="strip" id="notice" hidden></p>
   <button id="sheetFold" class="fold-x" type="button" aria-expanded="true" aria-controls="p-ledger" hidden></button>
   <div class="page" id="p-intro">
-    <h1 id="title" data-t="claim">Map water loss on Liwa’s farms.</h1>
-    <p id="subline" data-t="openSub"></p>
-    <figure id="effort" hidden>
-      <figcaption></figcaption><dl class="num"></dl><p id="briefEffort"></p>
-    </figure>
-    <button id="enter" class="btn" type="button"><span lang="en">Explore the 3D map</span><span class="ar" lang="ar">استكشف الخريطة</span></button>
-    <div class="introLinks">
-      <button id="story" class="link" type="button" aria-keyshortcuts="p" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 0 11 6 1 12Z"/></svg><span data-t="story"></span></button>
-      <a id="planOpen" href="about.html#planner" class="link" data-t="navAct">Plan visits</a>
-      <button id="findOpen" class="link" type="button" data-t="findBtn"></button>
+    <div id="opening">
+      <h1 id="title" data-t="claim">Where is Liwa losing water?</h1>
+      <p id="subline" data-t="openSub"></p>
+      <div id="paths">
+        <button id="findOpen" class="btn" type="button" data-t="findBtn" disabled>Find my farm</button>
+        <a id="planOpen" href="about.html#planner" class="btn" data-t="planAction">Plan inspections</a>
+      </div>
+      <div class="introLinks">
+        <button id="enter" class="link" type="button" data-t="exploreMap"></button>
+        <button id="story" class="link" type="button" aria-keyshortcuts="p" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 0 11 6 1 12Z"/></svg><span data-t="story"></span></button>
+      </div>
+      <figure id="effort" hidden>
+        <figcaption></figcaption><dl class="num"></dl><p id="briefEffort"></p>
+      </figure>
+    </div>
+    <div id="startFind" hidden>
+      <h2 id="findTitle" data-t="findBtn"></h2>
+      <p data-t="findIntro"></p>
+      <button id="exampleFarm" class="link" type="button" hidden></button>
+      <button id="findBack" class="link" type="button" data-t="findBack"></button>
     </div>
   </div>
   <section id="tour" aria-labelledby="tourTitle" hidden>
@@ -479,13 +541,17 @@ html:not(.entered) #compass{display:none}
     <p id="altitude" class="num"></p>
   </div>
   <div class="page" id="p-ledger" hidden>
+    <div id="farmOptions">
+      <button id="findAgain" class="link" type="button" data-t="findAgain"></button>
+      <a href="about.html#planner" class="link" id="farmPlan" data-t="farmPlan"></a>
+    </div>
     <p id="topLine" class="lg-only" hidden></p>
     <div id="planResult" hidden><p id="planMatch"></p><a id="planLink" data-t="compareOpen" href="about.html#planner"></a></div>
     <button id="showTop" class="btn lg-only" type="button" hidden></button>
     <button id="whySite" class="link" type="button" hidden></button>
     <button id="findJump" class="link" type="button" data-t="findBtn"></button>
     <section id="find" class="lg-only" aria-labelledby="findBtn">
-      <button id="findBtn" class="link" type="button" aria-describedby="findWhy" data-t="findBtn"></button>
+      <button id="findBtn" class="link" type="button" aria-describedby="findWhy" data-t="locate"></button>
       <p id="findWhy" data-t="findWhy"></p>
       <form id="findForm" role="search"><label for="findQ" id="findL" data-t="findL"></label>
         <div class="row"><input id="findQ" type="search" autocomplete="off" enterkeyhint="search" spellcheck="false" aria-describedby="findNote"><button id="findGo" class="ctl" type="submit" data-t="findGo"></button></div>
@@ -518,6 +584,7 @@ html:not(.entered) #compass{display:none}
     <div><h2 id="cName"></h2><p id="cSub"></p><p id="cConf" hidden><span class="conf" aria-hidden="true"><i></i><i></i><i></i></span><span id="cConfT"></span></p></div>
     <div class="hx"><button id="cardFold" class="fold-x" type="button" aria-expanded="true" aria-controls="cBody"></button><button id="close" class="x" type="button" aria-label="Close"></button></div>
   </div>
+  <p id="cPeer" hidden></p>
   <section id="point" hidden>
     <p id="pointGroup"></p>
     <div id="pointDetail">
@@ -527,6 +594,7 @@ html:not(.entered) #compass{display:none}
         <p data-t="pointLimit"></p>
         <p id="pointZero" data-t="pointZero" hidden></p>
       </div>
+      <p id="noPointCell" data-t="pointNoWater" hidden></p>
       <p data-t="pointCheck"></p>
       <p id="pointCoords" dir="ltr" class="num"></p>
       <button id="pointNear" class="link" type="button" hidden></button>
@@ -537,9 +605,21 @@ html:not(.entered) #compass{display:none}
   <div class="rule"></div>
   <div class="depth" id="cDepthBox"><span id="cDepth"></span><span id="cUnit"></span></div>
   <p id="cDepthL"></p>
+  <details id="shape">
+    <summary><span class="link" data-t="inspectShape"></span></summary>
+    <svg id="shapeMap" role="img" aria-labelledby="shapeTitle" viewBox="0 0 320 194" xmlns="http://www.w3.org/2000/svg"></svg>
+    <p id="shapeSection" hidden></p>
+    <p id="shapeHelp"></p>
+    <select id="shapePicker" hidden></select>
+    <p id="shapeWhy"></p>
+    <button id="shapeRecord" type="button" class="link" data-t="markShape"></button>
+    <button id="exportShape" type="button" class="link" data-t="exportShape"></button>
+  </details>
   <section id="quick" aria-labelledby="cName">
     <dl>
-      <div id="cLook"><dt data-t="doL"></dt><dd><b id="cLookT"></b><span id="cLookN"></span><button type="button" class="link" id="visitJump" aria-controls="visit" data-t="fieldStep"></button></dd></div>
+      <div id="cLook"><dt data-t="doL"></dt><dd><b id="cLookT"></b><span id="cLookN"></span>
+        <button type="button" class="link" id="sectionJump" aria-controls="shape" data-t="sectionMap" hidden></button>
+        <button type="button" class="link" id="visitJump" aria-controls="visit" data-t="fieldStep"></button></dd></div>
       <div id="annual" hidden>
         <dt id="annualLabel"></dt><dd class="num" id="annualLoss"></dd>
         <dt data-t="annualGap"></dt><dd class="num" id="annualGap"></dd>
@@ -553,14 +633,29 @@ html:not(.entered) #compass{display:none}
     </dl>
   </section>
   <div class="acts"><button id="more" class="link more" type="button" aria-expanded="false" aria-controls="cMore"></button><button id="share" class="link" type="button" data-t="share"></button></div>
+  <p id="usageSummary" hidden></p>
   <details id="visit">
     <summary class="link" data-t="visit"></summary>
     <p data-t="checkSite"></p>
     <p id="privacy" data-t="privateNote"></p>
+    <label><span data-t="boundary"></span><select name="boundary">
+      <option value="unchecked" data-t="unchecked"></option><option value="matches" data-t="matches"></option>
+      <option value="merged" data-t="merged"></option><option value="split" data-t="split"></option>
+      <option value="shifted" data-t="shifted"></option>
+    </select></label>
+    <p id="warning" role="status" data-t="boundaryWarning" hidden></p>
+    <label><span data-t="observation"></span><select name="observation">
+      <option value="unknown" data-t="unknown"></option><option value="wetSoil" data-t="wetSoil"></option>
+      <option value="growth" data-t="growth"></option><option value="equipment" data-t="equipment"></option>
+      <option value="other" data-t="other"></option>
+    </select></label>
     <label><span data-t="result"></span><select name="result">
       <option value="pending" data-t="pending"></option><option value="issue" data-t="issue"></option>
       <option value="clear" data-t="clear"></option><option value="revisit" data-t="revisit"></option>
     </select></label>
+    <p data-t="trackHelp"></p>
+    <label><span data-t="baseline"></span><input name="baseline" type="date"></label>
+    <label><span data-t="meter0"></span><input name="meter0" type="number" min="0" step="any" inputmode="decimal"></label>
     <label><span data-t="date"></span><input name="date" type="date"></label>
     <label><span data-t="meter"></span><input name="meter" type="number" min="0" step="any" inputmode="decimal"></label>
     <label><span data-t="notes"></span><textarea name="notes" rows="3" maxlength="3000"></textarea></label>
@@ -591,8 +686,11 @@ html:not(.entered) #compass{display:none}
     <p id="cCoord" class="num"></p>
   </div>
   </div>
-  <button id="cueMore" class="link" type="button" aria-controls="cBody" data-t="moreBelow" hidden></button>
-  <button id="fly" class="btn" type="button"></button>
+  <div id="cardTools">
+    <button id="cueMore" class="link" type="button" aria-controls="cBody" data-t="moreBelow" hidden></button>
+    <button id="fly" class="btn" type="button"></button>
+  </div>
+  <button id="trackJump" class="btn" type="button" aria-controls="visit" data-t="track"></button>
 </aside>
 
 <div id="sources" class="paper dark" translate="no" hidden></div>
@@ -618,14 +716,11 @@ function openingResult(lang, plan) {
   if (!plan) return;
   const t = words(lang);
   document.getElementById('subline').textContent = t('planIntro', {all: fmt(plan.of)});
-  figure.querySelector('figcaption').innerHTML = t('reach', {share: plan.share});
-  // One tick per visit, then switch to proportional bars for larger budgets.
-  figure.querySelector('dl').innerHTML = [['byModel', plan.n], ['byArea', plan.count]].map(([label, n]) => {
-    const marks = plan.count <= 24 ? '<i></i>'.repeat(n) + '<i class="empty"></i>'.repeat(plan.count - n)
-      : '<i style="flex:0 0 ' + 100 * n / plan.count + '%"></i>';
-    return '<dt>' + t(label) + '</dt><dd><div class="ruler" aria-hidden="true">' + marks +
-      '</div><span>' + visitCount(lang, n) + '</span></dd>';
-  }).join('');
+  figure.querySelector('figcaption').innerHTML = t('reach', {visits: visitCount(lang, plan.n)});
+  // Same budget and 0–100% scale for both strategies.
+  figure.querySelector('dl').innerHTML = [['byModel', plan.share], ['byArea', plan.area]].map(([label, share]) =>
+    '<dt>' + t(label) + '</dt><dd><div class="ruler" aria-hidden="true"><i style="width:' + share +
+    '%"></i></div><span dir="ltr">' + share + '%</span></dd>').join('');
   document.getElementById('briefEffort').innerHTML = t(plan.n === 1 ? 'compareOne' : 'compare', {share: plan.share, n: plan.n}) + ' ' +
     t(plan.count === plan.n ? 'sameVisits' : 'equalVisits', {count: plan.count});
 }
@@ -640,7 +735,7 @@ function openingResult(lang, plan) {
   document.querySelector('#title').textContent = t('claim');
   document.querySelector('#subline').textContent = t('openSub');
   const link = document.querySelector('#planOpen');
-  link.textContent = t('navAct');
+  link.textContent = t('planAction');
   link.href = 'about.html#planner&lang=' + lang + '&visits=' + (Number(params.get('visits')) || RULES.top);
   document.querySelectorAll('#nav a').forEach(a => {
     a.textContent = t(a.dataset.nav);

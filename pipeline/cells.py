@@ -27,8 +27,8 @@ def farm_cells(eta_path, farms):
     with rasterio.open(eta_path) as ds:
         if not ds.crs.is_geographic:
             raise SystemExit("cells.py expects the water map in longitude and latitude (EPSG:4326), as Step 4 exports it.")
-        eta = ds.read(1).astype(np.float64)
-        eta[(eta < -1) | (eta > 5000)] = np.nan                 # -9999 = no data
+        eta = ds.read(1, masked=True).astype(np.float64).filled(np.nan)
+        eta[(eta < 0) | (eta > 5000)] = np.nan                 # -9999 = no data
         for f in farms:
             geom = transform_geom("EPSG:4326", ds.crs, {"type": "Polygon", "coordinates": [f["outline"]]})
             mask = features.geometry_mask([geom], out_shape=eta.shape, transform=ds.transform, invert=True, all_touched=False)

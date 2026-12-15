@@ -1,0 +1,95 @@
+// Run with node tests/test_farm.cjs. All meter records below are hypothetical.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const farms = require('../site/data/farms.json');
+const cells = require('../site/data/cells.json');
+const source = fs.readFileSync(require.resolve('../site/shared.js'), 'utf8');
+const {depthMmOf, similarRank, inspectionPlan, median, inspectionCheck, checkSection, confidence,
+  meterPeriods, meterText, fieldResults, words, TX} = vm.runInNewContext(source +
+  '\n({depthMmOf, similarRank, inspectionPlan, median, inspectionCheck, checkSection, confidence, meterPeriods, meterText, fieldResults, words, TX})');
+
+farms.forEach(f => { f.depth = depthMmOf(f); });
+const med = median(farms.map(f => f.depth));
+const plan = inspectionPlan(farms);
+const f = plan.example;
+assert.equal(f.id, 53);
+assert.equal(plan.extra[0].id, 146);
+const peers = similarRank(f, farms);
+assert.equal(peers.k, 40);
+assert.equal(peers.below, 40);
+assert.equal(peers.middle, 215.5);
+const tied = similarRank(f, [f, {...f}]);
+assert.equal(tied.below + tied.above, 0);
+assert.equal(similarRank({...f, depth: null}, farms), null);
+assert.equal(similarRank(f, [f]), null);
+assert.equal(checkSection(f, cells).side, 'ne');
+assert.equal(checkSection(f, cells).p, 19);
+assert.equal(checkSection(f, null), null);
+assert.equal(checkSection({...f, area_ha: 1}, cells), null);
+assert.equal(checkSection({...f, beyond_m3: 0}, cells), null);
+assert.equal(checkSection({...f, valid_pixels: f.valid_pixels - 1}, cells), null);
+const constant = {...cells, farms: {[f.id]: cells.farms[f.id].map(([x,y]) => [x,y,100])}};
+assert.equal(checkSection(f, constant), null);
+
+for (const site of farms) {
+  const sector = checkSection(site, cells);
+  if (sector) {
+    assert.equal(confidence(site), 2);
+    assert.ok(site.beyond_m3 > 0 && sector.p >= 10);
+    const [w,s,e,n] = sector.box, rows = cells.farms[site.id];
+    const within = rows.filter(([i,j]) => {
+      const x = cells.x0 + cells.dx * (i + .5), y = cells.y0 + cells.dy * (j + .5);
+      return w <= x && x < e && s < y && y <= n;
+    });
+    assert.ok(within.length >= Math.max(12, rows.length * .1));
+    const mean = a => a.reduce((sum,r) => sum + r[2], 0) / a.length;
+    assert.equal(sector.p, Math.round((mean(within) / mean(rows) - 1) * 100));
+  }
+  for (const lang of ['ar', 'en']) {
+    const t = words(lang), prompt = inspectionCheck(site, cells, med, t);
+    assert.doesNotMatch(prompt.text, /undefined|NaN|\{\w+\}/);
+    if (sector) assert.ok(prompt.text.includes(t(sector.side)));
+    if (site.eta_m3 == null) assert.equal(prompt.text, t('missingAction'));
+    if (site.beyond_m3 === 0) assert.equal(prompt.text, t('zeroAction'));
+  }
+}
+
+const today = '2025-05-01';
+const visit = {result:'issue', boundary:'matches', date:'2025-04-11', meter:'600',
+  follow:'2025-04-16', meter2:'640'};
+const paired = {...visit, baseline:'2025-04-01', meter0:'500'};
+const readings = meterPeriods(paired, today);
+assert.equal(readings.before, 10);
+assert.equal(readings.after, 8);
+assert.equal(readings.elapsed, 5);
+assert.equal(readings.volume, 40);
+assert.equal(meterPeriods(visit, today).before, null); // prior saved records
+assert.ok(meterPeriods({result:'pending'}, today));
+assert.ok(meterPeriods({result:'clear', date:today}, today));
+for (const change of [{meter:'-5'}, {meter:'xxx'}, {meter:''}, {date:''}, {follow:visit.date},
+  {date:'2025-02-30'}, {follow:'2025-05-02'}, {meter2:'590'}, {meter0:'601'}, {baseline:''},
+  {meter0:''}, {baseline:'2025-04-12'}, {baseline:visit.date}, {follow:''}]) {
+  assert.equal(meterPeriods({...paired, ...change}, today), null);
+}
+for (const lang of ['en','ar']) {
+  for (const k of ['startSection','sectionRule','sectionWhy','track','observation','meter0','fieldRates','fieldPrint','gapPlan','findIntro','rates','examplePair'])
+    assert.ok(TX[lang][k]);
+  assert.match(meterText(lang, readings), /20/);
+  assert.match(meterText(lang, meterPeriods({...paired, meter2:'660'}, today)), /20/);
+  assert.doesNotMatch(meterText(lang, meterPeriods({...paired, meter0:'600'}, today)), /Infinity|NaN|%|٪/);
+  assert.ok(meterText(lang, meterPeriods({...paired, meter2:'650'}, today)).includes(words(lang)('equalRate')));
+}
+const common = plan.top.find(site => plan.largest.includes(site));
+const records = new Map([[common, paired], [plan.example, {...visit, result:'clear'}],
+  [plan.extra[0], {...visit, boundary:'merged'}], [plan.extra[1], {...visit, boundary:'unchecked'}],
+  [plan.extra[2], {...visit, result:'revisit'}], [plan.extra[3], {...visit, date:'2026-01-01'}]]);
+const tally = fieldResults(plan, site => records.get(site), today);
+assert.equal(tally.model.done, 2);
+assert.equal(tally.model.issues, 1);
+assert.equal(tally.area.done, 1);
+assert.equal(tally.area.issues, 1);
+assert.equal(tally.paired, 1);
+assert.equal(tally.lower, 1);
+assert.equal(tally.flagged, 2);
+console.log('Checked bilingual farm prompts, map sections, meter periods and overlapping inspection lists.');

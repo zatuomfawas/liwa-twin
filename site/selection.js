@@ -74,3 +74,22 @@ function closestSite(farms, lon, lat) {
   }
   return [best, Math.sqrt(minSq)];
 }
+
+// Fit the plan view to all pieces of a divided grove. Keep the same frame
+// while switching between the pieces so the grower can compare the outlines.
+function shapeFrame(f, farms) {
+  const family = f.parent ? farms.filter(g => g.parent === f.parent) : [f];
+  const west = Math.min(...family.map(g => g.bbox[0])), south = Math.min(...family.map(g => g.bbox[1]));
+  const east = Math.max(...family.map(g => g.bbox[2])), north = Math.max(...family.map(g => g.bbox[3]));
+  const lon = (west + east) / 2, lat = (north + south) / 2;
+  const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110574;
+  const scale = Math.min(254 / ((east - west) * kx), 122 / ((north - south) * ky));
+  const project = (x, y) => [160 + (x - lon) * kx * scale, 86 + (lat - y) * ky * scale];
+  const neighbors = farms.filter(g => {
+    const [w, s, e, n] = g.bbox;
+    const [x, y] = project(w, n), [x1, y1] = project(e, s);
+    return x < 320 && x1 > 0 && y < 166 && y1 > 0;
+  });
+  const metres = [500, 200, 100, 50, 20, 10, 5, 1].find(v => v * scale <= 70) || 1;
+  return {family, project, neighbors, metres, scale};
+}

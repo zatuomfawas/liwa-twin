@@ -2,18 +2,18 @@
  "name": "Liwa",
  "sample": false,
  "box": [
-  53.74,
-  23.09,
-  53.84,
-  23.16
+  53.735,
+  23.085,
+  53.845,
+  23.165
  ],
  "center": [
-  53.790000000000006,
+  53.79,
   23.125
  ],
- "palms": 82006,
- "palms_in_farms": 72703,
- "farms": 239,
+ "palms": 97181,
+ "palms_in_farms": 86428,
+ "farms": 397,
  "chm_version": "v2",
  "image_years": [
   2016,
@@ -23,92 +23,107 @@
  ],
  "eta_year": 2025,
  "need_m3_per_palm": 50.0,
- "beyond_m3_total": 8469796,
+ "beyond_m3_total": 8204311,
  "need_range": [
   {
    "need": 35,
-   "beyond_m3_total": 9455471,
+   "beyond_m3_total": 9064024,
    "top_ids": [
     26,
-    4,
     57,
+    287,
     82,
-    53,
-    146,
-    5,
     79,
-    68,
-    70
+    53,
+    70,
+    259,
+    122,
+    293
    ],
    "top_kept": 10
   },
   {
    "need": 50,
-   "beyond_m3_total": 8469796,
+   "beyond_m3_total": 8204311,
    "top_ids": [
     26,
-    4,
     57,
+    287,
     82,
-    53,
-    5,
     79,
-    146,
-    68,
-    70
+    53,
+    70,
+    259,
+    122,
+    293
    ],
    "top_kept": 10
   },
   {
    "need": 65,
-   "beyond_m3_total": 7504877,
+   "beyond_m3_total": 7367891,
    "top_ids": [
     26,
-    4,
     57,
+    287,
     82,
-    53,
-    5,
     79,
+    53,
     70,
-    68,
-    146
+    259,
+    122,
+    293
    ],
    "top_kept": 10
   },
   {
    "need": 100,
-   "beyond_m3_total": 5487305,
+   "beyond_m3_total": 5602389,
    "top_ids": [
     26,
-    4,
     57,
     82,
-    53,
+    287,
     79,
-    5,
+    53,
     70,
+    259,
     122,
-    13
+    293
    ],
-   "top_kept": 8
+   "top_kept": 10
   },
   {
    "need": 140,
-   "beyond_m3_total": 3824241,
+   "beyond_m3_total": 4096736,
    "top_ids": [
     26,
-    4,
     57,
     82,
+    287,
     53,
-    70,
     79,
-    5,
+    70,
+    259,
     122,
-    18
+    293
    ],
-   "top_kept": 8
+   "top_kept": 10
   }
- ]
+ ],
+ "measured_farms": 303,
+ "water_box": [
+  53.73991524188214,
+  23.08975707383771,
+  53.84016722758987,
+  23.16009516058427
+ ],
+ "boundary_test": {
+  "joined_sites": 286,
+  "joined_total_m3": 7434550,
+  "visits": 10,
+  "joined_visits": 10,
+  "selected_palms": 10265,
+  "shared_palms": 8945
+ }
 }

@@ -60,7 +60,7 @@ function render() {
   $('#picAct').alt = t('picActAlt', {n: fmt(RULES.top)}); $('#capAct').textContent = t('capAct', {n: fmt(RULES.top)});
 
   // the checks, worked out once: the hand counts, ours against WaPOR, the need tried at each value
-  const c = D.checks || {}, rows = (c.palms || []).map(x => [x, D.farms.find(f => String(f.id) === String(x.farm))]).filter(([x, f]) => f && x.by_hand > 0);
+  const c = D.checks || {}, rows = historicalChecks(c, D.farms);
   const k = rows.length, twin = rows.reduce((s, [, f]) => s + f.palms, 0), hand = rows.reduce((s, [x]) => s + x.by_hand, 0);
   const W = c.water || {}, water = W.ours_mm > 0 && W.wapor_mm > 0 && W.year ? W : null;
   const ck = {k: fmt(k), farmsN: N.farms(k), years: y || '', found: hand ? fmt(Math.round(twin / hand * 100)) : null,
@@ -71,7 +71,7 @@ function render() {
   // how it works: the key to the three words, then the five steps along the transect
   $('#tagKey').innerHTML = ['C', 'E', 'A'].map(x => `<span>${tag(x)}<span>${TX[lang].tagKeys[x].split('{need}').join(need)}</span></span>`).join('');
   const vals = !M || !D.farms.length ? null : {palms: fmt(M.palms), palmsN: N.palms(M.palms), farms: fmt(D.farms.length), farmsN: N.farms(D.farms.length),
-    inFarms: fmt(M.palms_in_farms ?? D.farms.reduce((s, f) => s + f.palms, 0)),
+    measured: fmt(measured.length), inFarms: fmt(M.palms_in_farms ?? D.farms.reduce((s, f) => s + f.palms, 0)),
     eta: measured.length ? m3(measured.reduce((s, f) => s + f.eta_m3, 0)) : null, beyond: measured.length ? m3(beyondAll) : null, need};
   // a figure from a howRes line: the value set large, the rest of the line under it
   const res = i => {
@@ -118,6 +118,14 @@ function render() {
       ${more([`${t('checkWater', {year: W.year, ours: fmt(W.ours_mm), theirs: fmt(W.wapor_mm)})} ${waterGap(W, t)}`,
         t('confRule', {hHa: hc.ha, hHaN: N.hectares(hc.ha), hP: fmt(hc.pixels), mHa: mc.ha, mHaN: N.hectares(mc.ha), mP: fmt(mc.pixels)})])}</div>`;
   }
+  const boundary = M?.boundary_test;
+  if (boundary?.selected_palms && boundary.visits === boundary.joined_visits && boundary.visits === top.length) {
+    const example = top.find(f => f.parent && D.farms.some(g => g !== f && g.parent === f.parent));
+    const link = example ? `<p><a class="link" href="${mapLink('&farm=' + example.id + '&shape=1')}">${t('shapeLink', {id: example.id})}</a></p>` : '';
+    proof += `<div class="block" id="boundaryProof"><h3>${t('shapeQuestion')}</h3>
+      <p class="take">${t('shapeFinding', {selected: fmt(boundary.selected_palms), shared: fmt(boundary.shared_palms)})}</p>
+      <p>${t('shapeMethod', {n: boundary.visits, separate: D.farms.length, joined: boundary.joined_sites})}</p>${link}</div>`;
+  }
   $('#proofBody').innerHTML = proof;
   renderNeed(need, nt);
   $('#heard').innerHTML = TX[lang].heard.map(([q, who, changed]) => `<li><blockquote><p>${q}</p><footer>${who}</footer></blockquote><p class="changed"><b>${t('changedL')}</b> ${changed}</p></li>`).join('');
@@ -143,7 +151,7 @@ function render() {
   const med = D.median, count = {}, keys = ['lookUnsure', 'lookLess', 'lookDense', 'lookSparse'];
   D.farms.forEach(f => { const x = lookKey(f, confidence(f), med, RULES.denseFrom) || 'none'; count[x] = (count[x] || 0) + 1; });
   const n = x => t('lookCount', {n: fmt(count[x] || 0), farmsN: N.farms(count[x] || 0)});
-  $('#lookRule').textContent = med == null ? '' : t('lookAbout');
+  $('#lookRule').textContent = med == null ? '' : [t('lookAbout'), D.cells && sectionMethod(t)].filter(Boolean).join(' ');
   // each line of the rule, with how many farms it goes to, and that share of all the farms as a bar
   const bar = x => `<dd class="n num">${n(x)}<span class="bar" aria-hidden="true"><i style="width:${((count[x] || 0) / Math.max(1, D.farms.length) * 100).toFixed(1)}%"></i></span></dd>`;
   $('#lookList').innerHTML = med == null ? '' : keys.map(x => `<div><dt>${TX[lang].lookIf[x].split('{med}').join(cm(med)).split('{dense}').join(RULES.denseFrom)}</dt>
@@ -157,8 +165,7 @@ function render() {
 const planLink = () => `#planner&lang=${lang}&visits=${D.plan.n}`;
 const siteLink = (f, record = false) => mapLink(`&farm=${f.id}&visits=${D.plan.n}${record ? '&record=1' : ''}`);
 function firstCheck(f) {
-  const key = lookKey(f, confidence(f), D.median, RULES.denseFrom);
-  return key ? t('do' + key.slice(4)) : t(f.beyond_m3 == null ? 'missingAction' : 'zeroAction');
+  return inspectionCheck(f, D.cells, D.median, t).text;
 }
 
 function renderPlan(budget) {
@@ -178,6 +185,7 @@ function renderPlan(budget) {
   $('#match').textContent = t(count === n ? 'sameVisits' : 'equalVisits', {count});
   $('#definition').textContent = t('gapDefinition', {need: RULES.needPerPalm});
   $('#modelScope').textContent = t('modelScope', {year: D.meta?.eta_year || '—', volume: fmt(plan.volume), total: fmt(total)});
+  if (plan.of !== D.farms.length) $('#modelScope').textContent += ' ' + t('coverageLine', {n: plan.of, all: D.farms.length});
   $('#planBars').innerHTML = [['byModel', share], ['byArea', area], ['byChance', random]]
     .map(([key, v]) => `<div><dt>${t(key)}</dt><dd>${v}%</dd><dd class="planTrack" aria-hidden="true"><i style="width:${v}%"></i></dd></div>`).join('');
   const trial = shortlistTest(D.farms, plan);
@@ -191,9 +199,14 @@ function renderPlan(budget) {
     const record = trial.site(example);
     $('#caseTest').textContent = t(record.stable ? 'consistent' : 'varying', rankCopy(lang, record));
   }
-  $('#caseCheck').hidden = $('#caseLink').hidden = !example;
+  $('#caseCheck').hidden = $('#caseLink').hidden = $('#casePair').hidden = $('#areaLink').hidden = !example;
   $('#change').textContent = example ? t('change', {common: n - extra.length, n, id: example.id, rank, size}) : t('noChange');
   if (example) {
+    const other = extra[0];
+    $('#casePair').textContent = t('examplePair', {first: example.id, second: other.id,
+      small: example.area_ha, large: other.area_ha, high: fmt(example.beyond_m3), low: fmt(other.beyond_m3)});
+    $('#areaLink').href = siteLink(other);
+    $('#areaLink').textContent = t('areaLink', {id: other.id});
     $('#caseCheck').textContent = firstCheck(example);
     $('#caseLink').href = siteLink(example);
     $('#caseLink').textContent = t('caseLink', {id: example.id});
@@ -244,6 +257,7 @@ function renderPlanMap() {
   picker.value = D.preview ? String(D.farms.indexOf(D.preview)) : '';
   D.shapes.forEach((path, i) => {
     path.classList.toggle('chosen', selected.has(D.farms[i]));
+    path.classList.toggle('unranked', D.farms[i].beyond_m3 == null);
     path.classList.toggle('active', D.farms[i] === D.preview);
   });
   const pointer = $('#pointer');
@@ -263,7 +277,7 @@ function renderPlanMap() {
   }
   const mode = t(area ? 'byArea' : 'byModel');
   $('#gridCap').textContent = mode + ' · ' + t('mapNote');
-  if (focus) $('#gridCap').textContent += ' ' + t(selected.has(focus) ? 'markedIn' : 'markedOut', {id: focus.id});
+  if (focus) $('#gridCap').textContent += ' ' + t(focus.beyond_m3 == null ? 'unranked' : selected.has(focus) ? 'markedIn' : 'markedOut', {id: focus.id});
   $('#preview').hidden = !D.preview;
   if (!D.preview) { $('#gridCap').textContent += ' ' + t('previewLabel'); return; }
   const gap = focus.beyond_m3 == null ? t('previewNone') : t('previewGap', {v: fmt(focus.beyond_m3)});
@@ -295,6 +309,11 @@ function adjust(n) {
 $('#visits').oninput = e => adjust(+e.target.value);
 $('#fewer').onclick = () => adjust(D.visits - 1);
 $('#extra').onclick = () => adjust(D.visits + 1);
+$('#exportPlan').onclick = () => {
+  if (!D.plan) return;
+  const sites = D.plan.top;
+  downloadBoundaries(`liwa-priority-${sites.length}-${lang}`, siteGeoJSON(sites, D.meta, lang, sites, firstCheck));
+};
 $('#copyPlan').onclick = async () => {
   const url = new URL(planLink(), location.href).href;
   try { await navigator.clipboard.writeText(url); $('#planStatus').textContent = t('copied'); }
@@ -304,38 +323,46 @@ $('#copyPlan').onclick = async () => {
 // One inspection in the overlap counts for both methods. Unresolved visits have no verdict.
 function renderOutcomes() {
   if (!D.plan || !$('#field').open) return;
-  const {top, largest, n} = D.plan;
   const el = $('#outcomes');
-  const results = new Map();
-  const today = new Date().toLocaleDateString('sv-SE', {timeZone: 'Asia/Dubai'});
+  let results;
   try {
-    for (const f of new Set([...top, ...largest])) {
-      const record = JSON.parse(localStorage.getItem(visitKeyFor(f)));
-      if (record?.date && record.date <= today && ['issue', 'clear'].includes(record.result)) results.set(f, record.result);
-    }
+    results = fieldResults(D.plan, f => JSON.parse(localStorage.getItem(visitKeyFor(f))));
   } catch { el.textContent = t('fieldBlocked'); return; }
-  if (!results.size) { el.textContent = t('fieldEmpty'); return; }
-  el.innerHTML = [['byModel', top], ['byArea', largest]].map(([key, sites]) => {
-    const done = sites.filter(f => results.has(f)).length, issues = sites.filter(f => results.get(f) === 'issue').length;
-    return `<div><b>${t(key)}</b><span class="num">${t('fieldTally', {n, done, issues})}</span></div>`;
-  }).join('');
+  const {model, area, flagged, paired, lower} = results;
+  el.textContent = '';
+  if (model.done || area.done) {
+    el.innerHTML = [['byModel', model], ['byArea', area]].map(([key, tally]) =>
+      `<div><b>${t(key)}</b><span class="num">${t('fieldTally', tally)}</span></div>`).join('');
+  } else if (!flagged) el.textContent = t('fieldEmpty');
+  if (flagged) el.append(t('flagged', {n: flagged}));
+  if (paired) {
+    const rates = document.createElement('p');
+    rates.textContent = t('fieldRates', {done: paired, lower});
+    el.append(rates);
+  }
 }
 $('#field').ontoggle = renderOutcomes;
 addEventListener('pageshow', renderOutcomes);
 addEventListener('storage', renderOutcomes);
 
 // Blank field sheet: only public map data goes into print or PDF, never local records.
-$('#printPlan').onclick = () => {
-  const {n, top} = D.plan;
-  const rows = top.map(f => `<tr><td><a href="${siteLink(f)}">${f.id}</a></td>
-    <td dir="ltr">${f.center[1].toFixed(5)},<br>${f.center[0].toFixed(5)}</td><td>${firstCheck(f)}</td><td></td></tr>`).join('');
-  $('#fieldSheet').innerHTML = `<h1>${t('printTitle')} · ${n}</h1><p>${t('checkSite')}</p>
+function printSheet(compare) {
+  const {top, extra} = D.plan;
+  // Hide strategy membership, rank and different prompts from the comparison checklist.
+  const sites = compare ? [...top, ...extra].sort((a, b) => a.id - b.id) : top;
+  const rows = sites.map(f => `<tr><td><a href="${siteLink(f)}">${f.id}</a></td>
+    <td dir="ltr">${f.center[1].toFixed(5)},<br>${f.center[0].toFixed(5)}</td>${compare ? '' : '<td>' + firstCheck(f) + '</td>'}<td></td></tr>`).join('');
+  const headers = compare ? ['siteId','printLocation','fieldPrompt'] : ['siteId','printLocation','printCheck','printNotes'];
+  $('#fieldSheet').innerHTML = `<h1>${t(compare ? 'fieldTitle' : 'printTitle')} · ${sites.length}</h1>
+    <p>${t(compare ? 'fieldCheck' : 'checkSite')}</p>
     <p>${t('sourceLine', {years: years() || '—', year: D.meta?.eta_year || '—'})}</p>
-    <table><thead><tr>${['siteId','printLocation','printCheck','printNotes'].map(key => `<th>${t(key)}</th>`).join('')}</tr></thead>
+    <table><thead><tr>${headers.map(key => `<th>${t(key)}</th>`).join('')}</tr></thead>
     <tbody>${rows}</tbody></table><p>${t('aboveIncl')}</p>`;
   document.body.classList.add('printPlan');
   window.print();
-};
+}
+$('#printPlan').onclick = () => printSheet(false);
+$('#printComparison').onclick = () => printSheet(true);
 addEventListener('afterprint', () => document.body.classList.remove('printPlan'));
 
 /* a figure's word: Counted, Estimated or Assumed (the same three words on the map) */
@@ -388,7 +415,7 @@ function renderStrip(share, top, total) {
   const nums = (a, b) => `<p class="snums num"><span>${t('stripTop', {n: fmt(share.n), farmsN: N.farms(share.n), p: a})}</span><span>${t('stripRest', {m: fmt(m), p: b})}</span></p>`;
   el.innerHTML = `<figcaption class="vh">${t('stripAlt', {n: fmt(share.n), farmsN: N.farms(share.n), pf: share.p, pw: share.share, m: fmt(m), rw: +(100 - share.share).toFixed(1)})}</figcaption>
     <div class="srow" aria-hidden="true"><p class="sl">${t('stripFarms')}</p>
-      <div class="sbar"><span class="top" style="--w:${pf.toFixed(2)}%">${slices(top.map(() => 1))}</span><span class="rest"></span></div>${nums(share.p, 100 - share.p)}</div>
+      <div class="sbar"><span class="top" style="--w:${pf.toFixed(2)}%">${slices(top.map(() => 1))}</span><span class="rest"></span></div>${nums(share.p, +(100 - share.p).toFixed(1))}</div>
     <div class="srow" aria-hidden="true"><p class="sl">${t('stripWater')}</p>
       <div class="sbar water"><span class="top" style="--from:${pf.toFixed(2)}%;--to:${pw.toFixed(2)}%">${slices(top.map(f => f.beyond_m3))}</span><span class="rest"></span></div>${nums(share.share, +(100 - share.share).toFixed(1))}</div>`;
   if (grown || still.matches) { el.classList.add('grown'); return; }
@@ -523,8 +550,8 @@ addEventListener('hashchange', () => {
 
 (async () => {
   const get = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [meta, farms, checks] = await Promise.all([get('data/meta.json'), get('data/farms.json'), get('data/checks.json')]);
-  Object.assign(D, {meta, farms: farms || [], checks});
+  const [meta, farms, checks, cells] = await Promise.all(['meta', 'farms', 'checks', 'cells'].map(name => get('data/' + name + '.json')));
+  Object.assign(D, {meta, farms: farms || [], checks, cells});
   D.farms.forEach(f => { f.depth = depthMmOf(f); });
   render(); remember(); jump();
 })();

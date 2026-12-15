@@ -2,7 +2,7 @@
 
 Paste into the Earth Engine Code Editor (code.earthengine.google.com) and press Run.
 
-How it works, for the same box as Step 2:
+How it works, for the original scan or its extension:
   1. Every clear Landsat 8 and 9 picture of the year gives the ground's temperature (thermal band,
      100 m, delivered by USGS at 30 m) and its greenness (NDVI, 30 m). Cloud, cloud shadow, cirrus,
      missing heat readings and ground colder than 285 K are removed, and a picture is used only if
@@ -30,7 +30,11 @@ evaporation (L1-AETI-D) is stored in mm a day. The Console checks both on every 
 */
 
 // ---------- settings ----------
-var BOX = ee.Geometry.Rectangle([53.74, 23.09, 53.84, 23.16]);   // WEST, SOUTH, EAST, NORTH: the same box as Step 2
+// Keep the published reference area as the default. Recheck both comparison
+// values and the correlation after changing the region or year.
+var WIDE = false;
+var BOX = ee.Geometry.Rectangle(WIDE ? [53.735, 23.085, 53.845, 23.165] : [53.74, 23.09, 53.84, 23.16]);
+var SUFFIX = WIDE ? '_wide' : '';
 var YEAR = 2025;                 // if the Console says WaPOR has fewer than 36 dekads for it, set 2024
 var MAX_CLOUD = 40;              // % cloud over the whole Landsat scene; the box itself is checked below
 var MIN_CLEAR = 0.5;             // share of the box that must be clear for a picture to count
@@ -199,11 +203,11 @@ Map.addLayer(waporActual.clip(BOX), {min: 0, max: 2500, palette: PALETTE}, 'FAO 
 Map.addLayer(ee.Image().paint(ee.FeatureCollection([ee.Feature(BOX)]), 0, 2), {palette: ['ffffff']}, 'Your box');
 Export.image.toDrive({
   image: etaYear.unmask(-9999).toFloat(),
-  description: 'liwa_eta_' + YEAR,
+  description: 'liwa_eta_' + YEAR + SUFFIX,
   region: BOX, scale: 30, crs: 'EPSG:4326', maxPixels: 1e9, fileFormat: 'GeoTIFF'
 });
 Export.image.toDrive({
   image: waporActual.clip(BOX).unmask(-9999).toFloat(),
-  description: 'liwa_wapor_aeti_' + YEAR,
+  description: 'liwa_wapor_aeti_' + YEAR + SUFFIX,
   region: BOX, scale: 300, crs: 'EPSG:4326', maxPixels: 1e9, fileFormat: 'GeoTIFF'
 });

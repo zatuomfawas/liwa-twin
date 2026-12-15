@@ -311,6 +311,7 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 #siteMap{width:100%;display:block;background:var(--night);color:var(--on-map);direction:ltr}
 #siteMap path{fill:var(--on-map-2);opacity:.45;cursor:pointer;transition:opacity .15s ease}
 #pointer{pointer-events:none}
+#siteMap path.unranked{fill:transparent;stroke:var(--on-map-2);stroke-width:1;vector-effect:non-scaling-stroke}
 #siteMap path.active,#siteMap path:hover{stroke:var(--on-map);stroke-width:2;opacity:1;vector-effect:non-scaling-stroke}
 #mapFarm{color-scheme:light;border:1px solid var(--ink-2);border-radius:0;padding-inline:var(--s3);width:100%;min-height:var(--tap);
   margin-top:var(--s3);font:400 var(--t-read)/var(--l-read) var(--text);color:var(--ink);background:var(--paper)}
@@ -322,16 +323,17 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 #siteMap path.chosen{fill:var(--water-on-night);opacity:1;stroke:var(--water-on-night);stroke-width:1;vector-effect:non-scaling-stroke}
 #siteMap .pointer{stroke:currentColor;fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke}
 #siteMap text{fill:currentColor;font:400 var(--t-name)/1 var(--text);paint-order:stroke;stroke:var(--night);stroke-width:5;stroke-linejoin:round}
-.planActions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s5);margin-top:var(--s5)}
+#planner .gapPlan{margin-top:var(--s5)}
+.planActions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s5);margin-top:var(--s2)}
 .planActions .link,#planStatus,#extraSites{font:400 var(--t-body)/var(--l-body) var(--text);overflow-wrap:anywhere}
 #case{margin-top:var(--s6);padding-top:var(--s5);border-top:1px solid var(--rule);display:grid;grid-template-columns:1fr 2fr;gap:var(--s4)}
 #case p{max-width:34em}
-#caseCheck,#caseTest{margin-top:var(--s2)}
+#caseCheck,#caseTest,#casePair{margin-top:var(--s2)}
 #caseTest{color:var(--water-ink)}
 #stability{margin-top:var(--s4);text-wrap:pretty}
 #stability a{display:inline-flex;align-items:center;min-height:var(--tap)}
 #needBlock{scroll-margin-top:calc(var(--tap) * 2 + var(--s5))}
-#caseLink,#extraSites a{display:inline-flex;align-items:center;min-height:var(--tap);margin-inline-end:var(--s4)}
+#caseLink,#areaLink,#extraSites a{display:inline-flex;align-items:center;min-height:var(--tap);margin-inline-end:var(--s4)}
 #caseLink{font-weight:700}
 #outcomes{padding-block:var(--s3);border-block:1px solid var(--rule)}
 #outcomes div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:var(--s2)}
@@ -542,20 +544,28 @@ html{scroll-behavior:smooth}
           </div>
           </div>
         </div>
+        <h3 class="take gapPlan" data-t="gapPlan"></h3>
         <div class="planActions">
           <a id="startBtn" class="btn" href="index.html"></a>
           <button type="button" class="link" id="printPlan" data-t="printPlan"></button>
           <button type="button" class="link" id="copyPlan" data-t="sharePlan"></button>
+          <button type="button" class="link" id="exportPlan" data-t="exportPlan"></button>
           <span id="planStatus" role="status"></span>
         </div>
         <div class="case" id="case">
           <h3 class="take" data-t="changeH"></h3>
-          <div><p id="change"></p><p id="caseTest" hidden></p><p id="caseCheck"></p><a id="caseLink" href="index.html"></a></div>
+          <div>
+            <p id="change"></p><p id="casePair" hidden></p>
+            <p id="caseTest" hidden></p><p id="caseCheck"></p>
+            <a id="caseLink" href="index.html"></a>
+            <a id="areaLink" href="index.html" hidden></a>
+          </div>
         </div>
         <details class="more" id="field">
           <summary data-t="fieldH"></summary>
           <p data-t="compareNote"></p>
           <p id="fieldSummary"></p>
+          <button type="button" class="link" id="printComparison" data-t="fieldPrint"></button>
           <div id="extraSites"></div>
           <p data-t="fieldWhy"></p>
           <div id="outcomes"></div>

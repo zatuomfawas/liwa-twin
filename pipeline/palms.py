@@ -23,6 +23,7 @@ import rasterio
 from rasterio.merge import merge
 from rasterio.warp import transform, transform_bounds
 from scipy import ndimage
+from scipy.spatial import cKDTree
 
 V2 = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3"
 V1 = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float"
@@ -72,6 +73,8 @@ def open_tiles(box, base_v2, base_v1):
             print(f"  CHMv2 tile {key}: opened")
         except rasterio.errors.RasterioIOError:
             print(f"  CHMv2 tile {key}: not found")
+    if sources and len(sources) != len(tiles_for(box, 10)):
+        sys.exit("Incomplete CHMv2 coverage. Retry before exporting this box.")
     if not sources:
         version = "v1"
         for key in tiles_for(box, 9):
@@ -126,10 +129,37 @@ def find_peaks(chm, px_m):
     return rows, cols, heights
 
 
+def extend_scan(path, box, version, lons, lats, hs, years):
+    """Keep the first export in its original order, adding only new coverage."""
+    with open(os.path.splitext(path)[0] + "_info.json") as src:
+        info = json.load(src)
+    w, s, e, n = info['box']
+    if not (box[0] <= w < e <= box[2] and box[1] <= s < n <= box[3]):
+        raise ValueError("The expanded box must include the original box")
+    if (version, MIN_HEIGHT, MIN_GAP) != (info['chm_version'], info['min_height_m'], info['min_gap_m']):
+        raise ValueError("Canopy source or detection settings differ from the original scan")
+    with open(path) as src:
+        original = np.array([(float(r['lon']), float(r['lat']), float(r['height_m']))
+                             for r in csv.DictReader(src)])
+    if len(original) != info['palms'] or not len(original):
+        raise ValueError("Inconsistent base scan")
+    outside = (lons < w) | (lons > e) | (lats < s) | (lats > n)
+    extra = np.column_stack((lons[outside], lats[outside], hs[outside]))
+    # The grid origin can move by a fraction of a pixel. Do not duplicate a
+    # detection along the old edge when the new pixel centre lands outside.
+    scale = [111320 * math.cos(math.radians((s+n)/2)), 110574]
+    distance, _ = cKDTree(original[:, :2] * scale).query(extra[:, :2] * scale)
+    merged = np.vstack([original, extra[distance >= MIN_GAP]])
+    if tiles_for(box, 10) == tiles_for(info['box'], 10):
+        years = sorted(set(years) | set(info.get("image_years", [])))
+    return (*merged.T, years, info.get("base_count", len(original)))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--box", nargs=4, type=float, metavar=("WEST", "SOUTH", "EAST", "NORTH"), required=True,
                     help="longitude and latitude of the box edges, for example 53.74 23.09 53.84 23.16")
+    ap.add_argument("--extend", help="existing palms CSV whose IDs and sampling grid should be retained")
     ap.add_argument("--out", default="work/palms_raw.csv")
     ap.add_argument("--v2", default=V2, help=argparse.SUPPRESS)
     ap.add_argument("--v1", default=V1, help=argparse.SUPPRESS)
@@ -172,15 +202,22 @@ def main():
     lons, lats, hs = np.array(lons), np.array(lats), np.array(hs)
     inside = (lons >= box[0]) & (lons <= box[2]) & (lats >= box[1]) & (lats <= box[3])
     lons, lats, hs = lons[inside], lats[inside], hs[inside]
+    years = image_dates(box, a.v2) if version == "v2" else []
+    base_count = None
+    if a.extend:
+        if os.path.realpath(a.extend) == os.path.realpath(a.out):
+            sys.exit("Choose a separate --out path to preserve the original scan.")
+        lons, lats, hs, years, base_count = extend_scan(a.extend, box, version, lons, lats, hs, years)
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     with open(a.out, "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["lon", "lat", "height_m"])
         for lo, la, h in zip(lons, lats, hs):
             w.writerow([f"{lo:.7f}", f"{la:.7f}", f"{h:.1f}"])
-    years = image_dates(box, a.v2) if version == "v2" else []
     info = {"box": box, "chm_version": version, "palms": int(len(lons)), "image_years": years,
             "min_height_m": MIN_HEIGHT, "min_gap_m": MIN_GAP, "seconds": round(time.time() - t0)}
+    if base_count:
+        info["base_count"] = base_count
     with open(os.path.splitext(a.out)[0] + "_info.json", "w") as fh:
         json.dump(info, fh, indent=1)
     print(f"\nFound {len(lons):,} palms in {time.time() - t0:.0f} s. Saved {a.out}")

@@ -5,15 +5,18 @@ loud at least twice before the day.
 
 ## What the judges are looking for
 
-The Tatweer site gives no scoring sheet yet ("final judging criteria will be announced closer to the
-event"). It does give us four things to go on:
+Tatweer’s [Edition 2 FAQ](https://tatweerhackathon.com/faq) says final criteria will be announced later.
+Use the published challenge and submission requirements to decide what to show.
 
-- **The Track 1 brief.** A strong entry shows "what you are protecting, what threatens it, and evidence
-  that your solution reduces the harm". Answer those three, in that order, every time: in the pitch,
-  on the About page (the cover paragraph and its two bars, then Proof and Limits) and in the README.
-- **Milestone 3 (15 Dec) and the final submission (19 Dec) are pass or fail.** They need a working core,
-  tested with at least 2 real people, and then the working MVP with all its proof. Miss either and we do
-  not go on.
+- The [Environment brief](https://tatweerhackathon.com/hackathon) asks teams to show what is at risk,
+  why it matters and evidence of reduced harm. Show one local problem through both users.
+  Start with groundwater demand, then show how Farm 53’s grower and the field team decide what
+  to inspect. Describe the modeled comparison and the outstanding field test separately.
+- The [schedule](https://tatweerhackathon.com/schedule) makes the 15 December milestone and
+  19 December submission pass or fail. The first requires a working core tested with at least
+  two real people. The final submission requires a working MVP and all proof by 23:59 UAE time.
+  Keep the original tester evidence, dates and observed results with the team. Automated checks
+  establish that the software runs. They cannot replace user testing or meter observations.
 - **Only the top 10 teams present in person.** Judging is 21 to 23 Dec and the top 10 are named on 23 Dec,
   so the judges first meet us through the submission: the README's "For the judges" section, the site
   and the commit history. Submissions are in English.
@@ -28,16 +31,16 @@ The words are a guide: say them in your own way.
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 0:00 | Opening | “Imagine you have ten visits to check irrigation across 239 sites. Liwa Twin maps water loss from space and gives you a list of farms with a first check at each stop. Those ten sites account for nearly half of the water gap in our model.” |
-| 0:15 | Explore the 3D map. Let the count finish. | “Each light marks a possible palm. We found 82,006 in this part of Liwa. About 73,000 form 239 farm clusters. Their boundaries come from canopy patterns.” |
-| 0:40 | Compare visit plans. Toggle By farm size, then By water gap. | “We estimate how much water leaves plants and soil as vapour. For each farm we subtract an assumed 50 cubic metres per palm per year and rank positive differences. Our ten sites cover 49.4% of that modeled volume. The ten largest cover 40.7%. By size, it takes fifteen visits to reach our share. Watch Farm 82 move from seventeenth to fourth.” |
-| 1:10 | Inspect Farm 82. Fly down. | “Farm 82 stays fourth under all five assumptions we tested for palm use. Spread its annual gap across the site and the water would be 2.21 metres deep. Other plants and soil contribute. We cannot tell how much was pumped or could safely be saved.” |
-| 1:40 | Back up. Open Inspection record. | “An Al Dhafra farm manager asked for a practical first step. Here we’d look for wet bare soil, weeds and other crops that might explain the gap. Confirm the boundary, review salinity and log what the grower finds. The report keeps the findings separate from the estimate.” |
-| 2:05 | About, Proof | “Our canopy pictures predate the water map. Our counts differ from eight historical hand counts by 31% on average. Our water estimate is 69% higher than WaPOR. When we increase counts and lower water estimates using both comparisons, eight of the ten sites stay on our list.” |
-| 2:35 | Plan visits, Test the shortlist in the field | “We have yet to verify water savings. Our next test compares confirmed issues per visit with choosing sites by size. Then we would follow up with comparable meter readings.” |
-| 2:50 | Switch to Arabic. | “A field team can use this on a phone in either language. Which ten sites would you visit?” |
+| 0:00 | Opening | “Liwa’s farms depend on groundwater. When a grower has time for one irrigation check, where should they start? When a field team has ten visits, which sites should they choose?” |
+| 0:15 | Find my farm → Try Farm 53 | “We compare annual water loss to air with an assumed 50 cubic metres per detected palm. Here the gap per hectare is higher than at all 40 sites with the closest palm densities.” |
+| 0:35 | Show the area on the boundary map | “The northeast stands out. Estimated water loss there was 19% above this site’s average in 2025. Other crops or wet soil could explain it. The grower can check this area and confirm whether the outline matches the irrigated plot.” |
+| 1:00 | Track meter readings | “The grower can record what they found. Three dated readings on the same meter give average daily use before and after the visit. Conditions such as the weather, salinity and crops matter. We have yet to verify savings.” |
+| 1:25 | Plan inspections across Liwa → By farm size → By water gap | “With ten visits, choosing by size covers 33% of the modeled gap. Liwa Twin covers 38.9%. Farm 53 moves from seventeenth by size to sixth by gap. Farm 146 is nearly four times larger but has a smaller gap.” |
+| 1:55 | Proof | “Of 397 mapped sites, 303 have full water coverage. Our detections differ from eight earlier hand counts by 31% on average. Our regional water estimates are 69% higher than WaPOR’s. We show these uncertainties because the satellite can only suggest where to investigate.” |
+| 2:25 | Plan visits → Test the shortlist in the field | “Ranking by the gap naturally maximizes coverage. The real test is whether each visit finds more irrigation issues. The lists overlap, so we can test both with 15 sites. Give inspectors the same questions, without the rankings. Count only checks with confirmed outlines and completed outcomes.” |
+| 2:50 | Switch to Arabic | “A grower and a field team can do this on a phone in either language. The next piece of evidence is a real field result.” |
 
-For a short slot, choose **Watch demo** or open `index.html#demo=1&lang=en`. Pause on Farm 82, then show the team how to print a field sheet. The model ranks sites by its own metric. The field test is whether the new list finds more actionable issues per visit.
+For a short slot, choose **Watch demo** or open `index.html#demo=1&lang=en`. Pause on Farm 53, then show the team how to print a field sheet. The model ranks sites by its own metric. The field test is whether the new list finds more actionable issues per visit.
 
 ## Questions to expect, and honest answers
 
@@ -51,8 +54,8 @@ Judges reward a team that knows its limits. Say the limit before they find it.
   one. It is shown on screen.
 - **"Your water is higher than WaPOR's."** Yes, 2,456 mm against 1,454 mm in 2025, but the two maps agree on
   which areas are wetter (correlation 0.77). The regional correlation cannot verify farm rankings.
-- **"How would a farm owner use this?"** They open their farm (a link like `#farm=26` opens it straight),
-  see how it compares, and read what to check first.
+- **"How would a farm owner use this?"** They can open `#farm=53&grower=1`, compare with similar
+  sites, check the highlighted part of their farm and record meter readings before and after a visit.
 - **"What would you do next?"** Bring in the newest tree map when it comes out, repeat counts on corrected outlines and compare visits against the area baseline.
 - **"Did you build this during the hackathon?"** Yes. Show the commit history.
 
@@ -73,6 +76,10 @@ Judges reward a team that knows its limits. Say the limit before they find it.
   holds only real counts. Ask a teammate who reads Arabic to check the new Arabic first (see below).
 
 ## New Arabic to check
+
+Try the farmer path in Arabic using `مزرعة ٥٣`. Check that the northeast remains on the upper
+right of the north-up sketch. Read the comparison, field questions and daily rates aloud.
+Use a clean browser profile for practice readings. Keep practice records out of submission proof.
 
 In `site/shared.js`, the `ar` block, from the About rebuild: `abLead`, `strip*`, `q*` (the four questions), `navLimits`, `methodsH`, `methods`,
 `palmsH`, `proofWhy`, `waterH`, `needIf*`, `need*` (new: `needMostly`; `needIfLead` and `methods` reworded), `heard*`, `changedL`, `roles`, `start*`, `abWhatIf*`, `limitList`; on the map `week` (now one line on the sheet),

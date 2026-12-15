@@ -12,7 +12,7 @@ from shapely import Polygon, contains_xy
 from rasterio.transform import from_origin
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "pipeline"))
-from palms import quadkey, find_peaks          # noqa: E402
+from palms import quadkey, find_peaks, extend_scan          # noqa: E402
 from farms import find_farms, palm_context, farm_water, cap_check, need_what_if, NEED_RANGE   # noqa: E402
 from cells import farm_cells                           # noqa: E402
 
@@ -91,6 +91,33 @@ check(len(rings) == 1 and (joined == 0).all() and
 check(len(pieces) == 2 and sorted(np.bincount(split)) == [30, 30],
       "edge-only sensitivity test separates the two rows")
 
+# Two planted squares joined by a single row of trees are separate inspection targets.
+groves = [(offset + i * 8, j * 8) for offset in (0, 160) for i in range(13) for j in range(13)]
+bridge = [(i, 48) for i in range(104, 160, 8)]
+xx, yy = np.array(groves + bridge).T
+lng, latitude = lon0 + xx/kx, lat0 + yy/ky
+separate, blocks = find_farms(lng, latitude)
+_, connected = find_farms(lng, latitude, refine=False)
+check(len(blocks) == 2 and len(connected) == 1 and (separate >= 0).all(),
+      "a thin connecting row cannot merge two broad groves")
+check(len(set(separate[:169])) == len(set(separate[169:338])) == 1 and separate[0] != separate[169],
+      "each broad interior remains a single site")
+anchored, _ = find_farms(lng, latitude, base_count=len(groves))
+check(anchored[0] == 0 and anchored[169] == 1, "new detections preserve the two original site IDs")
+
+# Keep light IDs on the base scan and drop a duplicate just beyond its eastern edge.
+with tempfile.TemporaryDirectory() as tmp:
+    import json
+    from pathlib import Path
+    path = Path(tmp) / "base.csv"
+    path.write_text("lon,lat,height_m\n53.749999,23.12,7\n")
+    (path.parent / "base_info.json").write_text(json.dumps(dict(
+        box=[53.74, 23.1, 53.75, 23.13], palms=1, chm_version="v2", min_height_m=3, min_gap_m=3)))
+    extended = extend_scan(str(path), [53.73, 23.1, 53.76, 23.13], "v2",
+                           np.array([53.741, 53.750001, 53.751]), np.full(3, 23.12), np.full(3, 9), [])
+    check(extended[0].tolist() == [53.749999, 53.751] and extended[-1] == 1,
+          "extension carries old IDs across the edge without duplicate crowns")
+
 # 4. water: a made-up yearly water map of 1,000 mm everywhere, with one no-data pixel
 with tempfile.TemporaryDirectory() as tmp:
     path = os.path.join(tmp, "eta.tif")
@@ -109,6 +136,9 @@ with tempfile.TemporaryDirectory() as tmp:
     check(palm_context(outside_x, outside_y, [[1]])["groups"] == [[[1, None]]],
           "small group details work without a water export")
     water = farm_water(path, outlines[:1])
+    edge = [(west-d, north-d), (west+4*d, north-d), (west+4*d, north-4*d), (west-d, north-4*d)]
+    check(farm_water(path, [(edge, 0)])[0] == (None, None),
+          "never extrapolate a partial raster onto the rest of the farm")
     mm = water[0][0]
     check(mm is not None and abs(mm - 1000) < 1, f"water: farm average {mm:.0f} mm (expected 1,000)")
 

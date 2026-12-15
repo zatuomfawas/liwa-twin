@@ -42,11 +42,13 @@ const firstLang = ((navigator.languages && navigator.languages[0]) || navigator.
 let lang = ['ar', 'en'].includes(HASH.get('lang')) ? HASH.get('lang') : firstLang.startsWith('ar') ? 'ar' : 'en';
 function remember() {
   const p = new URLSearchParams({lang});
+  if (S.grower) p.set('grower', '1');
   if (S.showTop && !hasSelection()) p.set('show', 'top');
   if (CONFIG.top !== RULES.top) p.set('visits', CONFIG.top);
   if (wet()) p.set('mode', S.mode);
   if (S.palm >= 0) p.set('palm', S.palm + 1);
   else if (S.selected >= 0) p.set('farm', S.farms[S.selected].id);
+  if (S.selected >= 0 && shapePanel.open) p.set('shape', '1');
   history.replaceState(null, '', `#${p}`);
 }
 const t = (k, v = {}) => words(lang)(k, v);
@@ -146,7 +148,7 @@ const PERSON = (() => {
 /* ---------- state ---------- */
 const S = {meta: null, farms: [], palm: -1, context: new Map(), n: 0, lon: null, lat: null, h: null, farm: null, pos: null, tint: null, grid: new Map(),
   view: {...CONFIG.start, longitude: 54.3, latitude: 24.0}, near: [], selected: -1, mode: 'palms', entered: false, hinted: false,
-  stage: 'intro', legendOpen: false, reticle: 0, liwaH: 0, placed: false,
+  stage: 'intro', grower: false, finding: false, legendOpen: false, reticle: 0, liwaH: 0, placed: false,
   palmsAlpha: 0, waterAlpha: 0, depthAlpha: 0, depthRise: 0, sheetAlpha: 0, sheetFade: 1, etoDay: null, etoYear: null, etoYr: null,
   dist: null, ranked: null, waterOpens: 0, bloomR: Infinity, rise: 0, risePending: false, checks: null, story: 0};
 const terrainExt = new TerrainExtension(), filterExt = new DataFilterExtension({filterSize: 1});
@@ -271,7 +273,8 @@ function layers() {
   if (!S.n) return out;
   const sel = S.farms[S.selected], palmsOn = S.palmsAlpha * (1 - S.waterAlpha) * (1 - 0.2 * S.depthAlpha);   // one meaning per view
   // inside the chosen farm: its 30 m squares against its own average (not in the depth view, where its column stands)
-  const inside = sel && !close && S.mode !== 'depth' ? insideCells(sel) : null;
+  const reviewing = sel && shapePanel.open && S.mode === 'palms';
+  const inside = sel && !reviewing && !close && S.mode !== 'depth' ? insideCells(sel) : null;
   out.push(
     // each farm's water as a flat colour, unlit so the light doesn't grey it (CONFIG.farmWater says how it meets
     // the land). Up close it goes, and only the chosen farm stands in its sheet.
@@ -322,6 +325,11 @@ function layers() {
       getOrientation: i => [((i * 7919) % 7) - 3, (i * 137.5) % 360, 0],
       getColor: i => [S.tint[i * 3], S.tint[i * 3 + 1], S.tint[i * 3 + 2], 255],
       material: {ambient: 0.5, diffuse: 0.75, shininess: 10, specularColor: [30, 30, 25]}, pickable: true}));
+  if (sel && !close && !S.story) {
+    out.push(new PathLayer({id: 'selected-boundary', data: [sel], extensions: [terrainExt],
+      terrainDrawMode: 'offset', getPath: f => f.lifted, getColor: [245, 207, 95, 255],
+      widthUnits: 'pixels', getWidth: 2, parameters: {depthCompare: 'always', depthWriteEnabled: false}}));
+  }
   // The ring follows the exact crown on the terrain, even outside a mapped site.
   if (S.palm >= 0 && !S.story && !S.sheetAlpha) {
     const i = S.palm;
@@ -358,6 +366,7 @@ function layers() {
 /* A farm's 30 m squares (site/data/cells.json), each cut to the farm's outline and set to a step from much
    drier (0) to much wetter (4) than the farm's own average (insideSteps, shared.js). null if there are none. */
 function insideCells(f) {
+  if (f.eta_m3 == null) return null;
   if (f.inside !== undefined) return f.inside;
   const c = S.cells, rows = c?.farms?.[f.id];
   const steps = rows?.length >= 4 ? insideSteps(rows.map(r => r[2])) : null;
@@ -788,7 +797,7 @@ $('#mDepth').onclick = () => setMode('depth');
 const picture = v => pictureDate(v, lang);
 function proofLines() {
   const c = S.checks || {}, out = {};
-  const pairs = (c.palms || []).map(x => [x, S.farms.find(f => String(f.id) === String(x.farm))]).filter(([x, f]) => f && x.by_hand > 0);
+  const pairs = historicalChecks(c, S.farms);
   if (pairs.length) {
     const p = pairs.reduce((sum, [x, f]) => sum + Math.abs(f.palms - x.by_hand) / x.by_hand, 0) / pairs.length * 100;
     out.palms = t('checkPalms', {k: fmt(pairs.length), farmsN: NOUNS[lang].farms(pairs.length), p: p < 10 ? p.toFixed(1) : fmt(p)});
@@ -807,7 +816,7 @@ function renderLegend() {
   // the key itself stays; what the depth means, the need and the checks fold behind one link
   $('#legend').innerHTML = `${what}<div class="steps">${TINTS.map(([, c]) => `<span style="background:rgb(${over(c)})"></span>`).join('')}</div>
     <div class="ticks num">${starts.map(x => `<span>${x}</span>`).join('')}</div>
-    <p>${t('keyColour')}</p>${S.mode === 'depth' ? `<p>${t('keyHeight', {n: CONFIG.depthScale})}</p>` : ''}
+    <p>${t('keyColour')}</p>${S.plan && S.plan.of < S.farms.length ? `<p>${t('coverageLine', {n: S.plan.of, all: S.farms.length})}</p>` : ''}${S.mode === 'depth' ? `<p>${t('keyHeight', {n: CONFIG.depthScale})}</p>` : ''}
     <div class="more-only"><p>${t('aboveWhat')}</p><p>${t('keyDepth')}</p><p>${t('needRule', {need: CONFIG.needPerPalm})}</p>${more('water')}</div>
     <button class="link fold" type="button" aria-expanded="${S.legendOpen}">${t(S.legendOpen ? 'legendLess' : 'legendMore')}</button>`;
   $('#legend').classList.toggle('open', S.legendOpen);
@@ -826,6 +835,7 @@ function renderPoint() {
   $('#pointGroup').textContent = t(!n ? 'pointOutside' : n === 1 ? 'pointSingle' : 'pointGroup', {n});
   $('#pointRule').textContent = group ? t('pointRule', {minimum: group.minimum}) : t('pointNoGroup');
   $('#pointCell').hidden = group?.mm == null;
+  $('#noPointCell').hidden = !group || group.mm != null;
   if (group?.mm != null) {
     $('#pointZero').hidden = group.mm !== 0;
     $('#cellTitle').textContent = t('pointCell', {year: S.meta.eta_year});
@@ -844,13 +854,17 @@ function openPalm(i) {
   const target = palmTarget(i, S);
   if (!target) { findMsg(t('pointMissing', {max: S.n})); return; }
   findMsg('');
+  if (S.finding) { openLinked(target.farm, i, true); return; }
   if (S.mode !== 'palms') setMode('palms', true);
   select(target.farm, i);
   focusPalm(i);
 }
 $('#pointNear').onclick = () => { if (outsideSite() && S.nearest[0] >= 0) openFarm(S.nearest[0]); };
 function select(fi, palm = -1) {
+  // A location or place lookup must not replace a newer selection.
+  findRequest++;
   const card = $('#card');
+  if (S.selected !== fi) shapePanel.open = false;
   if (S.selected !== fi || S.palm !== palm) {
     flightRequest++;
     S.rise = 0; S.risePending = false;
@@ -860,6 +874,7 @@ function select(fi, palm = -1) {
   S.palm = palm;
   const visible = hasSelection(), point = outsideSite();
   if (visible && small()) panels().sheet = false;
+  if (visible && S.grower) panels().card = true;
   card.classList.toggle('point', point);
   card.inert = !visible;
   $('#point').hidden = !point;
@@ -963,8 +978,9 @@ function renderCard() {
   $('#cConf .conf').dataset.level = c;
   $('#cConfT').textContent = t('conf', {level: TX[lang].confLevel[c]});
   $('#cNeedRule').textContent = t('needRule', {need: CONFIG.needPerPalm});
-  renderLook(f, c);
+  renderLook(f);
   renderVisit(f);
+  renderBoundary(f);
   renderQuick(f, c, has);
   renderInside(f);
   $('#cAbove').hidden = !(has && f.beyond_m3 > 0);
@@ -983,7 +999,7 @@ function renderCard() {
   // proof: this farm's palms counted by hand, if the team has (site/data/checks.json)
   const chk = S.checks?.palms?.find(c => String(c.farm) === String(f.id) && c.by_hand > 0);
   $('#cCheck').hidden = !chk;
-  if (chk) $('#cCheck').textContent = t('checkFarm', {pic: picture(chk.picture), n: fmt(chk.by_hand), palmsN: N.palm(chk.by_hand), ours: fmt(f.palms)});
+  if (chk) $('#cCheck').textContent = t('checkFarm', {pic: picture(chk.picture), n: fmt(chk.by_hand), palmsN: N.palm(chk.by_hand), ours: fmt(f.original_palms ?? f.palms)});
   renderLive();
 }
 /* The label's first block, after the one thing to check: the farm's water lost a hectare above need (mm a year,
@@ -991,11 +1007,21 @@ function renderCard() {
    and inside the farm. All computed here. */
 function renderQuick(f, c, has) {
   const rank = has ? similarRank(f, S.farms) : null, mm = has ? Math.max(0, f.depth) : 0;
+  $('#cPeer').hidden = !S.grower || !rank;
   $('#qRank').hidden = !has; if (!has) return;
   $('#qMmV').textContent = mm > 0 ? t('qMm', {mm: `${fmt(mm)}${NB}${t('mm')}`}) : t('qNone');
   $('#qRankV').hidden = !rank;
-  if (rank) $('#qRankV').textContent = rank.below >= rank.above ? t('qRankMore', {p: +rank.below.toFixed(1), k: rank.k}) : t('qRankLess', {p: +rank.above.toFixed(1), k: rank.k});
-  $('#qRankN').innerHTML = rank ? t('qRankNote') : '';
+  if (rank) {
+    const n = Math.max(rank.above, rank.below);
+    const higher = rank.below >= rank.above;
+    let key = higher ? 'qRankMore' : 'qRankLess';
+    if (!n) key = 'qRankEqual';
+    else if (n === rank.k) key = higher ? 'qRankHighest' : 'qRankLowest';
+    const comparison = t(key, {n, k: rank.k});
+    $('#qRankV').textContent = comparison;
+    $('#cPeer').textContent = t('peerLead', {comparison});
+  }
+  $('#qRankN').textContent = rank ? t('qRankNote', {mm: nf.format(rank.middle)}) : '';
   $('#qAbove').hidden = !(mm > 0); $('#qAbove').textContent = t('aboveIncl');
   $('#qConf .conf').dataset.level = c; $('#qConfT').textContent = t('conf', {level: TX[lang].confLevel[c]});
 }
@@ -1014,19 +1040,21 @@ function oasisMedian() {
   return S.medianMm;
 }
 /* the label opens on the one thing to check first, from the same rule, in plain words, and why */
-function renderLook(f, c) {
-  const med = oasisMedian(), key = lookKey(f, c, med, CONFIG.denseFrom);
+function renderLook(f) {
+  const med = oasisMedian(), {key, section, text} = inspectionCheck(f, S.cells, med, t);
+  $('#cLookT').textContent = text;
+  $('#sectionJump').hidden = !section;
   $('#cLookRule').hidden = !key;
   if (!key) {
-    const reason = f.beyond_m3 == null ? 'missing' : 'zero';
-    $('#cLookT').textContent = t(reason + 'Action');
-    $('#cLookN').textContent = t(reason + 'Reason');
+    $('#cLookN').textContent = t(f.beyond_m3 == null ? 'missingReason' : 'zeroReason');
     return;
   }
-  const dense = f.palms / f.area_ha, k = key.slice(4);                 // Dense, Sparse, Unsure or Less
+  const dense = f.palms / f.area_ha;
   const cm = mm => { const v = mm / 10; return Math.abs(v) >= 10 ? fmt(v) : v.toFixed(1); };
-  $('#cLookT').textContent = t(`do${k}`); $('#cLookN').textContent = t('doRule', {why: t(`why${k}`)});
+  $('#cLookN').textContent = section ? t('sectionWhy', {year: S.meta.eta_year, p: section.p})
+    : t('doRule', {why: t('why' + key.slice(4))});
   $('#cLookRule').textContent = t('lookRule', {dense: CONFIG.denseFrom, d: fmt(dense), med: cm(med), cm: cm(f.depth)});
+  if (section) $('#cLookRule').textContent += ' ' + sectionMethod(t);
 }
 /* One line for the whole oasis on the sheet, what a palm needs this week, an estimate: our need a palm a year (RULES.needPerPalm) shared out by Liwa's
    reference evaporation, this week's daily mean against the whole year's total, both from Open-Meteo for the
@@ -1063,14 +1091,92 @@ function renderLive() {
 function openSum(open) {
   $('#card').classList.toggle('open', open);
   $('#more').setAttribute('aria-expanded', String(open));
-  $('#more').textContent = t(open ? 'less' : 'more');
+  const hasWater = S.farms[S.selected]?.depth != null;
+  $('#more').textContent = t(hasWater ? (open ? 'less' : 'more') : (open ? 'siteLess' : 'siteMore'));
   schedule();
 }
 $('#more').onclick = () => { openSum(!$('#card').classList.contains('open')); fitCard(); };
+// Local, north-up outline check. The sketch also works when aerial tiles are unavailable.
+const shapePanel = $('#shape');
+function sectionOverlay(f, section, project) {
+  if (!section) return '';
+  const points = clipRing(f.outline, ...section.box).map(p => project(...p)).join(' ');
+  return '<polygon points="' + points + '" fill="#92e6f2" fill-opacity=".8" pointer-events="none"/>';
+}
+function renderBoundary(f) {
+  if (!shapePanel.open || !f) return;
+  const {family, project, neighbors, metres, scale} = shapeFrame(f, S.farms);
+  const xy = (x, y) => project(x, y).map(v => v.toFixed(1));
+  const label = t('shapeLabel', {id: f.id}), section = checkSection(f, S.cells);
+  $('#shapeSection').hidden = !section;
+  if (section) $('#shapeSection').textContent = t('sectionKey', {side: t(section.side)});
+  const paths = neighbors.map(g => {
+    const index = S.farms.indexOf(g);
+    return `<path data-index="${index}" class="${g === f ? 'chosen' : ''}" d="M${g.outline.map(p => xy(...p)).join(' ')}Z"><title>${esc(t('farm', {id: g.id}))}</title></path>`;
+  });
+  const dots = [];
+  for (let i = 0; i < S.n; i++) if (S.farm[i] === S.selected) {
+    const [cx, cy] = xy(S.lon[i], S.lat[i]);
+    dots.push(`<circle cx="${cx}" cy="${cy}" r="${Math.min(1.8, Math.max(.65, scale * 1.6))}"/>`);
+  }
+  $('#shapeMap').innerHTML = `<title id="shapeTitle">${esc(label)}</title>${paths.join('')}${sectionOverlay(f, section, xy)}${dots.join('')}
+    <rect y="166" width="320" height="28" fill="var(--night)"/>
+    <path style="stroke:currentColor;fill:none;cursor:default" d="M10 178v5h${metres * scale}v-5"/>
+    <text x="${18 + metres * scale}" y="185" direction="ltr">${metres} ${t('m')}</text>
+    <text x="310" y="185" text-anchor="${lang === 'ar' ? 'start' : 'end'}">${esc(label)}</text>`;
+  $('#shapeHelp').textContent = t(neighbors.length > 1 ? 'shapeNote' : 'shapeSolo');
+  $('#shapeWhy').textContent = family.length > 1 ? t('shapeSplit', {n: family.length}) :
+    t(f.shape === 'rectangle' ? 'shapeRectangle' : 'shapeContour');
+  const picker = $('#shapePicker');
+  picker.setAttribute('aria-label', t('neighbors'));
+  picker.hidden = neighbors.length === 1;
+  picker.replaceChildren(...neighbors.map(g => new Option(t('farm', {id: g.id}) + ' · ' + t('previewInfo',
+    {n: fmt(g.palms), area: g.area_ha}), S.farms.indexOf(g), false, g === f)));
+}
+function chooseBlock(index) {
+  if (index === S.selected || !S.farms[index]) return;
+  openFarm(index);
+  shapePanel.open = true;
+  renderBoundary(S.farms[index]);
+  requestAnimationFrame(() => {
+    $('#shapePicker').focus({preventScroll: true});
+    shapePanel.scrollIntoView({block: 'nearest'});
+  });
+}
+shapePanel.ontoggle = () => {
+  renderBoundary(S.farms[S.selected]); fitCard(); schedule(); remember();
+  if (shapePanel.open && small()) $('#shapeMap').scrollIntoView({block: 'nearest'});
+};
+$('#shapeMap').onclick = e => {
+  const path = e.target.closest('path[data-index]');
+  if (path) chooseBlock(+path.dataset.index);
+};
+$('#shapePicker').onchange = e => chooseBlock(+e.target.value);
+$('#exportShape').onclick = () => {
+  const f = S.farms[S.selected];
+  if (!f) return;
+  const order = ranked().map(i => S.farms[i]);
+  downloadBoundaries(`liwa-site-${f.id}-${lang}`, siteGeoJSON([f], S.meta, lang, order, () => $('#cLookT').textContent));
+};
+$('#sectionJump').onclick = () => {
+  shapePanel.open = true;
+  shapePanel.querySelector('summary').focus({preventScroll: true});
+  shapePanel.scrollIntoView({block: 'start'});
+};
+$('#shapeRecord').onclick = () => {
+  startVisit();
+  visit.querySelector('[name=boundary]').focus();
+};
+
 // Drafts never leave the browser. Include coordinates so a re-numbered site cannot inherit a visit.
 const visit = $('#visit'), fields = [...visit.querySelectorAll('[name]')], drafts = new Map();
 let visitKey, storageOK = true;
+const defaults = {result: 'pending', boundary: 'unchecked', observation: 'unknown'};
+function fillVisit(data) {
+  for (const el of fields) el.value = data?.[el.name] ?? defaults[el.name] ?? '';
+}
 function renderVisit(f) {
+  $('#visitReturn').textContent = t(S.grower ? 'farmPlan' : 'returnPlan');
   const key = visitKeyFor(f);
   if (visitKey !== key) {
     visitKey = key;
@@ -1081,19 +1187,21 @@ function renderVisit(f) {
       try { draft = JSON.parse(localStorage.getItem(key)); }
       catch { storageOK = false; }
     }
-    fields.forEach(el => { el.value = draft?.[el.name] ?? (el.name === 'result' ? 'pending' : ''); });
+    fillVisit(draft);
   }
   updateVisit();
 }
 function updateVisit(save = false) {
   const data = Object.fromEntries(fields.map(el => [el.name, el.value]));
-  const {date, meter, follow, meter2, result} = data;
-  const invalid = fields.some(el => !el.validity.valid) || (result !== 'pending' && !date) ||
-    (follow && (!date || follow <= date)) || (meter2 && (!follow || meter === '' || +meter2 < +meter));
-  $('#usage').textContent = invalid ? t('invalid') : meter2 ? t('usage', {
-    v: new Intl.NumberFormat(lang, {maximumFractionDigits: 6}).format(+meter2 - +meter)
-  }) : '';
-  $('#report').disabled = !!invalid;
+  const today = liwaToday();
+  for (const el of fields) if (el.type === 'date') el.max = today;
+  const periods = fields.every(el => el.validity.valid) ? meterPeriods(data, today) : null;
+  $('#usage').textContent = meterText(lang, periods);
+  $('#usage').classList.toggle('error', !periods);
+  $('#usageSummary').hidden = visit.open || !periods?.elapsed;
+  $('#usageSummary').textContent = periods?.elapsed ? $('#usage').textContent : '';
+  $('#warning').hidden = !disputed(data);
+  $('#report').disabled = !periods;
   if (save) {
     drafts.set(visitKey, data);
     try { localStorage.setItem(visitKey, JSON.stringify(data)); storageOK = true; }
@@ -1107,12 +1215,12 @@ function startVisit() {
   visit.querySelector('summary').focus({preventScroll: true});
   visit.querySelector('summary').scrollIntoView({block: 'start'});
 }
-$('#visitJump').onclick = startVisit;
+$('#trackJump').onclick = $('#visitJump').onclick = startVisit;
 visit.oninput = () => updateVisit(true);
-visit.ontoggle = () => { fitCard(); if (visit.open) visit.querySelector('summary').scrollIntoView({block: 'start'}); };
+visit.ontoggle = () => { updateVisit(); fitCard(); if (visit.open) visit.querySelector('summary').scrollIntoView({block: 'start'}); };
 $('#clearVisit').onclick = () => {
   if (!confirm(t('confirmClear'))) return;
-  fields.forEach(el => { el.value = el.name === 'result' ? 'pending' : ''; });
+  fillVisit();
   updateVisit(true);
   try { localStorage.removeItem(visitKey); } catch { /* storage warning already shown */ }
 };
@@ -1144,10 +1252,13 @@ $('#report').onclick = () => {
     const [x, y] = point(S.lon[i], S.lat[i]);
     dots += `<circle cx="${x}" cy="${y}" r="2"/>`;
   }
-  svg.innerHTML = `<polygon points="${f.outline.map(p => point(...p)).join(' ')}" fill="#12202a"/><g fill="#f5cf5f">${dots}</g>`;
+  const section = checkSection(f, S.cells);
+  svg.innerHTML = `<polygon points="${f.outline.map(p => point(...p)).join(' ')}" fill="#12202a"/>${sectionOverlay(f, section, point)}<g fill="#f5cf5f">${dots}</g>`;
   doc.body.append(svg);
+  if (section) add('p', t('shapeLabel', {id: f.id}) + ' · ' + t('sectionKey', {side: t(section.side)}));
   add('p', t('sourceLine', {years: [...new Set([S.meta.image_years?.[0], S.meta.image_years?.at(-1)])].join('–'), year: S.meta.eta_year || '—'}));
   if (!$('#cLook').hidden) add('h2', $('#cLookT').textContent);
+  add('p', $('#cLookN').textContent);
   add('p', t('checkSite'));
   if (f.depth != null) {
     add('p', [$('#qMmV').textContent, $('#qConfT').textContent, $('#qRankV').hidden ? '' : $('#qRankV').textContent].filter(Boolean).join(' · '));
@@ -1157,9 +1268,10 @@ $('#report').onclick = () => {
   fields.forEach(el => {
     const dt = doc.createElement('dt'), dd = doc.createElement('dd');
     dt.textContent = t(el.name);
-    dd.textContent = (el.name === 'result' ? t(el.value) : el.value) || '—';
+    dd.textContent = (el.tagName === 'SELECT' ? t(el.value) : el.value) || '—';
     list.append(dt, dd);
   });
+  if (!$('#warning').hidden) add('p', t('boundaryWarning'));
   add('p', $('#usage').textContent);
   add('a', t('openMap')).href = location.href.split('#')[0] + '#farm=' + f.id + '&lang=' + lang;
   const link = document.createElement('a');
@@ -1178,6 +1290,9 @@ function fitCard() {
   body.style.maxHeight = ''; cue.hidden = true;
   if (body.scrollHeight <= body.clientHeight + 1) return;
   cue.hidden = false;                                               // it takes its own room first, then the body is cut to fit above it
+  // The boundary sketch and form controls have height without text lines.
+  // A text-only cutoff can otherwise hide the entire map on a phone.
+  if (shapePanel.open || visit.open) { cueEnd(); return; }
   const top = body.getBoundingClientRect().top - body.scrollTop, room = body.clientHeight, lines = [];
   const walk = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), r = document.createRange();
   while (walk.nextNode()) {
@@ -1211,9 +1326,11 @@ function toast(msg) {
 $('#pointShare').onclick = $('#share').onclick = async () => {
   if (!hasSelection()) return;
   const params = new URLSearchParams({lang});
+  if (S.grower) params.set('grower', '1');
   if (S.palm >= 0) params.set('palm', S.palm + 1);
   else params.set('farm', S.farms[S.selected].id);
   if (CONFIG.top !== RULES.top) params.set('visits', CONFIG.top);
+  if (S.selected >= 0 && shapePanel.open) params.set('shape', '1');
   const url = `${location.origin}${location.pathname}#${params}`;
   let ok = false;
   try { await navigator.clipboard.writeText(url); ok = true; } catch {
@@ -1302,6 +1419,7 @@ const WIDE = matchMedia('(min-width: 1101px)');
 function placeSide() {
   const host = WIDE.matches ? $('#side') : $('#p-ledger');
   for (const el of [$('#rank'), $('#whatif')]) if (el.parentElement !== host) host.appendChild(el);
+  if (S.finding) return;
   if (WIDE.matches && $('#find').parentElement !== $('#side')) $('#side').prepend($('#find'));
   else if (!WIDE.matches && $('#find').parentElement !== $('#p-ledger')) $('#showTop').after($('#find'));
   renderSide();
@@ -1355,7 +1473,13 @@ $('#cardFold').onclick = e => { e.stopPropagation(); setPanel('card', !panels().
 $('#sheet').addEventListener('click', e => { if (document.documentElement.classList.contains('sheet-min') && !e.target.closest('button, a, input, label, form')) setPanel('sheet', true); });
 $('#cBody').addEventListener('click', e => { const c = $('#card'); if (c.classList.contains('peek') && !c.classList.contains('compact') && !e.target.closest('button, a')) setPanel('card', true); });
 // "Find my farm" on the bar opens the sheet at the finder (its reason and the search box)
-$('#findJump').onclick = () => { setPanel('sheet', true); $('#find').scrollIntoView({block: 'nearest'}); $('#findBtn').focus({preventScroll: true}); };
+$('#findJump').onclick = $('#findAgain').onclick = () => {
+  if (hasSelection()) select(-1);
+  setPanel('sheet', true);
+  $('#find').scrollIntoView({block: 'nearest'});
+  $('#findQ').focus({preventScroll: true});
+  $('#findQ').select();
+};
 SMALL.addEventListener('change', () => { renderPanels(); if (hasSelection()) fitCard(); measureBoxes(); });
 WIDE.addEventListener('change', () => { placeSide(); measureBoxes(); });
 $('#rank').onclick = e => {
@@ -1396,7 +1520,7 @@ function renderLead() {
   if (!measured.length) { $('#lead').innerHTML = t('leadDry', v); return; }
   const beyond = measured.reduce((s, f) => s + Math.max(0, f.beyond_m3), 0), pools = approx(beyond / CONFIG.pool);
   renderWeek();
-  $('#lead').innerHTML = `${t('lead', {...v, need: CONFIG.needPerPalm, beyond: beyond >= 1e6 ? t('million', {v: (beyond / 1e6).toFixed(1)}) : fmt(beyond) + NB + t('m3'),
+  $('#lead').innerHTML = `${t('lead', {...v, measured: fmt(measured.length), need: CONFIG.needPerPalm, beyond: beyond >= 1e6 ? t('million', {v: (beyond / 1e6).toFixed(1)}) : fmt(beyond) + NB + t('m3'),
     pools: fmt(pools), poolsN: N.pools(pools)})} ${t('aboveIncl')}`;
   // first: how concentrated it is, the farms that lose the most and their share of the estimated total, and the way to them
   const top = S.plan;
@@ -1413,8 +1537,11 @@ function renderIntro() {
   const plan = S.plan;
   if (plan) openingResult(lang, plan);
   $('#story').hidden = !plan || !S.trial;
+  $('#findOpen').disabled = !S.n;
+  $('#exampleFarm').hidden = !plan?.example;
+  if (plan?.example) $('#exampleFarm').textContent = t('findExample', {id: plan.example.id});
   const href = `about.html#planner&lang=${lang}&visits=${plan?.n || RULES.top}`;
-  for (const id of ['#planOpen', '#planLink', '#visitReturn', '#tourPlan', '#nav [data-to="act"]']) $(id).href = href;
+  for (const id of ['#planOpen', '#farmPlan', '#planLink', '#visitReturn', '#tourPlan', '#nav [data-to="act"]']) $(id).href = href;
 }
 $('#whySite').onclick = () => {
   if (!S.plan?.example) return;
@@ -1437,12 +1564,15 @@ $('#showTop').onclick = () => {
 };
 
 /* ---------- find my farm: by this device's location, by farm number, or by place name ---------- */
+let findRequest = 0;
 function findMsg(s) { $('#findMsg').hidden = !s; $('#findMsg').textContent = s || ''; }
 /* the farm a point is on, or the nearest (by its outline), and how far, in metres */
 const distance = m => m < 1000 ? `${fmt(Math.max(10, Math.round(m / 10) * 10))}${NB}${t('m')}` : `${m < 1e5 ? (m / 1000).toFixed(1) : fmt(m / 1000)}${NB}${t('km')}`;
 function openFarm(fi, said) {
   const f = S.farms[fi]; S.showTop = false; findMsg('');
-  select(fi); if (said) toast(said);
+  if (said) toast(said);
+  if (S.finding) { openLinked(fi, -1, true); return; }
+  select(fi);
   flyTo(f.center[0], f.center[1], {zoom: 14.2, pitch: 58, bearing: S.view.bearing}, reduced ? 0 : 1800, f);
 }
 function goNear(lon, lat, place) {
@@ -1451,14 +1581,19 @@ function goNear(lon, lat, place) {
   openFarm(fi, place ? t('findPlaceHit', {place, id}) : d === 0 ? t('findOn', {id}) : d < 2000 ? t('findNear', {id, d: distance(d)}) : t('findFar', {id, d: distance(d)}));
 }
 $('#findBtn').onclick = () => {
+  const request = ++findRequest;
   if (!navigator.geolocation) { findMsg(t('findNoGeo')); return; }
   findMsg(t('findLooking'));
-  navigator.geolocation.getCurrentPosition(p => goNear(p.coords.longitude, p.coords.latitude),
-    e => findMsg(t(e.code === 1 ? 'findDenied' : 'findNoGeo')), {enableHighAccuracy: true, timeout: 15000, maximumAge: 60000});
+  navigator.geolocation.getCurrentPosition(p => {
+    if (request === findRequest) goNear(p.coords.longitude, p.coords.latitude);
+  }, e => {
+    if (request === findRequest) findMsg(t(e.code === 1 ? 'findDenied' : 'findNoGeo'));
+  }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 60000});
 };
 $('#findForm').onsubmit = async e => {
   e.preventDefault();
   const q = $('#findQ').value.trim(); if (!q || !S.n) return;
+  const request = ++findRequest;
   // a number, in Latin or Arabic digits, with or without the word "farm"
   const num = q.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/^(farm|المزرعة|مزرعة)\s*/i, '');
   const point = /^(?:p|palm|نخلة)\s*(\d+)$/i.exec(num);
@@ -1474,12 +1609,28 @@ $('#findForm').onsubmit = async e => {
     const [x0, y0, x1, y1] = S.meta.box, m = 0.15;
     const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&bounded=1&accept-language=${lang}&viewbox=${x0 - m},${y1 + m},${x1 + m},${y0 - m}&q=${encodeURIComponent(q)}`;
     const hits = await (await fetch(url)).json();
+    if (request !== findRequest) return;
     if (!hits.length) { findMsg(t('findPlaceNone', {q})); return; }
     goNear(+hits[0].lon, +hits[0].lat, hits[0].name || hits[0].display_name.split(',')[0]);
-  } catch (err) { findMsg(t('findFail')); }
+  } catch (err) { if (request === findRequest) findMsg(t('findFail')); }
 };
-/* from the opening: go in, then hand over to the finder (the location is asked for only when its button is pressed) */
-$('#findOpen').onclick = () => { S.findAfter = true; enter(); };
+// Reuse the map's search form before the flight. No geolocation request until an explicit press.
+function showFinder(open) {
+  findRequest++;
+  S.finding = open;
+  $('#opening').hidden = open;
+  $('#startFind').hidden = !open;
+  $('#sheet').setAttribute('aria-labelledby', open ? 'findTitle' : 'title');
+  $('#sheet').scrollTop = 0;
+  findMsg('');
+  if (open) {
+    $('#exampleFarm').before($('#find'));
+    $('#findQ').focus({preventScroll: true});
+  } else placeSide();
+}
+$('#findOpen').onclick = () => showFinder(true);
+$('#findBack').onclick = () => { showFinder(false); $('#findOpen').focus(); };
+$('#exampleFarm').onclick = () => { if (S.plan?.example) openFarm(S.farms.indexOf(S.plan.example)); };
 
 /* ---------- language ---------- */
 /* the credits; the palm line names the years of the pictures under the canopy map, from meta.json */
@@ -1509,7 +1660,7 @@ function renderText() {
   $('#mPalms').title = t('mPalmsKey'); $('#mWater').title = t('mWaterKey'); $('#mDepth').title = t('mDepthKey');
   renderSources();
   $('#hint').textContent = t(coarse ? 'hintTap' : 'hintClick');
-  $('#more').textContent = t($('#card').classList.contains('open') ? 'less' : 'more');
+  openSum($('#card').classList.contains('open'));
   $('#worst').textContent = t('worst'); $('#modes').setAttribute('aria-label', t('view')); renderTop();
   $('#stop').textContent = t('stop');
   if (S.story) renderStory();
@@ -1607,18 +1758,25 @@ function ledgerReady() {
   renderLead(); renderCount(S.bloomR === Infinity ? S.n * S.palmsAlpha : 0);
   $('#hint').hidden = S.hinted;
   renderTop();
-  if (S.findAfter) { S.findAfter = false; setPanel('sheet', true); $('#find').scrollIntoView({block: 'nearest'}); $('#findBtn').focus({preventScroll: true}); }
 }
 /* a link to a farm (#farm=63) skips the opening and flies straight to it, label open */
-function openLinked(fi, palm = -1) {
+function openLinked(fi, palm = -1, grower = HASH.get('grower') === '1') {
+  if (S.finding) showFinder(false);
+  S.grower = grower;
+  document.documentElement.classList.toggle('grower', grower);
   S.entered = true; S.stage = 'ledger'; S.hinted = true; S.reticle = 0; S.palmsAlpha = 1;
   document.documentElement.classList.add('entered');
   page('ledger'); ledgerReady(); renderCount(S.n); renderSide();
   if (['water', 'depth'].includes(HASH.get('mode'))) setMode(HASH.get('mode'));
   select(fi, palm);
+  if (grower) $('#cardFold').focus({preventScroll: true});
+  if (fi >= 0 && HASH.get('shape') === '1') {
+    setPanel('card', true);
+    shapePanel.open = true;
+  }
   if (palm >= 0) { focusPalm(palm); return; }
   const f = S.farms[fi];
-  flyTo(f.center[0], f.center[1], {zoom: 14.2, pitch: 58, bearing: CONFIG.arrive.bearing}, 4200, f);
+  flyTo(f.center[0], f.center[1], {zoom: 14.2, pitch: 58, bearing: CONFIG.arrive.bearing}, grower ? 1400 : 4200, f);
 }
 /* a link to the farms that lose the most (#show=top, from the about page) skips the opening too and lands
    on them in the depth view, the others stepped back, as "Show the 10 farms" does */
@@ -1629,6 +1787,10 @@ function openTop() {
   $('#showTop').onclick();
 }
 addEventListener('keydown', e => {
+  if (S.finding) {
+    if (e.key === 'Escape') $('#findBack').click();
+    return;
+  }
   if (e.target.closest && e.target.closest('input, textarea, select')) return;
   if (S.story) {
     if (e.key === 'Escape') endStory();
@@ -1654,13 +1816,13 @@ const tourTimes = [5200, 6800, 7200, 10600];
 function renderStory() {
   const {step, site, paused} = S.story, plan = S.plan, pos = S.trial.site(site);
   const info = {...rankCopy(lang, pos), volume: fmt(site.beyond_m3), depth: fmt(site.depth / 10)};
-  const key = lookKey(site, confidence(site), oasisMedian(), CONFIG.denseFrom);
+  const check = inspectionCheck(site, S.cells, oasisMedian(), t);
   const slides = [
     [t('tourStart'), t('tourSites', {palms: fmt(S.n), all: fmt(plan.of), visits: visitCount(lang, plan.n)})],
     [t('tourPlan', {share: plan.share}), t('tourGap', {area: plan.area, need: CONFIG.needPerPalm})],
     [t('tourFarm', info), t('tourCase', info) + ' ' + t(pos.stable ? 'consistent' : 'varying', info)],
     [t('tourDepth', info), t('tourScale')],
-    [t('tourField', info), (key ? t('do' + key.slice(4)) : t('checkSite')) + ' ' + t('tourVerify')]
+    [t('tourField', info), check.text + ' ' + t('tourVerify')]
   ];
   const last = step === slides.length - 1;
   $('#tourTitle').textContent = slides[step][0];
@@ -1708,6 +1870,8 @@ function advanceStory() {
 }
 function story() {
   if (S.story || !S.plan || !S.trial || S.stage === 'flight') return;
+  S.grower = false;
+  document.documentElement.classList.remove('grower');
   S.story = {step: 0, site: S.plan.example || S.plan.top[0], paused: false};
   $('#stop').hidden = $('#tour').hidden = false;
   document.documentElement.classList.add('touring');
@@ -1752,10 +1916,12 @@ $('#tourInspect').onclick = () => {
 // a frame later, as the label then moves with it (setting it at once loops the observers)
 new ResizeObserver(([e]) => requestAnimationFrame(() => {
   document.documentElement.style.setProperty('--sheet-h', `${Math.ceil(e.target.getBoundingClientRect().height)}px`);
+  if (phone() && hasSelection()) fitCard();
   measureBoxes();
 })).observe($('#sheet'));
 new ResizeObserver(([e]) => requestAnimationFrame(() => {
   document.documentElement.style.setProperty('--foot-h', `${Math.ceil(e.target.getBoundingClientRect().height)}px`);
+  if (hasSelection()) fitCard();
   measureBoxes();
 })).observe($('#foot'));
 

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const farms = require('../site/data/farms.json');
 const source = fs.readFileSync(require.resolve('../site/shared.js'), 'utf8');
-const {inspectionPlan, shortlistTest, words, rankCopy, visitCount, TX} = vm.runInNewContext(source + '\n({inspectionPlan, shortlistTest, words, rankCopy, visitCount, TX})');
+const {inspectionPlan, shortlistTest, words, rankCopy, visitCount, siteGeoJSON, TX} = vm.runInNewContext(source + '\n({inspectionPlan, shortlistTest, words, rankCopy, visitCount, siteGeoJSON, TX})');
 
 // Missing data are ineligible. Measured zeros are eligible for the two baselines.
 const site = (area_ha, beyond_m3) => ({area_ha, beyond_m3});
@@ -26,31 +26,36 @@ assert.equal(same.example, undefined);
 assert.equal(same.extra.length, 0);
 
 const plan = inspectionPlan(farms);
-const byArea = [...farms].sort((a, b) => b.area_ha - a.area_ha);
+const byArea = farms.filter(f => f.beyond_m3 != null).sort((a, b) => b.area_ha - a.area_ha);
 const sum = rows => rows.reduce((total, f) => total + f.beyond_m3, 0);
 assert.equal(plan.n, 10);
-assert.equal(plan.volume, 4185792);
-assert.equal(plan.share, 49.4);
-assert.equal(plan.area, 40.7);
-assert.equal(plan.random, 4.2);
-assert.equal(plan.count, 15);
-assert.equal(plan.extra.length, 4);
-assert.equal(plan.example.id, 82);
+assert.equal(plan.of, 303);
+assert.equal(plan.max, 222);
+assert.equal(plan.byArea.length, byArea.length);
+assert.ok(plan.byArea.every(f => f.eta_m3 !== null));
+assert.ok(farms.filter(f => f.eta_m3 === null).every(f => !plan.byArea.includes(f)));
+assert.equal(plan.volume, 3192731);
+assert.equal(plan.share, 38.9);
+assert.equal(plan.area, 33);
+assert.equal(plan.random, 3.3);
+assert.equal(plan.count, 16);
+assert.equal(plan.extra.length, 5);
+assert.equal(plan.example.id, 53);
 assert.equal(plan.size, 17);
-assert.equal(plan.rank, 4);
+assert.equal(plan.rank, 6);
 const test = shortlistTest(farms, plan);
-const farm82 = test.site(plan.example);
+const example = test.site(plan.example);
 assert.equal(test.tests, 5);
-assert.equal(test.kept, 8);
-assert.equal(farm82.kept, 5);
-assert.equal(farm82.stable, true);
-assert.equal(test.site(plan.top[7]).stable, false);
-assert.equal(test.site(plan.top[7]).kept, 3);
+assert.equal(test.kept, 10);
+assert.equal(example.kept, 5);
+assert.equal(example.stable, false);
+assert.equal(test.site(plan.top[7]).stable, true);
+assert.equal(test.site(plan.top[7]).kept, 5);
 assert.equal(shortlistTest(sample, one), null);
 assert.equal(shortlistTest([], null), null);
-assert.equal(rankCopy('en', farm82).rank, '4th');
-assert.equal(rankCopy('en', farm82).size, '17th');
-assert.equal(rankCopy('ar', farm82).size, '17');
+assert.equal(rankCopy('en', example).rank, '6th');
+assert.equal(rankCopy('en', example).size, '17th');
+assert.equal(rankCopy('ar', example).size, '17');
 assert.equal(visitCount('en', 1), '1 visit');
 assert.equal(visitCount('en', 15), '15 visits');
 assert.equal(visitCount('ar', 10), '10 زيارات');
@@ -69,10 +74,25 @@ for (let n = 1; n <= plan.max; n++) {
 }
 for (const lang of ['en','ar']) {
   const t = words(lang);
+  const unranked = {...farms.find(f => f.eta_m3 == null), notes: 'PRIVATE', meter: 123};
+  const meta = require('../site/data/meta.json');
+  const data = siteGeoJSON([...plan.top, unranked], meta, lang, plan.top, () => t('checkSite'));
+  assert.equal(data.features.length, plan.n + 1);
+  assert.equal(data.features[0].properties.priority_rank, 1);
+  assert.equal(data.features[0].properties.name, t('farm', {id: plan.top[0].id}));
+  assert.equal(data.features.at(-1).properties.priority_rank, null);
+  assert.equal(data.features.at(-1).properties.modeled_gap_m3, null);
+  assert.equal(data.features.at(-1).properties.water_year, null);
+  assert.doesNotMatch(JSON.stringify(data), /PRIVATE|\{\w+\}|undefined/);
+  for (const feature of data.features) {
+    const ring = feature.geometry.coordinates[0];
+    assert.deepEqual(ring[0], ring.at(-1));
+    assert.ok(ring.slice(1).reduce((a, [x,y], i) => a + ring[i][0]*y - x*ring[i][1], 0) > 0);
+  }
   for (const key of ['compare','compareOne','equalVisits','modelScope','markedIn','markedOut','fieldTally','change','frozen','mapOffline',
       'claim','planIntro','reach','priority','consistent','varying','retained','abLead','tourSites','tourPlan','tourGap','tourCase','tourDepth','tourField']) {
     assert.ok(TX[lang][key], key);
-    const message = t(key, {...plan, ...farm82, visits: visitCount(lang, plan.n), all: plan.of, need: 50, depth: 221, palms: 82006, match: visitCount(lang, plan.count), common: 6, done: 2, issues: 1, year: 2025, model: 61.1});
+    const message = t(key, {...plan, ...example, visits: visitCount(lang, plan.n), all: plan.of, need: 50, depth: 178, palms: 97181, match: visitCount(lang, plan.count), common: 5, done: 2, issues: 1, year: 2025, model: 61.1});
     assert.doesNotMatch(message, /\{\w+\}|undefined|NaN/);
   }
 }

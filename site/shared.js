@@ -226,7 +226,7 @@ const TX = {
       'Picture: <a class="nw" href="https://s2maps.eu">Sentinel-2 cloudless 2024</a> by <span class="nw">EOX IT Services</span> (contains modified Copernicus Sentinel data)'],
     creditsNoYears: `Palms: CHMv2 1${NB}m canopy height map by Meta and WRI <span class="nw">(CC BY 4.0)</span>. Newer farms and young palms under 3${NB}m are not counted.`,
     creditShort: `Palms: Meta and WRI <span class="nw">(CC BY 4.0)</span>. Picture: <a class="nw" href="https://s2maps.eu">Sentinel-2 cloudless 2024</a> by <span class="nw">EOX IT Services</span> (contains modified Copernicus Sentinel data). Water: Landsat, <span class="nw">FAO WaPOR</span>. Terrain: AWS, <span class="nw">heights ×{x}</span>.`,
-    sourcesOpen: 'All sources', sourcesClose: 'Hide sources'},
+    sourcesOpen: 'All sources', sourcesClose: 'Hide sources', sourcesBtn: 'Sources', showDetails: 'Show details', hideDetails: 'Hide details'},
   ar: {
     about: 'في أبوظبي، توفّر المياه الجوفية 91% من المياه المستخدمة في المزارع والغابات (هيئة البيئة – أبوظبي). كل نقطة ضوء نخلة حقيقية في ليوا بمنطقة الظفرة، وُجدت في خريطة لارتفاع الأشجار بدقة متر واحد من إعداد ميتا ومعهد الموارد العالمية. والمياه من قراءات الحرارة التي يلتقطها القمر الصناعي لاندسات، محسوبة في <bdi>Google Earth Engine</bdi>.',
     flight: 'في الطريق إلى ليوا…', alt: `{v}${NB}كم فوق الأرض`,
@@ -410,7 +410,7 @@ const TX = {
       'الصورة: <a class="nw" href="https://s2maps.eu"><bdi>Sentinel-2 cloudless 2024</bdi></a> من <bdi class="nw">EOX IT Services</bdi> (تتضمن بيانات معدّلة من <bdi class="nw">Copernicus Sentinel</bdi>)'],
     creditsNoYears: `النخيل: خريطة <bdi>CHMv2</bdi> لارتفاع الأشجار بدقة متر من ميتا ومعهد الموارد العالمية <bdi>(CC BY 4.0)</bdi>. لا تُحسب المزارع الأحدث ولا النخيل الصغير الأقصر من 3${NB}أمتار.`,
     creditShort: `النخيل: ميتا ومعهد الموارد العالمية <bdi class="nw">(CC BY 4.0)</bdi>. الصورة: <a class="nw" href="https://s2maps.eu"><bdi>Sentinel-2 cloudless 2024</bdi></a> من <bdi class="nw">EOX IT Services</bdi> (تتضمن بيانات معدّلة من <bdi class="nw">Copernicus Sentinel</bdi>). المياه: <bdi>Landsat</bdi> و<bdi class="nw">FAO WaPOR</bdi>. التضاريس: <bdi>AWS</bdi>، <span class="nw">الارتفاعات ×{x}</span>.`,
-    sourcesOpen: 'كل المصادر', sourcesClose: 'إخفاء المصادر'},
+    sourcesOpen: 'كل المصادر', sourcesClose: 'إخفاء المصادر', sourcesBtn: 'المصادر', showDetails: 'اعرض التفاصيل', hideDetails: 'أخفِ التفاصيل'},
 };
 /* Arabic nouns after a number change form with its last two digits:
    3–10 take the plural, 11–99 the singular with -an, whole hundreds the plain singular. */

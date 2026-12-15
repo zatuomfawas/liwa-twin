@@ -90,3 +90,8 @@ From the About layout pass (about-pass2), new or changed, please read each in pl
 - Act and limits: `actLead`, `gridCap`, `shareOf`, `shareCap`, `limitsLead`.
 - Reworded: `waterH` (تقديرنا مقابل FAO WaPOR), `needKept` (يبقى {k} من أعلى {n}), `needTotal` (… سنوياً فوق الحاجة),
   `lookAbout` (the count now stands beside each line, not in brackets).
+
+From the phone panels pass (phone-panels), new, please read each on a phone as well:
+- `showDetails` (اعرض التفاصيل) and `hideDetails` (أخفِ التفاصيل): the names a screen reader gives the chevrons that
+  open and fold the sheet and the farm label.
+- `sourcesBtn` (المصادر): the one button the credits fold to on a phone, which opens them all.

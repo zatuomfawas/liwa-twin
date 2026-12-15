@@ -118,7 +118,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 #topLine{margin:0;font:300 var(--t-name)/1.3 var(--display);color:var(--ink);text-wrap:pretty}
 :lang(ar) #topLine{font:400 var(--t-name)/1.6 var(--display)}
 #topLine b{font-weight:700}
-#topLine a{font:400 var(--t-label)/var(--l-label) var(--text)}
+#topLine a{font:400 var(--t-label)/var(--l-label) var(--text);white-space:nowrap}
 #showTop{margin-top:var(--s4)}
 /* find my farm: by location (asked for only when pressed, with why), or by farm number or place */
 #find{margin-top:var(--s3);font:400 var(--t-label)/var(--l-label) var(--text)}
@@ -189,6 +189,28 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 @media (hover:hover) and (pointer:fine){.dark .btn:hover{background:var(--ink);box-shadow:inset 0 -3px 0 var(--palm)}}
 .fold{display:inline-flex;margin-top:var(--s1);margin-bottom:calc(-1 * var(--s3))}
 #legend:not(.open) .more-only{display:none}
+/* folding a panel: a chevron that points the way the panel will move (the sheet stands on the foot, so up
+   opens it); the folded sheet keeps the headline on two lines, the two ways to a farm and the three views */
+.fold-x{position:relative;flex:none;width:var(--tap);height:var(--tap);color:var(--ink-2);transition:color .15s ease,transform .16s var(--ease-out)}
+.fold-x::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-3px 0 0 -5px;border-top:1.5px solid currentColor;border-left:1.5px solid currentColor;
+  transform:rotate(45deg);transition:transform .16s var(--ease-out),margin .16s var(--ease-out)}
+.fold-x[aria-expanded=true]::before{transform:rotate(225deg);margin-top:-7px}
+.fold-x:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.fold-x:hover{color:var(--ink)}}
+#sheetFold{float:inline-end;position:sticky;top:0;z-index:1;margin-block-start:-12px;margin-inline:var(--s2) -14px;background:var(--paper)}
+#sheetFold[hidden]{display:none}
+#findJump{display:none}
+.sheet-min #p-ledger>:not(#topLine,#showTop,#findJump,#modes),.sheet-min #topLine a{display:none}
+.sheet-min #sheet{cursor:pointer}
+.sheet-min #topLine{font:400 var(--t-body)/var(--l-body) var(--text);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.sheet-min #showTop:not([hidden]){display:inline-flex;width:auto;margin:var(--s1) 0 0;margin-inline-end:var(--s5);padding:0;background:none;box-shadow:none;color:var(--ink);
+  font:400 var(--t-label)/1.3 var(--text);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.sheet-min #findJump{display:inline-flex;margin-top:var(--s1)}
+.sheet-min #modes{margin-top:0}
+@media (min-width:1101px){.sheet-min #findJump{display:none}}   /* wide screens keep the finder beside the scene */
+@media (hover:hover) and (pointer:fine){.sheet-min #showTop:hover{background:none;box-shadow:none;text-decoration-thickness:2px}}
+/* the credits fold to one button where the room is small; they open in full with the sheet */
+.credits-fold #creditShort{display:none}
 
 /* the farm label: a specimen label, tied to its farm by a leader line */
 #card{position:fixed;top:calc(var(--edge-t) + var(--tap) + var(--s4));inset-inline-end:var(--edge-x);width:min(360px,calc(50vw - 1.5 * var(--edge-x)));
@@ -212,7 +234,8 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 #cConf{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s1);font:400 var(--t-label)/var(--l-label) var(--text)}
 #cCoord{font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--ink-2);direction:ltr;unicode-bidi:isolate}
 [dir=rtl] #cCoord{text-align:end}
-.x{position:relative;flex:none;width:var(--tap);height:var(--tap);margin-block-start:-12px;margin-inline-end:-14px;color:var(--ink-2);transition:color .15s ease,transform .16s var(--ease-out)}
+.hx{display:flex;flex:none;margin-block-start:-12px;margin-inline-end:-14px}
+.x{position:relative;flex:none;width:var(--tap);height:var(--tap);color:var(--ink-2);transition:color .15s ease,transform .16s var(--ease-out)}
 .x::before,.x::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:1.5px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg)}
 .x::after{transform:translate(-50%,-50%) rotate(-45deg)}
 .depth{display:flex;align-items:baseline;gap:var(--s2);color:var(--water-ink);font:300 var(--t-depth)/1 var(--display);letter-spacing:-.015em}
@@ -253,6 +276,14 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 .acts .more{margin-bottom:0}
 #card:not(.compact) #cDepthBox,#card:not(.compact) #cDepthL,#card:not(.compact) #cConf,#card.compact #quick,#card.compact #share,#card.compact #cDepthSum{display:none}
 #cDepthSum{margin-top:var(--s3)}
+/* the label folded to a peek: the farm, its palms and hectares, and the first thing to check; the rest one press away.
+   It opens downwards where it hangs from the top, upwards where it stands on the foot (phones held upright) */
+#card.peek:not(.compact) :is(#qRank,#qIn,.acts,#cMore,#cueMore,#fly,#cLookN){display:none}
+#card.peek:not(.compact):has(#cLook[hidden]) .rule{display:none}
+#card.peek:not(.compact) #cBody{padding-bottom:var(--pad);cursor:pointer}
+#card.compact #cardFold{display:none}
+#cardFold::before{transform:rotate(225deg);margin-top:-7px}
+#cardFold[aria-expanded=true]::before{transform:rotate(45deg);margin-top:-3px}
 /* a word that something happened (the link copied), then gone */
 #toast{position:fixed;left:50%;bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s4));z-index:20;margin:0;padding:var(--s3) var(--s4);
   background:var(--night);color:var(--on-map);font:400 var(--t-body)/var(--l-body) var(--text);max-width:calc(100% - 2 * var(--edge-x));
@@ -277,15 +308,17 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 /* where the sheet and a farm label cannot both stand beside the scene, the open label takes the room and
    the sheet keeps only its sources (and the test-data strip) */
 @media (max-width:1100px){
-  .carding #sheet .page{display:none}
-  .carding #sheet:has(#notice[hidden]){display:none}
+  html:not(.small) .carding #sheet .page{display:none}
+  html:not(.small) .carding #sheet:has(#notice[hidden]){display:none}
 }
 /* phones held upright: the sheet and the label stack along the bottom; held sideways, they sit side by side */
 @media (max-width:760px) and (orientation:portrait){
   #sheet{inset-inline:var(--edge-x);width:auto}
   .entered #sheet{max-height:52%}
-  #card{top:auto;bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s2));inset-inline:var(--edge-x);width:auto;
-    max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4) - var(--foot-h,48px) - var(--s2))}
+  #card{top:auto;bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s2) + var(--sheet-h,0px) + var(--s2));inset-inline:var(--edge-x);width:auto;
+    max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4) - var(--foot-h,48px) - var(--sheet-h,0px) - var(--s4))}
+  #cardFold::before{transform:rotate(45deg);margin-top:-3px}
+  #cardFold[aria-expanded=true]::before{transform:rotate(225deg);margin-top:-7px}
   #subline{font:400 var(--t-body)/var(--l-body) var(--text)}
   #veil::before,[dir=rtl] #veil::before{background:linear-gradient(0deg,rgba(11,20,27,.84) 0,rgba(11,20,27,.72) 45%,rgba(11,20,27,0) 75%)}
   #enter{width:100%;min-width:0}
@@ -310,7 +343,8 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 @media (prefers-reduced-motion:reduce){#toast,#toast.on{transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){
   #card,#card.on{transform:none}
-  .btn:active,.ctl:active,.link:active,#modes button:active,.x:active{transform:none}
+  .btn:active,.ctl:active,.link:active,#modes button:active,.x:active,.fold-x:active{transform:none}
+  .fold-x::before{transition:none}
 }
 </style>
 </head>
@@ -338,6 +372,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 
 <section id="sheet" class="paper dark" aria-labelledby="title">
   <p class="strip" id="notice" hidden></p>
+  <button id="sheetFold" class="fold-x" type="button" aria-expanded="true" aria-controls="p-ledger" hidden></button>
   <div class="page" id="p-intro">
     <h1 id="title" data-t="claim"></h1>
     <p id="subline" data-t="openSub"></p>
@@ -352,6 +387,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
   <div class="page" id="p-ledger" hidden>
     <p id="topLine" class="lg-only" hidden></p>
     <button id="showTop" class="btn lg-only" type="button" hidden></button>
+    <button id="findJump" class="link" type="button" data-t="findBtn"></button>
     <section id="find" class="lg-only" aria-labelledby="findBtn">
       <button id="findBtn" class="link" type="button" aria-describedby="findWhy" data-t="findBtn"></button>
       <p id="findWhy" data-t="findWhy"></p>
@@ -384,7 +420,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
   <div id="cBody">
   <div class="head">
     <div><h2 id="cName"></h2><p id="cSub"></p><p id="cConf" hidden><span class="conf" aria-hidden="true"><i></i><i></i><i></i></span><span id="cConfT"></span></p></div>
-    <button id="close" class="x" type="button" aria-label="Close"></button>
+    <div class="hx"><button id="cardFold" class="fold-x" type="button" aria-expanded="true" aria-controls="cBody"></button><button id="close" class="x" type="button" aria-label="Close"></button></div>
   </div>
   <div class="rule"></div>
   <div class="depth" id="cDepthBox"><span id="cDepth"></span><span id="cUnit"></span></div>

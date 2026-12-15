@@ -50,6 +50,10 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const PHONE = matchMedia('(max-width: 760px) and (orientation: portrait)'), phone = () => PHONE.matches;   // as in index.html
+// phones either way up: where the sheet and the label fold (renderPanels), and what each was left as this visit
+const SMALL = matchMedia('(max-width: 760px) and (orientation: portrait), (max-height: 500px)'), small = () => SMALL.matches;   // as in index.html
+const PANELS = {small: {sheet: false, card: false}, wide: {sheet: true, card: true}};
+const panels = () => PANELS[small() ? 'small' : 'wide'];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
 /* ---------- colours ---------- */
@@ -470,7 +474,7 @@ function aimPoint() {
   const W = innerWidth, H = innerHeight, top = $('#top').getBoundingClientRect().bottom;
   const card = $('#card').classList.contains('on') ? $('#card').getBoundingClientRect() : null;
   const sheet = $('#sheet').getBoundingClientRect();
-  if (phone()) return [W / 2, (top + (card ? card.top : S.entered ? H * 0.55 : sheet.top)) / 2];
+  if (phone()) return [W / 2, (top + Math.min(card ? card.top : H, sheet.height ? sheet.top : H)) / 2];
   const rtl = lang === 'ar';
   const x0 = rtl ? (card ? card.right : 0) : sheet.right, x1 = rtl ? sheet.left : (card ? card.left : W);
   if (x1 - x0 >= 240) return [(x0 + x1) / 2, H / 2];
@@ -740,6 +744,7 @@ function renderLegend() {
 
 /* ---------- the farm label ---------- */
 function select(fi) {
+  if (fi >= 0 && small()) panels().sheet = false;                    // on phones the farm and its peek take the room the sheet had
   S.selected = fi; schedule(); renderSide();
   if (fi >= 0 && S.showTop && !topSet().has(fi)) { S.showTop = false; renderLead(); }
   document.body.classList.toggle('carding', fi >= 0);
@@ -1041,7 +1046,40 @@ function renderSide() {
   const was = $('#side').hidden;
   $('#side').hidden = !WIDE.matches || S.selected >= 0 || S.stage !== 'ledger' || !S.n;
   if (was !== $('#side').hidden) requestAnimationFrame(measureBoxes);
+  renderPanels();
 }
+/* Folding the two panels. On phones (and phones held sideways) the sheet starts as a bar (the headline, the
+   two ways to a farm, the three views) and a farm's label as a peek (the farm, its palms and hectares, the
+   first thing to check), so the map comes first; only one stands open there, opening one folds the other.
+   Elsewhere both start open and fold on request. Each is remembered for the visit, in memory only. */
+function renderPanels() {
+  const p = panels(), html = document.documentElement, ledger = S.stage === 'ledger' && !!S.n;
+  const fold = (el, open) => { el.setAttribute('aria-expanded', String(open)); el.setAttribute('aria-label', t(open ? 'hideDetails' : 'showDetails')); };
+  html.classList.toggle('small', small());
+  html.classList.toggle('sheet-min', ledger && !p.sheet);
+  html.classList.toggle('credits-fold', small() && !(ledger && p.sheet));
+  $('#sheetFold').hidden = !ledger; fold($('#sheetFold'), p.sheet);
+  $('#card').classList.toggle('peek', !p.card); fold($('#cardFold'), p.card);
+  srcLabel();
+}
+// what opens comes in with a short fade (none with reduced motion); what folds goes at once
+const unfold = el => { if (!reduced) el.animate([{opacity: 0}, {opacity: 1}], {duration: 160, easing: 'cubic-bezier(.23,1,.32,1)'}); };
+function setPanel(which, open) {
+  const p = panels(); p[which] = open;
+  if (open && small()) p[which === 'sheet' ? 'card' : 'sheet'] = false;
+  renderPanels();
+  if (open) unfold(which === 'sheet' ? $('#p-ledger') : $('#cBody'));
+  if (S.selected >= 0) fitCard();
+  requestAnimationFrame(measureBoxes); schedule();
+}
+$('#sheetFold').onclick = e => { e.stopPropagation(); setPanel('sheet', !panels().sheet); };
+$('#cardFold').onclick = e => { e.stopPropagation(); setPanel('card', !panels().card); };
+// a press anywhere on the folded bar or the peek (not on one of its buttons) opens it too
+$('#sheet').addEventListener('click', e => { if (document.documentElement.classList.contains('sheet-min') && !e.target.closest('button, a, input, label, form')) setPanel('sheet', true); });
+$('#cBody').addEventListener('click', e => { const c = $('#card'); if (c.classList.contains('peek') && !c.classList.contains('compact') && !e.target.closest('button, a')) setPanel('card', true); });
+// "Find my farm" on the bar opens the sheet at the finder (its reason and the search box)
+$('#findJump').onclick = () => { setPanel('sheet', true); $('#find').scrollIntoView({block: 'nearest'}); $('#findBtn').focus({preventScroll: true}); };
+SMALL.addEventListener('change', () => { renderPanels(); if (S.selected >= 0) fitCard(); measureBoxes(); });
 WIDE.addEventListener('change', () => { placeSide(); measureBoxes(); });
 $('#rank').onclick = e => {
   if (e.target.closest('#rankMore')) { S.rankAll = !S.rankAll; renderTop(); $('#rankMore').focus(); return; }
@@ -1058,13 +1096,17 @@ function showRank(k) {
 $('#worst').onclick = () => showRank(0);
 
 /* ---------- the sheet: the title, the flight, then one number and one sentence ---------- */
+// the last page asked for wins: with reduced motion the flight can end before the fade to it has (240 ms),
+// and two pages would then stay shown
+let pageT;
 function page(id) {
   const next = $(`#p-${id}`), cur = [...document.querySelectorAll('.page')].find(p => !p.hidden);
-  if (cur === next) return;
+  clearTimeout(pageT);
+  if (cur === next) { next.classList.remove('out'); return; }
   if (!cur) { next.hidden = false; return; }
   cur.classList.add('out');
-  setTimeout(() => {
-    cur.hidden = true; cur.classList.remove('out');
+  pageT = setTimeout(() => {
+    document.querySelectorAll('.page').forEach(p => { if (p !== next) { p.hidden = true; p.classList.remove('out'); } });
     next.classList.add('out'); next.hidden = false;
     requestAnimationFrame(() => requestAnimationFrame(() => { next.classList.remove('out'); schedule(); }));
   }, 240);
@@ -1158,8 +1200,10 @@ function renderSources() {
   $('#sources').innerHTML = lines.map(line => `<p>${line.split('{x}').join(CONFIG.exaggeration)}</p>`).join('') + `<p>${t('placeCredit')}</p>`;
   // the footer keeps every source named in one line; the full credits open above it
   $('#creditShort').innerHTML = t('creditShort', {x: CONFIG.exaggeration});
-  $('#srcOpen').textContent = t($('#sources').hidden ? 'sourcesOpen' : 'sourcesClose');
+  srcLabel();
 }
+// where the credits fold to one button, it says only "Sources"
+function srcLabel() { $('#srcOpen').textContent = t(!$('#sources').hidden ? 'sourcesClose' : document.documentElement.classList.contains('credits-fold') ? 'sourcesBtn' : 'sourcesOpen'); }
 function showSources(on) {
   $('#sources').hidden = !on; $('#srcOpen').setAttribute('aria-expanded', on); renderSources();
 }
@@ -1271,7 +1315,7 @@ function ledgerReady() {
   renderLead(); renderCount(S.bloomR === Infinity ? S.n * S.palmsAlpha : 0);
   $('#hint').hidden = S.hinted;
   renderTop();
-  if (S.findAfter) { S.findAfter = false; $('#find').scrollIntoView({block: 'nearest'}); $('#findBtn').focus({preventScroll: true}); }
+  if (S.findAfter) { S.findAfter = false; setPanel('sheet', true); $('#find').scrollIntoView({block: 'nearest'}); $('#findBtn').focus({preventScroll: true}); }
 }
 /* a link to a farm (#farm=63) skips the opening and flies straight to it, label open */
 function openLinked(fi) {
@@ -1336,14 +1380,15 @@ $('#stop').onclick = endStory;
 }, {capture: true, passive: true}));
 
 /* on phones the farm label sits just above what is left of the sheet, its sources, so they stay on screen */
-new ResizeObserver(([e]) => {
+// a frame later, as the label then moves with it (setting it at once loops the observers)
+new ResizeObserver(([e]) => requestAnimationFrame(() => {
   document.documentElement.style.setProperty('--sheet-h', `${Math.ceil(e.target.getBoundingClientRect().height)}px`);
   measureBoxes();
-}).observe($('#sheet'));
-new ResizeObserver(([e]) => {
+})).observe($('#sheet'));
+new ResizeObserver(([e]) => requestAnimationFrame(() => {
   document.documentElement.style.setProperty('--foot-h', `${Math.ceil(e.target.getBoundingClientRect().height)}px`);
   measureBoxes();
-}).observe($('#foot'));
+})).observe($('#foot'));
 
 /* ---------- this week's water: Open-Meteo's reference evaporation for Liwa, this week's forecast and the
    total for the water map's year (FAO-56 Penman-Monteith, CC BY 4.0); without both the line is not shown ---------- */

@@ -37,6 +37,7 @@ least 2 real people), final submission 19 Dec, judging 21–23 Dec, demo day 27 
 - `Terrain` wraps deck.gl's TerrainLayer so its tiles learn the land's height range and `onViewportLoad` is called; without it the land near a close camera is not drawn.
 - In the browser console, `twin` gives the map and state (`twin.S`, `twin.select(i)`, `twin.setMode('water')`).
 - The address keeps the state: `#lang=ar`, `#mode=water`, `#farm=63` (a farm link skips the opening). Keys: 1 palms, 2 water, 3 depth, ] and [ step through farms by water lost, Esc closes the label, P plays the 40-second tour (`story()`; any input stops it).
+- On phones (`SMALL` in app.js, either way up) the sheet starts folded to a bar and a farm's label as a peek; one open at a time (`PANELS`, `setPanel`, `renderPanels`). Larger screens start both open, with the same fold chevrons.
 - Optional `site/data/checks.json` (hand counts and a WaPOR comparison, format in README) puts proof lines on the sheet and labels. Only real checks go in it.
 
 ## Design rules (so it never looks generated)

@@ -25,6 +25,15 @@ assert.equal(similarRank({...f, depth: null}, farms), null);
 assert.equal(similarRank(f, [f]), null);
 assert.equal(checkSection(f, cells).side, 'ne');
 assert.equal(checkSection(f, cells).p, 19);
+for (const lang of ['en', 'ar']) {
+  const t = words(lang), check = inspectionCheck(f, cells, med, t);
+  for (const key of ['navOverview', 'overviewH', 'overviewLead', 'overviewProblem', 'overviewUse',
+    'overviewFinding', 'overviewVerify', 'overviewKey', 'overviewOpen', 'overviewNorth']) assert.ok(TX[lang][key]);
+  const finding = t('overviewFinding', {year: 2025, id: f.id, side: t(check.section.side), p: check.section.p});
+  assert.ok(finding.includes(t('ne')) && finding.includes('19') && finding.includes('53'));
+  assert.ok(check.text.endsWith(check.action));
+  assert.doesNotMatch(finding, /undefined|NaN|\{\w+\}/);
+}
 assert.equal(checkSection(f, null), null);
 assert.equal(checkSection({...f, area_ha: 1}, cells), null);
 assert.equal(checkSection({...f, beyond_m3: 0}, cells), null);

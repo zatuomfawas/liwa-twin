@@ -42,7 +42,7 @@ function render() {
     a.href = a.dataset.to === 'map' ? mapLink() : `#${a.dataset.to}&lang=${lang}`;
   });
   $('#back').textContent = t('backMap'); $('#back').href = mapLink();
-  $('#skip').href = `#how&lang=${lang}`;
+  $('#skip').href = `#overview&lang=${lang}`;
   $('#go').textContent = t('openMap'); $('#go').href = mapLink();
   $('#hero img').alt = t('abPicAlt');
   $('#picCap').innerHTML = `${t('keyHeight', {n: RULES.depthScale})} ${t('picCredit')}`;   // the picture is our render on EOX imagery: its credit stands beside it
@@ -146,6 +146,7 @@ function render() {
   }
 
   D.median = median(D.farms.map(f => f.depth));
+  renderOverview(share);
   renderPlan(D.visits);
   renderWhatIf();
   const med = D.median, count = {}, keys = ['lookUnsure', 'lookLess', 'lookDense', 'lookSparse'];
@@ -159,6 +160,48 @@ function render() {
 
   // limits: the most important first, one line each
   $('#limitList').innerHTML = TX[lang].limitList.map(s => `<li>${s}</li>`).join('');
+}
+
+// Follow the same example as the opening tour. The diagram works without WebGL.
+function renderOverview(plan) {
+  const f = plan?.example, year = D.meta?.eta_year;
+  const check = f && year && !D.meta.sample && inspectionCheck(f, D.cells, D.median, t);
+  const section = check?.section;
+  $('#overviewPlan').hidden = !plan;
+  $('#overviewFarm').hidden = $('#overviewOpen').hidden = !section;
+  if (!section) return;
+  $('#overviewOpen').href = mapLink(`&farm=${f.id}&grower=1&shape=1`);
+  $('#overviewOpen').textContent = t('overviewOpen', {id: f.id});
+  $('#overviewFinding').innerHTML = t('overviewFinding', {year, id: f.id, side: t(section.side), p: section.p});
+  $('#overviewCheck').textContent = check.action + ' ' + t('overviewVerify');
+
+  // Fit the actual site outline in local metres. Keep north up in both languages.
+  const [w, s, e, n] = f.bbox, kx = 111320 * Math.cos(f.center[1] * Math.PI / 180), ky = 110574;
+  const scale = Math.min(464 / ((e - w) * kx), 184 / ((n - s) * ky));
+  const x = lon => +(280 + (lon - (w + e) / 2) * scale * kx).toFixed(2);
+  const y = lat => +(158 - (lat - (n + s) / 2) * scale * ky).toFixed(2);
+  const outline = f.outline.map(([lon, lat]) => [x(lon), y(lat)]).join(' ');
+  const {x0, y0, dx, dy, farms} = D.cells, rows = farms[f.id];
+  const steps = insideSteps(rows.map(row => row[2]));
+  const squares = rows.map(([col, row], i) => {
+    const left = x(x0 + col * dx), top = y(y0 + row * dy);
+    const tint = TINTS[steps[i]][1].slice(0, 3).join(',');
+    return `<rect x="${left}" y="${top}" width="${Math.abs(dx) * kx * scale}" height="${Math.abs(dy) * ky * scale}" fill="rgb(${tint})"/>`;
+  }).join('');
+  // Bracket the entire quarter. The percentage describes the area, never a single square.
+  const [west, south, east, north] = section.box;
+  const left = x(west), right = x(east), top = y(north), bottom = y(south);
+  const labelY = section.side.startsWith('n') ? top - 14 : bottom + 34;
+  $('#overviewMap').innerHTML = `
+    <defs><clipPath id="farmClip"><polygon points="${outline}"/></clipPath></defs>
+    <g clip-path="url(#farmClip)" stroke="var(--night)" stroke-width="1" stroke-opacity=".28">${squares}</g>
+    <polygon points="${outline}" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <rect id="checkBox" x="${left - 4}" y="${top - 4}" width="${right - left + 8}" height="${bottom - top + 8}" fill="none"/>
+    <use href="#checkBox" stroke="var(--night)" stroke-width="5"/>
+    <use href="#checkBox" stroke="currentColor" stroke-width="2.5"/>
+    <text class="excess" text-anchor="middle" x="${(left + right) / 2}" y="${labelY}">+${section.p}%</text>
+    <text x="530" y="36" text-anchor="middle">${t('overviewNorth')}</text>
+    <path d="M530 76V46m-7 12 7-12 7 12" fill="none" stroke="currentColor" stroke-width="2"/>`;
 }
 
 // Map and planner use the same shortlist. A link carries the budget, never inspection records.
@@ -215,6 +258,7 @@ function renderPlan(budget) {
   $('#startBtn').textContent = t(n === 1 ? 'showOne' : 'startBtn', {n});
   $('#startBtn').href = mapLink('&show=top&visits=' + n);
   $('#coverPlan').href = $('#nav [data-to="act"]').href = planLink();
+  $('#overviewPlan').href = planLink();
   $('#startH').textContent = t('startH', {n, farmsN: NOUNS[lang].farms(n)});
   $('#topList').innerHTML = top.map(f => {
     const p = (f.beyond_m3 / total * 100).toFixed(1);
@@ -496,7 +540,7 @@ function renderWhatIf() {
 const spy = new IntersectionObserver(es => {
   for (const e of es) if (e.isIntersecting) document.querySelectorAll('#nav [data-to]').forEach(a => a.setAttribute('aria-current', String(a.dataset.to === e.target.id)));
 }, {rootMargin: '-35% 0px -60% 0px'});
-['hero', 'how', 'proof', 'act', 'limits'].forEach(id => spy.observe(document.getElementById(id)));
+['hero', 'overview', 'how', 'proof', 'act', 'limits'].forEach(id => spy.observe(document.getElementById(id)));
 
 function jump(smooth) {
   const p = part(), el = p && document.getElementById(p);
@@ -511,7 +555,7 @@ document.addEventListener('click', e => {
   e.preventDefault();
   history.pushState(null, '', a.getAttribute('href'));
   jump(true);
-  if (a.id === 'skip') $('#howH').focus({preventScroll: true});   // the keyboard carries on from the first part
+  if (a.id === 'skip') $('#overviewH').focus({preventScroll: true});
 });
 
 /* the top row: clear over the picture, a solid night bar once the picture has gone by, its yellow line as
@@ -521,7 +565,8 @@ let lastY = scrollY, queued = false;
 function bar() {
   queued = false;
   const top = $('#top'), y = scrollY, h = $('#hero').offsetHeight - top.offsetHeight, end = document.documentElement.scrollHeight - innerHeight;
-  top.classList.toggle('solid', y > h);
+  // Keep the last lines of the photograph credit from showing through the navigation.
+  top.classList.toggle('solid', y >= h - $('#picCap').offsetHeight);
   top.style.setProperty('--p', end > 0 ? Math.min(1, Math.max(0, y / end)).toFixed(4) : 0);
   // each band's picture drifts a few pixels against the page as it passes (not with reduced motion)
   if (!still.matches) {
@@ -553,6 +598,8 @@ addEventListener('hashchange', () => {
   const [meta, farms, checks, cells] = await Promise.all(['meta', 'farms', 'checks', 'cells'].map(name => get('data/' + name + '.json')));
   Object.assign(D, {meta, farms: farms || [], checks, cells});
   D.farms.forEach(f => { f.depth = depthMmOf(f); });
-  render(); remember(); jump();
+  render(); remember();
+  if (document.fonts && part()) await document.fonts.ready;
+  jump();
 })();
 render();

@@ -4,6 +4,9 @@ Liwa Twin helps protect Liwa’s groundwater by showing growers where to check i
 field teams choose which farms to visit. It uses satellite estimates to guide a field check. A grower
 can then record what they see and compare daily water use on their own meter.
 
+- **What it is** opens a short introduction at `about.html#overview&lang=en`. Follow the example
+  from a satellite estimate on Farm 53 to the area a grower could inspect and the meter readings
+  that could help assess a repair.
 - **Find my farm** opens a search. Choose **Try Farm 53** to see a peer comparison, a suggested
   area to inspect and the meter record. The example uses actual map data and leaves the form blank.
 - **Plan inspections** compares the same ten visits. Liwa Twin covers 38.9% of the modeled gap

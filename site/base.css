@@ -94,18 +94,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #mark,#top .ctl,#nav a{text-shadow:0 0 1px rgba(11,20,27,.9),0 0 4px rgba(11,20,27,.6)}
 #compass svg{filter:drop-shadow(0 0 1px rgba(11,20,27,.9)) drop-shadow(0 0 3px rgba(11,20,27,.5))}
 #top .ctl{color:var(--on-map)}
-/* the menu: the map, then the three parts of the about page; on phones one link to the about page */
+/* The map keeps one direct link to the introduction on phones. */
 #nav{display:flex;align-items:center;gap:var(--s4);margin-inline:var(--s6) auto}
 #nav a{position:relative;min-height:var(--tap);min-width:var(--tap);display:inline-flex;align-items:center;justify-content:center;font:400 var(--t-label)/1 var(--text);color:var(--on-map);
   text-decoration:none;transition:transform .16s var(--ease-out)}
 #nav a[aria-current=page]::after{content:"";position:absolute;inset-inline:0;bottom:10px;height:2px;background:currentColor;box-shadow:0 0 3px rgba(11,20,27,.6)}
 #nav a:active{transform:scale(.97)}
 @media (hover:hover) and (pointer:fine){#nav a[href]:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}}
-#nav .about{display:none}
 @media (max-width:760px){
   #nav{margin-inline:var(--s4) auto}
   #nav a{display:none}
-  #nav a.about{display:inline-flex}
+  #nav a[data-to="overview"]{display:inline-flex}
 }
 @media (prefers-reduced-motion:reduce){#nav a:active{transform:none}}
 

@@ -69,7 +69,6 @@ const LINE = [243, 245, 244];
 // Water above need, as a depth, in layer tints like a sea chart: five steps of one hue, each 30 cm
 // deeper than the last, brighter and more opaque as the depth grows. Steps can be read off exactly,
 // and a farm's step matches the key in the sheet. Farms within their palms' need stay clear.
-const TINTS = [[300, [38, 150, 178, 150]], [600, [52, 182, 206, 190]], [900, [86, 208, 228, 215]], [1200, [146, 230, 242, 235]], [Infinity, [214, 249, 255, 250]]];
 const waterColor = mm => mm > 0 ? TINTS.find(([top]) => mm < top)[1] : [0, 0, 0, 0];
 const depthMm = depthMmOf;                                   // shared.js
 const columnM = f => Math.max(0, f.depth ?? 0) / 10 * CONFIG.depthScale;      // the Depth view: metres of column

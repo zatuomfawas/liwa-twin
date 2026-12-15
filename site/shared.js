@@ -32,6 +32,9 @@ const RULES = {
    Numbers and units are joined by a no-break space so they never split across lines.
    Inside Arabic, Latin names sit in <bdi> so they keep their order; names with a hyphen never split. */
 const NB = ' ';                                    // no-break space
+// Both the 3D map and the introduction use these five colours for within-site differences.
+// The numeric cutoffs apply only to the 3D depth view. Inside a farm, use insideSteps.
+const TINTS = [[300, [38, 150, 178, 150]], [600, [52, 182, 206, 190]], [900, [86, 208, 228, 215]], [1200, [146, 230, 242, 235]], [Infinity, [214, 249, 255, 250]]];
 const TX = {
   en: {
     exportShape: 'Download boundary (GeoJSON)', exportPlan: 'Download priority sites (GeoJSON)',
@@ -180,7 +183,15 @@ const TX = {
     whatIfConf: `Share by map coverage — high {h}%, medium {m}%, low {l}%.`,
     oman: 'Trials in Oman reported savings of up to 40% by switching from bubblers to subsurface drip, with no loss of fruit.',
     omanSrc: 'Sources: Al Wahaibi et al. 2018, Oman, subsurface drip irrigation on date palm; ICARDA.',
-    navLabel: 'Pages', navMap: 'Map', navHow: 'How it works', navProof: 'Proof', navAct: 'Plan visits', navAbout: 'About',
+    navLabel: 'Pages', navMap: 'Map', navOverview: 'What it is', navHow: 'How it works', navProof: 'Proof', navAct: 'Plan visits',
+    overviewH: 'What is Liwa Twin?',
+    overviewLead: 'Liwa Twin is a 3D map of date farms in Liwa, Al Dhafra. It uses satellite images to show growers where to check irrigation first.',
+    overviewProblem: 'A leaking irrigation line can waste groundwater between visits. To narrow the search, we compare the water that plants and soil release into the air with the amount the palms are expected to use.',
+    overviewUse: 'Growers can compare their farm with others that have a similar number of palms per hectare. Field teams can visit the sites with the largest gaps first.',
+    overviewFinding: 'In {year}, estimated water loss to the air in the {side} of Farm {id} was <b>{p}% above the farm average</b>.',
+    overviewVerify: 'The map alone can’t confirm a leak. If you repair one, compare daily meter readings under similar conditions to see whether water use fell.',
+    overviewKey: 'Lighter squares show higher estimated loss. Each square is 30 m wide. Heat readings cover about 100 m.',
+    overviewOpen: 'Open Farm {id} in 3D', overviewNorth: 'N',
     rankMore: 'Show more', rankLess: 'Show fewer',
     whatIfOpen: 'Explore a share of the estimate', whatIfClose: 'Hide the what-if',
     /* the about page (about.html) */
@@ -499,7 +510,15 @@ const TX = {
     whatIfConf: `الحصص حسب التغطية — عالية {h}%، متوسطة {m}%، منخفضة {l}%.`,
     oman: 'أفادت تجارب في عُمان بتوفير يصل إلى 40% عند التحول من الري بالفوّارات إلى الري بالتنقيط تحت السطحي، دون نقص في الثمار.',
     omanSrc: 'المصادر: <bdi>Al Wahaibi et al. 2018</bdi>، عُمان، الري بالتنقيط تحت السطحي للنخيل؛ <bdi>ICARDA</bdi>.',
-    navLabel: 'الصفحات', navMap: 'الخريطة', navHow: 'كيف يعمل', navProof: 'الإثبات', navAct: 'خطّة الزيارات', navAbout: 'عن المشروع',
+    navLabel: 'الصفحات', navMap: 'الخريطة', navOverview: 'ما هو؟', navHow: 'كيف يعمل', navProof: 'الإثبات', navAct: 'خطّة الزيارات',
+    overviewH: 'ما هو توأم ليوا؟',
+    overviewLead: 'توأم ليوا خريطة ثلاثية الأبعاد لمزارع النخيل في ليوا بمنطقة الظفرة. تستخدم صور الأقمار الصناعية لتوضّح للمزارع أين يبدأ فحص الري.',
+    overviewProblem: 'قد يهدر تسرّب في أحد أنابيب الري المياه الجوفية بين زيارتين. لتضييق نطاق البحث، نقارن كمية المياه التي تفقدها النباتات والتربة على شكل بخار باحتياج النخيل المتوقّع.',
+    overviewUse: 'يستطيع المزارع مقارنة مزرعته بمزارع مماثلة في عدد النخيل لكل هكتار. ويمكن للفرق الميدانية البدء بزيارة المواقع التي تظهر فيها أكبر الفجوات.',
+    overviewFinding: 'عام {year}، تجاوز فقد المياه المقدّر في الهواء في جهة {side} من المزرعة {id} <b>متوسط المزرعة بنسبة <bdi>{p}٪</bdi></b>.',
+    overviewVerify: 'الخريطة وحدها لا تثبت وجود تسرّب. إذا أصلحت تسرّباً، فقارن قراءات العدّاد اليومية في ظروف متشابهة لمعرفة ما إذا كان الاستهلاك قد انخفض.',
+    overviewKey: 'تشير المربّعات الأفتح إلى فقد أعلى للمياه. طول ضلع كل مربّع 30 متراً، وتغطّي قراءات الحرارة نحو 100 متر.',
+    overviewOpen: 'افتح المزرعة {id} بالأبعاد الثلاثة', overviewNorth: 'ش',
     rankMore: 'اعرض المزيد', rankLess: 'اعرض أقل',
     whatIfOpen: 'استكشف حصة من التقدير', whatIfClose: 'أخفِ الافتراض',
     abTitle: 'توأم ليوا: كيف يعمل، والإثبات، وماذا نفعل',
@@ -920,7 +939,7 @@ function inspectionCheck(f, cells, med, t) {
   const section = checkSection(f, cells);
   const action = key ? t('do' + key.slice(4)) : t(f.beyond_m3 == null ? 'missingAction' : 'zeroAction');
   const text = section ? t('startSection', {side: t(section.side)}) + ' ' + action : action;
-  return {key, section, text};
+  return {key, section, text, action};
 }
 
 function sectionMethod(t) {

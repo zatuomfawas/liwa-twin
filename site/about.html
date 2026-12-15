@@ -30,7 +30,6 @@
 #skip:focus-visible{transform:none}
 #top #lang{font-size:var(--t-body)}
 #nav a{display:inline-flex}
-#nav a.about{display:none}
 #nav a[aria-current=true]::after{content:"";position:absolute;inset-inline:0;bottom:10px;height:2px;background:var(--palm)}
 #progress{position:absolute;inset-inline:0;bottom:0;height:2px;background:var(--palm);transform:scaleX(var(--p,0));transform-origin:left;opacity:0;transition:opacity .24s var(--ease-out)}
 [dir=rtl] #progress{transform-origin:right}
@@ -41,6 +40,9 @@
   #nav{order:3;width:100%;margin-inline:0;gap:var(--s3);overflow-x:auto;scrollbar-width:none}
   #nav::-webkit-scrollbar{display:none}
   #nav a{flex:none}
+}
+@media (max-width:420px){
+  #nav{gap:var(--s1);justify-content:space-between}
 }
 
 /* the cover: the depth picture edge to edge, the claim and the short account set on it, and along its foot
@@ -134,6 +136,28 @@
 .cap{margin-top:var(--s3);font:400 var(--t-body)/var(--l-body) var(--text);color:var(--ink-2);max-width:40em}   /* a caption, never a claim */
 .quiet{color:var(--ink-2)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Read the example beside the explanation on wide screens and before its links on phones. */
+#overview .bin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:calc(var(--s6) * 2);row-gap:var(--s5);align-items:center}
+.overviewText{align-self:end}
+.overviewText p{margin-top:var(--s5);max-width:29em}
+.overviewText .blead{max-width:24em}
+#overviewFarm{grid-column:2;grid-row:1 / span 2;margin:0}
+#overviewMap{display:block;width:100%;background:var(--night);color:var(--on-map);direction:ltr}
+#overviewMap text{font:400 var(--t-name)/1 var(--text);fill:currentColor}
+#overviewMap .excess{font:400 var(--t-head)/1 var(--display);fill:var(--water-on-night)}
+#overviewFinding{margin-top:var(--s4)}
+#overviewFinding b{color:var(--water-ink)}
+#overviewCheck{margin-top:var(--s2)}
+.overviewActions{display:flex;align-self:start;align-items:center;flex-wrap:wrap;column-gap:var(--s5)}
+#overviewOpen{width:auto;background:var(--night);color:var(--on-map);text-decoration:none;font-size:var(--t-body)}
+#overviewOpen:hover{box-shadow:inset 0 -2px 0 var(--palm)}
+#overviewPlan{font-size:var(--t-body)}
+@media (max-width:950px){
+  #overview .bin{grid-template-columns:minmax(0,1fr);max-width:calc(30em + var(--band-x) * 2)}
+  #overviewFarm{grid-column:auto;grid-row:auto}
+  .overviewText p{margin-top:var(--s4)}
+}
 
 /* "More detail": the paragraphs behind a takeaway, closed until asked for */
 details.more{margin-top:var(--s3)}
@@ -339,7 +363,7 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 #outcomes div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:var(--s2)}
 #fieldSheet{display:none}
 @media(max-width:900px){
-  .planLayout,#case{grid-template-columns:1fr;gap:var(--s4)}
+  .planLayout,#case{grid-template-columns:minmax(0,1fr);gap:var(--s4)}
   #grid{max-width:36em}
 }
 @media print{
@@ -448,11 +472,12 @@ html{scroll-behavior:smooth}
 </style>
 </head>
 <body class="about">
-<a id="skip" class="btn" href="#how" data-t="skip"></a>
+<a id="skip" class="btn" href="#overview" data-t="skip"></a>
 <header id="top">
   <p id="mark" translate="no"><span lang="en">Liwa Twin</span><i aria-hidden="true"></i><span lang="ar">توأم ليوا</span></p>
   <nav id="nav" aria-label="Pages">
     <a data-nav="navMap" data-to="map" href="index.html">Map</a>
+    <a data-nav="navOverview" data-to="overview" href="#overview">What it is</a>
     <a data-nav="navHow" data-to="how" href="#how">How it works</a>
     <a data-nav="navProof" data-to="proof" href="#proof">Proof</a>
     <a data-nav="navAct" data-to="act" href="#act">Act</a>
@@ -471,6 +496,29 @@ html{scroll-behavior:smooth}
 </header>
 
 <main id="page">
+  <section id="overview" class="band paper" aria-labelledby="overviewH">
+    <div class="wrap bin">
+      <div class="overviewText">
+        <h2 id="overviewH" data-t="overviewH" tabindex="-1"></h2>
+        <p class="blead" data-t="overviewLead"></p>
+        <p data-t="overviewProblem"></p>
+        <p data-t="overviewUse"></p>
+      </div>
+      <figure id="overviewFarm" hidden>
+        <svg id="overviewMap" viewBox="0 0 560 316" role="img" aria-labelledby="overviewFinding" xmlns="http://www.w3.org/2000/svg"></svg>
+        <figcaption>
+          <p id="overviewFinding"></p>
+          <p id="overviewCheck"></p>
+          <p class="cap" data-t="overviewKey"></p>
+        </figcaption>
+      </figure>
+      <div class="overviewActions">
+        <a class="btn" id="overviewOpen" href="index.html" hidden></a>
+        <a class="link" id="overviewPlan" href="#planner" data-t="planAction"></a>
+      </div>
+    </div>
+  </section>
+
   <section id="how" class="band paper" aria-labelledby="howH">
     <div class="bhead"><img id="picHow" src="pics/how.jpg" width="1920" height="760" alt="" loading="lazy" decoding="async">
       <div class="bq wrap"><h2 id="howH" data-t="qHow" tabindex="-1"></h2><p class="blead" data-t="howLead"></p></div></div>

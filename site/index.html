@@ -199,6 +199,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 @media (hover:hover) and (pointer:fine){.fold-x:hover{color:var(--ink)}}
 #sheetFold{float:inline-end;position:sticky;top:0;z-index:1;margin-block-start:-12px;margin-inline:var(--s2) -14px;background:var(--paper)}
 #sheetFold[hidden]{display:none}
+.folding{overflow:hidden!important}   /* while a panel grows or shrinks (setPanel), nothing scrolls or spills */
 #findJump{display:none}
 .sheet-min #p-ledger>:not(#topLine,#showTop,#findJump,#modes),.sheet-min #topLine a{display:none}
 .sheet-min #sheet{cursor:pointer}

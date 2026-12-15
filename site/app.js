@@ -922,7 +922,7 @@ $('#more').onclick = () => { openSum(!$('#card').classList.contains('open')); fi
    Measured from the lines of text themselves, so it holds in any language and at any window size. */
 function fitCard() {
   const body = $('#cBody'), cue = $('#cueMore');
-  if (S.selected < 0) return;
+  if (S.selected < 0 || $('#card').classList.contains('folding')) return;      // mid-way it would measure the label short; done() fits it
   body.style.maxHeight = ''; cue.hidden = true;
   if (body.scrollHeight <= body.clientHeight + 1) return;
   cue.hidden = false;                                               // it takes its own room first, then the body is cut to fit above it
@@ -1062,14 +1062,27 @@ function renderPanels() {
   $('#card').classList.toggle('peek', !p.card); fold($('#cardFold'), p.card);
   srcLabel();
 }
-// what opens comes in with a short fade (none with reduced motion); what folds goes at once
+// Opening and folding move: each panel that changes size grows to its new height in 200 ms (ease-out) or
+// shrinks to it in 160 ms, from wherever it is (a second press mid-way turns it round), and what opens fades
+// in. Nothing moves with reduced motion. The label on a phone stands on the sheet, so it rides along.
 const unfold = el => { if (!reduced) el.animate([{opacity: 0}, {opacity: 1}], {duration: 160, easing: 'cubic-bezier(.23,1,.32,1)'}); };
 function setPanel(which, open) {
+  const els = [$('#sheet'), $('#card')], before = els.map(el => el.getBoundingClientRect().height);
+  els.forEach(el => { el.getAnimations().forEach(a => { if (a.id === 'fold') a.cancel(); }); });
   const p = panels(); p[which] = open;
   if (open && small()) p[which === 'sheet' ? 'card' : 'sheet'] = false;
   renderPanels();
-  if (open) unfold(which === 'sheet' ? $('#p-ledger') : $('#cBody'));
   if (S.selected >= 0) fitCard();
+  if (open) unfold(which === 'sheet' ? $('#p-ledger') : $('#cBody'));
+  if (!reduced) els.forEach((el, i) => {
+    const after = el.getBoundingClientRect().height, grow = after > before[i];
+    if (!before[i] || !after || Math.abs(after - before[i]) < 2) return;
+    el.classList.add('folding');
+    const a = el.animate([{height: `${before[i]}px`}, {height: `${after}px`}], {duration: grow ? 200 : 160, easing: grow ? 'cubic-bezier(.23,1,.32,1)' : 'cubic-bezier(.4,0,.2,1)'});
+    a.id = 'fold';
+    const done = () => { if (!el.getAnimations().some(x => x.id === 'fold' && x !== a)) el.classList.remove('folding'); if (el.id === 'card') fitCard(); measureBoxes(); };
+    a.onfinish = done; a.oncancel = done;
+  });
   requestAnimationFrame(measureBoxes); schedule();
 }
 $('#sheetFold').onclick = e => { e.stopPropagation(); setPanel('sheet', !panels().sheet); };

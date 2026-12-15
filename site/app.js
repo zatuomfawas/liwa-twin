@@ -2,6 +2,7 @@
    Built on deck.gl (loaded in index.html). The data comes from site/data/, made by the pipeline:
      meta.json   the area, totals and sources
      farms.json  one entry per farm: outline, palms, water
+     palm-context.json  smaller groups and their surrounding water cells
      palms.bin   every palm as four 32-bit floats: longitude, latitude, height (m), farm index
    Open it through a local web server (python -m http.server), not by double-clicking. */
 'use strict';
@@ -41,10 +42,11 @@ const firstLang = ((navigator.languages && navigator.languages[0]) || navigator.
 let lang = ['ar', 'en'].includes(HASH.get('lang')) ? HASH.get('lang') : firstLang.startsWith('ar') ? 'ar' : 'en';
 function remember() {
   const p = new URLSearchParams({lang});
-  if (S.showTop && S.selected < 0) p.set('show', 'top');
+  if (S.showTop && !hasSelection()) p.set('show', 'top');
   if (CONFIG.top !== RULES.top) p.set('visits', CONFIG.top);
   if (wet()) p.set('mode', S.mode);
-  if (S.selected >= 0) p.set('farm', S.farms[S.selected].id);
+  if (S.palm >= 0) p.set('palm', S.palm + 1);
+  else if (S.selected >= 0) p.set('farm', S.farms[S.selected].id);
   history.replaceState(null, '', `#${p}`);
 }
 const t = (k, v = {}) => words(lang)(k, v);
@@ -142,7 +144,7 @@ const PERSON = (() => {
 })();
 
 /* ---------- state ---------- */
-const S = {meta: null, farms: [], n: 0, lon: null, lat: null, h: null, farm: null, pos: null, tint: null, grid: new Map(),
+const S = {meta: null, farms: [], palm: -1, context: new Map(), n: 0, lon: null, lat: null, h: null, farm: null, pos: null, tint: null, grid: new Map(),
   view: {...CONFIG.start, longitude: 54.3, latitude: 24.0}, near: [], selected: -1, mode: 'palms', entered: false, hinted: false,
   stage: 'intro', legendOpen: false, reticle: 0, liwaH: 0, placed: false,
   palmsAlpha: 0, waterAlpha: 0, depthAlpha: 0, depthRise: 0, sheetAlpha: 0, sheetFade: 1, etoDay: null, etoYear: null, etoYr: null,
@@ -188,13 +190,15 @@ const liwa = () => S.meta?.center || CONFIG.liwa;
 /* ---------- load the data (if the files are missing you still get the land) ---------- */
 async function loadData() {
   try {
-    const [[meta, farms], bin, checks, cells] = await Promise.all([
+    const [[meta, farms], bin, checks, cells, context] = await Promise.all([
       mapData,
       fetch('data/palms.bin').then(r => r.ok ? r.arrayBuffer() : null),
       fetch('data/checks.json').then(r => r.ok ? r.json() : null).catch(() => null),   // hand counts: optional
-      fetch('data/cells.json').then(r => r.ok ? r.json() : null).catch(() => null)]);  // each farm's 30 m squares: optional
+      fetch('data/cells.json').then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch('data/palm-context.json').then(r => r.ok ? r.json() : null).catch(() => null)]);
     if (!meta || !farms || !bin) throw new Error('missing');
     const f = new Float32Array(bin), n = f.length / 4;
+    if (!Number.isInteger(n) || n !== meta.palms || farms.length !== meta.farms) throw new Error('inconsistent export');
     farms.forEach(fm => { fm.depth = depthMm(fm); fm.lifted = fm.outline.map(([x, y]) => [x, y, 3]); fm.prism = simplify(fm.outline, 8); });
     Object.assign(S, {meta, farms, n, lon: new Float64Array(n), lat: new Float64Array(n), h: new Float32Array(n),
       farm: new Int32Array(n), pos: new Float64Array(n * 3), tint: new Uint8Array(n * 3)});
@@ -216,6 +220,8 @@ async function loadData() {
     // made once: a new object each frame would make deck.gl rebuild every light on every frame
     S.palmData = {length: n, attributes: {getPosition: {value: S.pos, size: 3}, getFilterValue: {value: S.dist, size: 1}}};
     S.checks = checks; S.cells = cells;
+    S.context = indexPalmContext(context, S.farm, meta.eta_year);
+    S.outside = S.farm.reduce((sum, fi) => sum + (fi === -1), 0);
     S.plan = inspectionPlan(farms, CONFIG.top);
     if (S.plan) CONFIG.top = S.plan.n;
     S.trial = shortlistTest(farms, S.plan);
@@ -269,14 +275,18 @@ function layers() {
   out.push(
     // each farm's water as a flat colour, unlit so the light doesn't grey it (CONFIG.farmWater says how it meets
     // the land). Up close it goes, and only the chosen farm stands in its sheet.
-    new PolygonLayer({id: 'farm-water', data: S.farms, extensions: [terrainExt], getPolygon: f => f.lifted, filled: true, stroked: false,
+    new PolygonLayer({id: 'farm-water', pickable: true, data: S.farms, extensions: [terrainExt], getPolygon: f => f.lifted, filled: true, stroked: false,
       ...(CONFIG.farmWater === 'over' ? {terrainDrawMode: 'offset', parameters: {depthCompare: 'always', depthWriteEnabled: false}} : {terrainDrawMode: 'drape'}),
       getFillColor: (f, {index}) => f.depth == null || (index === S.selected && (S.sheetAlpha > 0 || inside)) ? [0, 0, 0, 0] : waterColor(f.depth),
       opacity: S.waterAlpha, visible: !close && S.waterAlpha > 0, updateTriggers: {getFillColor: [S.selected, S.sheetAlpha > 0, !!inside]}}),
-    new PolygonLayer({id: 'farm-lines', data: S.farms, extensions: [terrainExt], getPolygon: f => f.outline,
-      filled: false, stroked: true, visible: z >= 12.8 || S.selected >= 0, lineWidthMinPixels: 1, getLineWidth: 1.5,
-      getLineColor: (f, {index}) => index === S.selected ? [...LINE, 235] : [...LINE, 55],
-      updateTriggers: {getLineColor: S.selected}}),
+    new PolygonLayer({id: 'farm-lines', data: S.farms, extensions: [terrainExt], getPolygon: f => f.lifted,
+      terrainDrawMode: 'offset', parameters: {depthCompare: 'always', depthWriteEnabled: false},
+      // A pickable footprint fills the gaps between crowns. Give zero-gap sites a faint
+      // outline in water and depth views even though there is no column to click.
+      pickable: true, filled: true, stroked: z >= 12.8 || S.selected >= 0 || wet(),
+      getFillColor: [18, 32, 42, 1], visible: S.stage === 'ledger', lineWidthMinPixels: 1, getLineWidth: 1.5,
+      getLineColor: (f, {index}) => index === S.selected ? [...LINE, 235] : [...LINE, wet() && !f.depth ? 120 : 55],
+      updateTriggers: {getLineColor: [S.selected, wet()]}}),
     new ScatterplotLayer({id: 'palms', data: S.palmData,
       // the size grows with zoom through radiusScale (one number), not getRadius (one per palm, rebuilt on every change)
       extensions: [terrainExt, filterExt], billboard: true, radiusUnits: 'pixels', getRadius: 1, radiusScale: dot, getFillColor: PALM_FILL,
@@ -296,15 +306,33 @@ function layers() {
       // less light from the sky and more from the sun: the sides turned from the sun fall darker than the tops
       material: {ambient: 0.5, diffuse: 0.7, shininess: 4, specularColor: [10, 12, 14]},
       opacity: S.depthAlpha, visible: !close && S.depthAlpha > 0, updateTriggers: {getFillColor: [S.selected, S.showTop]}}));
-  if (inside) out.push(new PolygonLayer({id: 'farm-inside', data: inside, extensions: [terrainExt], getPolygon: c => c.poly,
+  if (inside) out.push(new PolygonLayer({id: 'farm-inside', pickable: true, data: inside, extensions: [terrainExt], getPolygon: c => c.poly,
     terrainDrawMode: 'offset', parameters: {depthCompare: 'always', depthWriteEnabled: false},
     filled: true, stroked: true, getFillColor: c => [...TINTS[c.step][1].slice(0, 3), 235], getLineColor: [18, 32, 42, 45], lineWidthMinPixels: 1, getLineWidth: 1,
     opacity: Math.max(S.palmsAlpha, S.waterAlpha), updateTriggers: {getFillColor: sel.id}}));
-  if (close && S.near.length) out.push(new SimpleMeshLayer({id: 'palms-3d', data: S.near, mesh: PALM, extensions: [terrainExt],
-    getPosition: i => [S.lon[i], S.lat[i], 0], getScale: i => [S.h[i], S.h[i], S.h[i]],
-    getOrientation: i => [((i * 7919) % 7) - 3, (i * 137.5) % 360, 0],
-    getColor: i => [S.tint[i * 3], S.tint[i * 3 + 1], S.tint[i * 3 + 2], 255],
-    material: {ambient: 0.5, diffuse: 0.75, shininess: 10, specularColor: [30, 30, 25]}, pickable: true}));
+  // Allow clicks through the narrow gaps between 3D fronds. The fronds
+  // start at 72% of the mesh height. Keep the extra target behind the mesh.
+  if (close && S.near.length) out.push(
+    new ScatterplotLayer({id: 'palms-3d-crowns', data: S.near, extensions: [terrainExt],
+      getPosition: i => [S.lon[i], S.lat[i], 0.72 * S.h[i]], billboard: true, pickable: true,
+      getRadius: i => 0.24 * S.h[i], radiusMinPixels: 3, getFillColor: [18, 32, 42, 1],
+      parameters: {depthCompare: 'always', depthWriteEnabled: false}}),
+    new SimpleMeshLayer({id: 'palms-3d', data: S.near, mesh: PALM, extensions: [terrainExt],
+      getPosition: i => [S.lon[i], S.lat[i], 0], getScale: i => [S.h[i], S.h[i], S.h[i]],
+      getOrientation: i => [((i * 7919) % 7) - 3, (i * 137.5) % 360, 0],
+      getColor: i => [S.tint[i * 3], S.tint[i * 3 + 1], S.tint[i * 3 + 2], 255],
+      material: {ambient: 0.5, diffuse: 0.75, shininess: 10, specularColor: [30, 30, 25]}, pickable: true}));
+  // The ring follows the exact crown on the terrain, even outside a mapped site.
+  if (S.palm >= 0 && !S.story && !S.sheetAlpha) {
+    const i = S.palm;
+    out.push(new ScatterplotLayer({id: 'selected-light', data: S.context.get(i)?.members || [i],
+      extensions: [terrainExt], billboard: true, radiusUnits: 'pixels',
+      getPosition: j => [S.lon[j], S.lat[j], S.h[j]], getRadius: j => j === i ? 9 : 3,
+      getLineColor: j => j === i ? [255, 255, 255, 255] : [245, 207, 95, 180],
+      getLineWidth: 1.5, lineWidthUnits: 'pixels', stroked: true, filled: false,
+      parameters: {depthCompare: 'always', depthWriteEnabled: false},
+      updateTriggers: {getRadius: i, getLineColor: i}}));
+  }
   // Close up: a person 1.75 m tall stands in the farm, and the water lost above need rises around the
   // palms and the person to its depth, following the land: a surface, a waterline, and the side of the
   // water along the edge of the farm, like a cut through a model. The water is not lit by the sun, so
@@ -412,22 +440,58 @@ function clipRing(ring, ax, ay, bx, by) {
 /* ---------- the map ---------- */
 let frame = 0;
 const VIEW_LIMITS = {maxPitch: 80, minZoom: 4, maxZoom: 22};
+function mapTooltip(info) {
+  if (coarse || S.stage !== 'ledger' || S.story) return null;
+  const target = mapTarget(info, S);
+  if (!target) return null;
+  const {farm, palm} = target;
+  const text = farm >= 0 ? t('farm', {id: S.farms[farm].id}) :
+    t('picked', {id: palm + 1, h: S.h[palm]});
+  return {text, style: {backgroundColor: 'var(--night)', color: 'var(--on-map)',
+    font: '400 var(--t-body)/var(--l-body) var(--text)', padding: 'var(--s2) var(--s3)', direction: lang === 'ar' ? 'rtl' : 'ltr'}};
+}
 const map = new Deck({
-  parent: $('#map'), effects: [lighting],
+  parent: $('#map'), effects: [lighting], useDevicePixels: Math.min(2, devicePixelRatio || 1),
   initialViewState: {...S.view, ...VIEW_LIMITS},
   controller: {inertia: true},
   onViewStateChange: ({viewState}) => { S.view = viewState; schedule(); return viewState; },
-  getCursor: ({isHovering}) => isHovering ? 'pointer' : 'grab',
-  onClick: info => {
-    if (!S.n || !info.coordinate) return;
-    let fi = -1;
-    if (info.layer?.id === 'palms') fi = S.farm[info.index];
-    else if (info.layer?.id === 'farm-depth') fi = info.index;
-    else if (info.layer?.id === 'palms-3d') fi = S.farm[info.object];
-    if (fi < 0) fi = farmAt(info.coordinate[0], info.coordinate[1]);
-    select(fi);
-  },
+  getCursor: ({isHovering, isDragging}) => isDragging ? 'grabbing' : isHovering ? 'pointer' : 'grab',
+  getTooltip: coarse ? null : mapTooltip,
   layers: []});
+// Handle one stationary pointer release, independent of the map's tap timeout.
+// On a slow GPU, a single picking pass can outlast that timeout. Ignore drags,
+// multi-touch and cancelled gestures, and never count a synthetic click twice.
+let press = null;
+const surface = $('#map');
+surface.addEventListener('pointerdown', e => {
+  press = e.button === 0 && e.isPrimary && S.stage === 'ledger' && S.n ?
+    {id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch'} : null;
+}, true);
+function moved(e) {
+  return Math.hypot(e.clientX - press.x, e.clientY - press.y) > (press.touch ? 9 : 5);
+}
+addEventListener('pointermove', e => {
+  if (press?.id === e.pointerId && moved(e)) press = null;
+}, {capture: true, passive: true});
+// Clicking the map naturally blurs the last control. Only losing the window
+// itself should cancel that press.
+addEventListener('blur', () => { press = null; });
+for (const type of ['pointercancel', 'contextmenu', 'wheel']) {
+  addEventListener(type, () => { press = null; }, {capture: true, passive: true});
+}
+addEventListener('pointerup', e => {
+  if (press?.id !== e.pointerId) return;
+  const tap = surface.contains(e.target) && !moved(e), touch = press.touch;
+  press = null;
+  if (!tap || !map.isInitialized || S.stage !== 'ledger') return;
+  const box = surface.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+  if (x < 0 || y < 0 || x >= box.width || y >= box.height) return;
+  // Restrict the search to actual selectable shapes. The terrain is a backdrop,
+  // not a candidate that should win over a light a few pixels from a fingertip.
+  const hit = mapTarget(map.pickObject({x, y, radius: touch ? 10 : 4,
+    layerIds: ['palms', 'palms-3d', 'palms-3d-crowns', 'farm-water', 'farm-lines', 'farm-depth', 'farm-inside']}), S);
+  select(hit?.farm ?? -1, hit?.palm ?? -1);
+}, true);
 function schedule() {
   if (frame) return;
   frame = requestAnimationFrame(() => {
@@ -446,7 +510,7 @@ function schedule() {
     $('#compass svg').style.transform = `rotate(${-v.bearing}deg)`;
     if (S.stage === 'flight') $('#altitude').textContent = t('alt', {v: altitudeKm()});
     renderMarks();
-    if (S.selected >= 0) renderLive();
+    if (hasSelection()) renderLive();
   });
 }
 function fly(target, ms) {
@@ -511,14 +575,17 @@ function landAt(lon, lat) {
   }
   return z;
 }
+let flightRequest = 0;
 async function flyTo(lon, lat, view, ms, farm) {
   // Close up the camera stands only metres above the land, so it must know the height there: from the
   // screen if the place is in view, else from the height tiles (waiting longer, as a wrong guess would
   // put the camera inside a dune).
-  const picked = landAt(lon, lat), tour = S.story, step = tour?.step;
-  const raw = await Promise.race([groundHeight(lon, lat).catch(() => null), new Promise(r => setTimeout(() => r(null), picked == null && farm ? 3000 : 600))]);
+  const request = ++flightRequest, picked = landAt(lon, lat), tour = S.story, step = tour?.step;
+  const raw = await Promise.race([groundHeight(lon, lat).catch(() => null), new Promise(r => setTimeout(() => r(null), picked == null && (farm || S.palm >= 0) ? 3000 : 600))]);
   if (tour && (tour !== S.story || tour.step !== step) && S.stage !== 'flight') return;
-  const h = picked ?? raw ?? 0;
+  // A tap on a different light can arrive while we wait for the height tile.
+  if (request !== flightRequest && S.stage === 'ledger') return;
+  const h = picked ?? landAt(lon, lat) ?? raw ?? 0;
   if (farm) { farm.rawGround = raw ?? h; farm.ground = null; } else if (!S.entered || S.selected < 0) S.liwaH = h;
   const goal = aim(lon, lat, h, view, ms);
   if (farm) setTimeout(measureGround, (reduced ? 0 : ms) + 400);   // once landed and the land has drawn
@@ -552,17 +619,6 @@ function fade(key, to, ms, done) {
   requestAnimationFrame(step);
 }
 
-/* which farm is under a point: test the farms whose box holds it */
-function insideFarm(f, lon, lat) {
-  const [x0, y0, x1, y1] = f.bbox;
-  if (lon < x0 || lon > x1 || lat < y0 || lat > y1) return false;
-  let inside = false; const r = f.outline;
-  for (let a = 0, b = r.length - 1; a < r.length; b = a++) {
-    if ((r[a][1] > lat) !== (r[b][1] > lat) && lon < (r[b][0] - r[a][0]) * (lat - r[a][1]) / (r[b][1] - r[a][1]) + r[a][0]) inside = !inside;
-  }
-  return inside;
-}
-function farmAt(lon, lat) { return S.farms.findIndex(f => insideFarm(f, lon, lat)); }
 
 /* ---------- marks drawn on the scene ----------
    Geometry, not reading: where Liwa is, which farm the label belongs to, the scale and the
@@ -615,11 +671,10 @@ function renderMarks() {
   }
   // the leader from the farm label to its farm
   const c = BOX.card, sh = BOX.sheet;
-  if (S.selected >= 0 && c && sh) {
+  if (S.selected >= 0 && c && sh && (S.palm < 0 || S.sheetAlpha > 0)) {
     const f = S.farms[S.selected], close = S.sheetAlpha > 0 && f.spot, spot = close ? f.spot : f.center;
-    // up close the leader ends just over the person's head, clear of it
-    const top = !close && S.depthAlpha > 0.5 ? columnM(f) * S.depthRise : 0;     // the depth view: the top of its column
-    let [x, y] = vp.project([spot[0], spot[1], (f.ground ?? f.rawGround ?? 0) + (close ? CONFIG.person : top)]);
+    const top = !close && S.depthAlpha > 0.5 ? columnM(f) * S.depthRise : 0;
+    let [x, y] = vp.project([spot[0], spot[1], (f.ground ?? f.rawGround ?? S.liwaH) + (close ? CONFIG.person : top)]);
     if (close) y -= 14;
     const inside = (b, m) => x > b.left - m && x < b.right + m && y > b.top - m && y < b.bottom + m;
     if (onScreen(x, y, 4) && !inside(c, 12) && !(inside(sh, 4) && sh.height > 0)) {
@@ -719,7 +774,7 @@ function setMode(m, stay = false) {
   // the columns rise from the ground as the camera swings round to see them; reduced motion: they are just there
   if (m === 'depth' && was !== 'depth') {
     S.depthRise = reduced ? 1 : 0; if (!reduced) fade('depthRise', 1, 1600);   // reduced motion: the columns stand at full height and only fade in
-    if (!stay && S.stage === 'ledger' && S.selected < 0 && S.view.zoom < 15) { const [lon, lat] = liwa(); flyTo(lon, lat, CONFIG.depthView, reduced ? 0 : 1800); }
+    if (!stay && S.stage === 'ledger' && !hasSelection() && S.view.zoom < 15) { const [lon, lat] = liwa(); flyTo(lon, lat, CONFIG.depthView, reduced ? 0 : 1800); }
   }
   renderLegend(); renderTop(); renderLead(); remember();
   if (S.selected >= 0) renderInside(S.farms[S.selected]);
@@ -744,7 +799,7 @@ function proofLines() {
 function renderLegend() {
   if (!S.n) { $('#legend').innerHTML = ''; return; }
   const proof = proofLines(), more = k => proof[k] ? `<p class="proof">${proof[k]}</p>` : '';
-  if (S.mode === 'palms') { $('#legend').innerHTML = `<p class="key"><span class="sw"></span><span>${t('legendPalms')}</span></p>${more('palms')}`; $('#legend').classList.remove('open'); return; }
+  if (S.mode === 'palms') { $('#legend').innerHTML = `<p class="key"><span class="sw"></span><span>${t('legendPalms')} ${t('pointHint', {n: fmt(S.outside)})}</span></p>${more('palms')}`; $('#legend').classList.remove('open'); return; }
   // the same five steps as the map, each as it looks laid over the night, marked where it begins
   const ink = [18, 32, 42], over = c => c.slice(0, 3).map((v, k) => Math.round(v * c[3] / 255 + ink[k] * (1 - c[3] / 255))).join(',');
   const starts = ['0', '30', '60', '90', `120+${NB}${t('cm')}`];
@@ -760,14 +815,66 @@ function renderLegend() {
 }
 
 /* ---------- the farm label ---------- */
-function select(fi) {
-  if (fi >= 0 && small()) panels().sheet = false;                    // on phones the farm and its peek take the room the sheet had
-  S.selected = fi; schedule(); renderSide();
-  if (fi >= 0 && S.showTop && !topSet().has(fi)) { S.showTop = false; remember(); renderLead(); }
-  document.body.classList.toggle('carding', fi >= 0);
-  if (fi < 0) { $('#card').classList.remove('on'); measureBoxes(); remember(); return; }
+const hasSelection = () => S.selected >= 0 || S.palm >= 0;
+const outsideSite = () => S.selected < 0 && S.palm >= 0;
+function renderPoint() {
+  const i = S.palm, group = S.context.get(i), n = group?.members.length;
+  const dates = S.meta.image_years || [];
+  const years = dates.length > 1 ? dates[0] + '–' + dates.at(-1) : dates[0] || '—';
+  $('#cName').textContent = t('pointName', {id: i + 1});
+  $('#cSub').textContent = t('pointHeight', {h: S.h[i], years});
+  $('#pointGroup').textContent = t(!n ? 'pointOutside' : n === 1 ? 'pointSingle' : 'pointGroup', {n});
+  $('#pointRule').textContent = group ? t('pointRule', {minimum: group.minimum}) : t('pointNoGroup');
+  $('#pointCell').hidden = group?.mm == null;
+  if (group?.mm != null) {
+    $('#pointZero').hidden = group.mm !== 0;
+    $('#cellTitle').textContent = t('pointCell', {year: S.meta.eta_year});
+    $('#cellValue').textContent = t('pointMm', {mm: fmt(group.mm)});
+  }
+  $('#pointCoords').textContent = deg(S.lat[i], 'N', 'S', 5) + ', ' + deg(S.lon[i], 'E', 'W', 5);
+  const [nearest, d] = S.nearest;
+  $('#pointNear').hidden = nearest < 0;
+  if (nearest >= 0) $('#pointNear').textContent = t('pointNearest', {id: S.farms[nearest].id, d: distance(d)});
+  renderLive();
+}
+function focusPalm(i, close = false) {
+  flyTo(S.lon[i], S.lat[i], {zoom: close ? 17.2 : 14.6, pitch: close ? 52 : 32, bearing: S.view.bearing}, 1300);
+}
+function openPalm(i) {
+  const target = palmTarget(i, S);
+  if (!target) { findMsg(t('pointMissing', {max: S.n})); return; }
+  findMsg('');
+  if (S.mode !== 'palms') setMode('palms', true);
+  select(target.farm, i);
+  focusPalm(i);
+}
+$('#pointNear').onclick = () => { if (outsideSite() && S.nearest[0] >= 0) openFarm(S.nearest[0]); };
+function select(fi, palm = -1) {
+  const card = $('#card');
+  if (S.selected !== fi || S.palm !== palm) {
+    flightRequest++;
+    S.rise = 0; S.risePending = false;
+    $('#cBody').scrollTop = 0;
+  }
+  S.selected = S.farms[fi] ? fi : -1;
+  S.palm = palm;
+  const visible = hasSelection(), point = outsideSite();
+  if (visible && small()) panels().sheet = false;
+  card.classList.toggle('point', point);
+  card.inert = !visible;
+  $('#point').hidden = !point;
+  if (point) { card.classList.remove('compact'); visit.open = false; }
+  schedule(); renderSide();
+  if (visible && S.showTop && !topSet().has(fi)) { S.showTop = false; renderLead(); }
+  document.body.classList.toggle('carding', visible);
+  if (!visible) { card.classList.remove('on'); measureBoxes(); remember(); return; }
   if (!S.hinted) { S.hinted = true; $('#hint').hidden = true; }
-  openSum(false);                                                   // on phones a new label opens on its summary
+  openSum(false);
+  if (point) {
+    S.nearest = closestSite(S.farms, S.lon[palm], S.lat[palm]);
+    renderPoint(); card.classList.add('on'); fitCard();
+    requestAnimationFrame(measureBoxes); remember(); return;
+  }
   const f = S.farms[fi];
   if (!f.spot) f.spot = farmSpot(f);
   // chosen while already close up: read its ground so its water can show
@@ -832,6 +939,17 @@ function renderCard() {
   $('#cPriority').hidden = !priority?.rank;
   if (priority?.rank) $('#cPriority').textContent = t('priority', rankCopy(lang, priority));
   $('#cSub').innerHTML = `${t('sub', {n: fmt(f.palms), palmsN: N.palm(f.palms), ha: f.area_ha.toFixed(1)})} <span class="tag C">${TX[lang].tags.C}</span>`;
+  if (S.palm >= 0) {
+    const label = document.createElement('bdi');
+    label.textContent = t('picked', {id: S.palm + 1, h: S.h[S.palm]});
+    $('#cSub').append(document.createElement('br'), label);
+  }
+  $('#annual').hidden = f.eta_m3 == null || f.beyond_m3 == null;
+  if (!$('#annual').hidden) {
+    $('#annualLabel').textContent = t('annual', {year: S.meta.eta_year || '—'});
+    $('#annualLoss').textContent = fmt(f.eta_m3) + unit;
+    $('#annualGap').textContent = fmt(f.beyond_m3) + unit;
+  }
   const has = f.depth != null, cm = has ? Math.max(0, f.depth) / 10 : 0;
   $('#cDepthBox').classList.toggle('none', !has);
   $('#cDepth').textContent = has ? (cm >= 10 ? fmt(cm) : cm.toFixed(1)) : '–';
@@ -898,7 +1016,13 @@ function oasisMedian() {
 /* the label opens on the one thing to check first, from the same rule, in plain words, and why */
 function renderLook(f, c) {
   const med = oasisMedian(), key = lookKey(f, c, med, CONFIG.denseFrom);
-  $('#cLook').hidden = $('#cLookRule').hidden = !key; if (!key) return;
+  $('#cLookRule').hidden = !key;
+  if (!key) {
+    const reason = f.beyond_m3 == null ? 'missing' : 'zero';
+    $('#cLookT').textContent = t(reason + 'Action');
+    $('#cLookN').textContent = t(reason + 'Reason');
+    return;
+  }
   const dense = f.palms / f.area_ha, k = key.slice(4);                 // Dense, Sparse, Unsure or Less
   const cm = mm => { const v = mm / 10; return Math.abs(v) >= 10 ? fmt(v) : v.toFixed(1); };
   $('#cLookT').textContent = t(`do${k}`); $('#cLookN').textContent = t('doRule', {why: t(`why${k}`)});
@@ -917,6 +1041,11 @@ function renderWeek() {
 }
 /* what changes as you fly: the note about the sheet, and the one action (down, or back up) */
 function renderLive() {
+  if (outsideSite()) {
+    const title = t(S.view.zoom >= 15.2 ? 'pointBack' : 'pointZoom');
+    if ($('#fly').textContent !== title) $('#fly').textContent = title;
+    return;
+  }
   const f = S.farms[S.selected]; if (!f) return;
   const down = S.view.zoom >= 15;
   let note = '';
@@ -1045,7 +1174,7 @@ $('#report').onclick = () => {
    Measured from the lines of text themselves, so it holds in any language and at any window size. */
 function fitCard() {
   const body = $('#cBody'), cue = $('#cueMore');
-  if (S.selected < 0 || $('#card').classList.contains('folding')) return;      // mid-way it would measure the label short; done() fits it
+  if (!hasSelection() || $('#card').classList.contains('folding')) return;      // mid-way it would measure the label short; done() fits it
   body.style.maxHeight = ''; cue.hidden = true;
   if (body.scrollHeight <= body.clientHeight + 1) return;
   cue.hidden = false;                                               // it takes its own room first, then the body is cut to fit above it
@@ -1067,10 +1196,10 @@ function fitCard() {
 const cueEnd = () => { const b = $('#cBody'); $('#cueMore').classList.toggle('end', b.scrollTop + b.clientHeight >= b.scrollHeight - 2); };
 $('#cBody').addEventListener('scroll', cueEnd, {passive: true});
 $('#cueMore').onclick = () => { const b = $('#cBody'); b.scrollBy({top: b.clientHeight - 48, behavior: reduced ? 'auto' : 'smooth'}); };
-addEventListener('resize', () => { if (S.selected >= 0) fitCard(); });
+addEventListener('resize', () => { if (hasSelection()) fitCard(); });
 // whatever changes inside the label later (the forecast coming in, the language, the flight ending) fits it again
 let fitQueued = false;
-const refit = new ResizeObserver(() => { if (fitQueued || S.selected < 0) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitCard(); }); });
+const refit = new ResizeObserver(() => { if (fitQueued || !hasSelection()) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitCard(); }); });
 document.querySelectorAll('#cBody > *').forEach(el => refit.observe(el));
 $('#close').onclick = () => select(-1);
 /* share: copy the link that opens this farm, and say so */
@@ -1079,9 +1208,13 @@ function toast(msg) {
   const el = $('#toast'); el.textContent = msg; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('on'); setTimeout(() => { if (!el.classList.contains('on')) el.textContent = ''; }, 200); }, 2400);
 }
-$('#share').onclick = async () => {
-  const f = S.farms[S.selected]; if (!f) return;
-  const url = `${location.origin}${location.pathname}#farm=${f.id}&lang=${lang}`;
+$('#pointShare').onclick = $('#share').onclick = async () => {
+  if (!hasSelection()) return;
+  const params = new URLSearchParams({lang});
+  if (S.palm >= 0) params.set('palm', S.palm + 1);
+  else params.set('farm', S.farms[S.selected].id);
+  if (CONFIG.top !== RULES.top) params.set('visits', CONFIG.top);
+  const url = `${location.origin}${location.pathname}#${params}`;
   let ok = false;
   try { await navigator.clipboard.writeText(url); ok = true; } catch {
     const a = document.createElement('textarea'); a.value = url; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
@@ -1090,6 +1223,7 @@ $('#share').onclick = async () => {
   toast(ok ? t('copied') : t('copyFail', {url}));
 };
 $('#fly').onclick = () => {
+  if (outsideSite()) return focusPalm(S.palm, S.view.zoom < 15.2);
   const f = S.farms[S.selected]; if (!f) return;
   if (S.view.zoom >= 15) { S.risePending = false; flyTo(f.center[0], f.center[1], {...CONFIG.arrive, bearing: S.view.bearing - 30}, 3200); }
   else {
@@ -1174,7 +1308,7 @@ function placeSide() {
 }
 function renderSide() {
   const was = $('#side').hidden;
-  $('#side').hidden = !WIDE.matches || S.selected >= 0 || S.stage !== 'ledger' || !S.n;
+  $('#side').hidden = !WIDE.matches || hasSelection() || S.stage !== 'ledger' || !S.n;
   if (was !== $('#side').hidden) requestAnimationFrame(measureBoxes);
   renderPanels();
 }
@@ -1202,7 +1336,7 @@ function setPanel(which, open) {
   const p = panels(); p[which] = open;
   if (open && small()) p[which === 'sheet' ? 'card' : 'sheet'] = false;
   renderPanels();
-  if (S.selected >= 0) fitCard();
+  if (hasSelection()) fitCard();
   if (open) unfold(which === 'sheet' ? $('#p-ledger') : $('#cBody'));
   if (!reduced) els.forEach((el, i) => {
     const after = el.getBoundingClientRect().height, grow = after > before[i];
@@ -1222,7 +1356,7 @@ $('#sheet').addEventListener('click', e => { if (document.documentElement.classL
 $('#cBody').addEventListener('click', e => { const c = $('#card'); if (c.classList.contains('peek') && !c.classList.contains('compact') && !e.target.closest('button, a')) setPanel('card', true); });
 // "Find my farm" on the bar opens the sheet at the finder (its reason and the search box)
 $('#findJump').onclick = () => { setPanel('sheet', true); $('#find').scrollIntoView({block: 'nearest'}); $('#findBtn').focus({preventScroll: true}); };
-SMALL.addEventListener('change', () => { renderPanels(); if (S.selected >= 0) fitCard(); measureBoxes(); });
+SMALL.addEventListener('change', () => { renderPanels(); if (hasSelection()) fitCard(); measureBoxes(); });
 WIDE.addEventListener('change', () => { placeSide(); measureBoxes(); });
 $('#rank').onclick = e => {
   if (e.target.closest('#rankMore')) { S.rankAll = !S.rankAll; renderTop(); $('#rankMore').focus(); return; }
@@ -1292,7 +1426,7 @@ $('#whySite').onclick = () => {
 /* Show the 10 farms: the depth view, framed on the farms that lose the most, the others stepped back */
 $('#showTop').onclick = () => {
   if (S.showTop) { S.showTop = false; remember(); renderLead(); schedule(); return; }
-  if (S.selected >= 0) select(-1);
+  if (hasSelection()) select(-1);
   S.showTop = true; remember();
   if (S.mode !== 'depth') setMode('depth', true); else { renderLead(); schedule(); }
   const fs = [...topSet()].map(i => S.farms[i]), b = fs.reduce((a, f) => [Math.min(a[0], f.bbox[0]), Math.min(a[1], f.bbox[1]), Math.max(a[2], f.bbox[2]), Math.max(a[3], f.bbox[3])], [180, 90, -180, -90]);
@@ -1305,13 +1439,6 @@ $('#showTop').onclick = () => {
 /* ---------- find my farm: by this device's location, by farm number, or by place name ---------- */
 function findMsg(s) { $('#findMsg').hidden = !s; $('#findMsg').textContent = s || ''; }
 /* the farm a point is on, or the nearest (by its outline), and how far, in metres */
-function nearestFarm(lon, lat) {
-  const on = farmAt(lon, lat); if (on >= 0) return [on, 0];
-  const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110574;
-  let best = -1, d = Infinity;
-  S.farms.forEach((f, i) => { for (const [x, y] of f.outline) { const e = Math.hypot((x - lon) * kx, (y - lat) * ky); if (e < d) { d = e; best = i; } } });
-  return [best, d];
-}
 const distance = m => m < 1000 ? `${fmt(Math.max(10, Math.round(m / 10) * 10))}${NB}${t('m')}` : `${m < 1e5 ? (m / 1000).toFixed(1) : fmt(m / 1000)}${NB}${t('km')}`;
 function openFarm(fi, said) {
   const f = S.farms[fi]; S.showTop = false; findMsg('');
@@ -1319,7 +1446,7 @@ function openFarm(fi, said) {
   flyTo(f.center[0], f.center[1], {zoom: 14.2, pitch: 58, bearing: S.view.bearing}, reduced ? 0 : 1800, f);
 }
 function goNear(lon, lat, place) {
-  const [fi, d] = nearestFarm(lon, lat); if (fi < 0) return;
+  const [fi, d] = closestSite(S.farms, lon, lat); if (fi < 0) return;
   const id = S.farms[fi].id;
   openFarm(fi, place ? t('findPlaceHit', {place, id}) : d === 0 ? t('findOn', {id}) : d < 2000 ? t('findNear', {id, d: distance(d)}) : t('findFar', {id, d: distance(d)}));
 }
@@ -1334,6 +1461,8 @@ $('#findForm').onsubmit = async e => {
   const q = $('#findQ').value.trim(); if (!q || !S.n) return;
   // a number, in Latin or Arabic digits, with or without the word "farm"
   const num = q.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/^(farm|المزرعة|مزرعة)\s*/i, '');
+  const point = /^(?:p|palm|نخلة)\s*(\d+)$/i.exec(num);
+  if (point) { openPalm(Number(point[1]) - 1); return; }
   if (/^\d+$/.test(num)) {
     const fi = S.farms.findIndex(f => f.id === +num);
     if (fi < 0) findMsg(t('findNone', {q: num, max: S.farms.length})); else openFarm(fi);
@@ -1389,7 +1518,7 @@ function renderText() {
   if (S.stage === 'flight') $('#altitude').textContent = t('alt', {v: altitudeKm()});
   if (S.stage === 'ledger') { renderCount(S.n * S.palmsAlpha); renderLead(); }
   renderLegend();
-  if (S.selected >= 0) { renderCard(); fitCard(); }
+  if (hasSelection()) { if (outsideSite()) renderPoint(); else renderCard(); fitCard(); }
   schedule();
 }
 $('#lang').onclick = () => {
@@ -1397,6 +1526,7 @@ $('#lang').onclick = () => {
   // the paper swaps sides with the language, so move what you are looking at to the side left clear
   const f = S.farms[S.selected];
   if (!S.entered) placeStart();
+  else if (outsideSite()) focusPalm(S.palm, S.view.zoom >= 15.2);
   else if (f && !phone()) {
     const here = {zoom: S.view.zoom, pitch: S.view.pitch, bearing: S.view.bearing};
     // up close, keep the person where they were looked at; further out, the farm
@@ -1480,12 +1610,14 @@ function ledgerReady() {
   if (S.findAfter) { S.findAfter = false; setPanel('sheet', true); $('#find').scrollIntoView({block: 'nearest'}); $('#findBtn').focus({preventScroll: true}); }
 }
 /* a link to a farm (#farm=63) skips the opening and flies straight to it, label open */
-function openLinked(fi) {
+function openLinked(fi, palm = -1) {
   S.entered = true; S.stage = 'ledger'; S.hinted = true; S.reticle = 0; S.palmsAlpha = 1;
   document.documentElement.classList.add('entered');
   page('ledger'); ledgerReady(); renderCount(S.n); renderSide();
   if (['water', 'depth'].includes(HASH.get('mode'))) setMode(HASH.get('mode'));
-  const f = S.farms[fi]; select(fi);
+  select(fi, palm);
+  if (palm >= 0) { focusPalm(palm); return; }
+  const f = S.farms[fi];
   flyTo(f.center[0], f.center[1], {zoom: 14.2, pitch: 58, bearing: CONFIG.arrive.bearing}, 4200, f);
 }
 /* a link to the farms that lose the most (#show=top, from the about page) skips the opening too and lands
@@ -1651,7 +1783,9 @@ const fontsIn = Promise.race([document.fonts ? document.fonts.ready : Promise.re
 Promise.all([loadData(), fontsIn]).then(() => {
   placeStart(); measureBoxes(); forecast();
   const id = HASH.get('farm'), fi = id ? S.farms.findIndex(f => String(f.id) === id) : -1;
-  if (fi >= 0) {
+  const light = palmTarget(Number(HASH.get('palm')) - 1, S);
+  if (light) openLinked(light.farm, light.palm);
+  else if (fi >= 0) {
     openLinked(fi);
     if (HASH.get('record') === '1') startVisit();
   }

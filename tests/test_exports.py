@@ -14,6 +14,12 @@ assert len(palms) == meta["palms"]
 assert len(farms) == meta["farms"]
 assert np.isin(palms[:, 3], np.arange(-1, len(farms))).all()
 assert sum(f["palms"] for f in farms) == meta["palms_in_farms"]
+context = json.loads((data / "palm-context.json").read_text())
+assert context["palms"] == len(palms) and context["year"] == meta["eta_year"]
+assert all(1 <= len(group) < context["minimum"] for group in context["groups"])
+outside = [(i, mm) for group in context["groups"] for i, mm in group]
+assert sorted(i for i, _ in outside) == list(np.flatnonzero(palms[:, 3] < 0))
+assert all(mm is None or (isinstance(mm, int) and 0 <= mm <= 5000) for _, mm in outside)
 shapes = []
 for i, f in enumerate(farms):
     assert f["id"] == i + 1
@@ -35,4 +41,4 @@ if meta["eta_year"]:
     assert base["beyond_m3_total"] == meta["beyond_m3_total"]
     assert base["top_ids"] == [f["id"] for f in sorted(farms, key=lambda f: -(f["beyond_m3"] or 0))
                                if (f["beyond_m3"] or 0) > 0][:10]
-print(f"Verified {len(farms)} nonoverlapping outlines, {meta['palms_in_farms']:,} assignments and water exports")
+print(f"Verified {len(farms)} nonoverlapping outlines, {meta['palms_in_farms']:,} assignments, {len(outside):,} unassigned detections and water exports")

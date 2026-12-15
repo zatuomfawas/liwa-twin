@@ -10,7 +10,7 @@ Water: the Earth Engine export from Step 4 gives the water lost to the air in a 
 (mm) for every 30 m pixel. A farm's water = the sum over its outline. What the palms need
 = palms x 50 m³ (our assumption, not a measurement and not taken from one study).
 
-Writes site/data/palms.bin, site/data/farms.json and site/data/meta.json.
+Writes palms.bin, farms.json, palm-context.json and meta.json in site/data.
 """
 import argparse
 import csv
@@ -23,14 +23,14 @@ import numpy as np
 import rasterio
 from rasterio import features
 from rasterio.transform import Affine
-from rasterio.warp import transform_geom
+from rasterio.warp import transform, transform_geom
 from scipy import ndimage
 from shapely import contains_xy, unary_union
 from shapely.geometry import box, shape, Polygon
 
 CELL = 4.0          # metres: palms are placed on a grid this fine to find the blocks
 JOIN = 7.5          # metres: palms closer than about twice this belong to the same block
-MIN_PALMS = 30      # smaller groups are gardens, roadside rows or stray trees, not farms
+MIN_PALMS = 30      # keep smaller groups visible without inferring farm boundaries for them
 NEED = 50.0         # m³ a palm a year
 NEED_RANGE = [35, 50, 65, 100, 140]   # what-if: the need worked out again (RULES.needWhatIf in site/shared.js)
 TOP = 10            # the farms that lose the most above need (RULES.top)
@@ -47,7 +47,7 @@ def load_palms(path):
     return lon, lat, h
 
 
-def find_farms(lon, lat, *, diagonal=True):
+def find_farms(lon, lat, *, diagonal=True, small_groups=None):
     """Label each palm with a farm number (-1 = not in a farm) and return the farm outlines."""
     lat0, lon0 = lat.mean(), lon.mean()
     kx, ky = 111320 * math.cos(math.radians(lat0)), 110574.0
@@ -68,6 +68,11 @@ def find_farms(lon, lat, *, diagonal=True):
     keep = [lab for lab in range(1, n + 1) if counts[lab] >= MIN_PALMS]
     farm_of_label = {lab: i for i, lab in enumerate(keep)}
     farm = np.array([farm_of_label.get(lab, -1) for lab in palm_label])
+    if small_groups is not None:
+        groups = {}
+        for i in np.flatnonzero(farm < 0):
+            groups.setdefault(palm_label[i], []).append(int(i))
+        small_groups.extend(groups.values())
     tr = Affine(CELL, 0, xmin, 0, -CELL, ymax)            # grid cell -> local metres
     outlines = []
     for lab in keep:
@@ -100,6 +105,26 @@ def find_farms(lon, lat, *, diagonal=True):
             raise ValueError(f"Invalid outline or missing palms in farm {lab}")
         outlines.append((ring, exported.area * kx * ky))
     return farm, outlines
+
+
+def palm_context(lon, lat, groups, eta_path=None, year=None):
+    """Each pair is [zero-based palm index, annual water loss to air in its map cell].
+
+    Use the exact coordinates sent to the browser. A pixel describes surrounding
+    land, never one tree's use. Do not add these cells to farm volumes.
+    """
+    ids = [i for group in groups for i in group]
+    values = {}
+    if ids and eta_path:
+        with rasterio.open(eta_path) as ds:
+            x, y = transform("EPSG:4326", ds.crs, lon[ids].astype("f4"), lat[ids].astype("f4"))
+            rows, cols = rasterio.transform.rowcol(ds.transform, x, y)
+            eta = ds.read(1, masked=True).astype(np.float64).filled(np.nan)
+            for i, r, c in zip(ids, rows, cols):
+                if 0 <= r < ds.height and 0 <= c < ds.width and 0 <= eta[r, c] <= 5000:
+                    values[i] = round(float(eta[r, c]))
+    return {"palms": len(lon), "minimum": MIN_PALMS, "year": year if eta_path else None,
+            "groups": [[[i, values.get(i)] for i in group] for group in groups]}
 
 
 def farm_water(eta_path, outlines, *, coverage=None):
@@ -166,7 +191,8 @@ def main():
     a = ap.parse_args()
 
     lon, lat, h = load_palms(a.palms)
-    farm, outlines = find_farms(lon, lat)
+    small_groups = []
+    farm, outlines = find_farms(lon, lat, small_groups=small_groups)
     print(f"{len(lon):,} palms, {len(outlines)} farms, {np.mean(farm >= 0) * 100:.0f}% of palms are inside a farm")
     coverage = []
     water = farm_water(a.eta, outlines, coverage=coverage) if a.eta else [(None, None)] * len(outlines)
@@ -206,6 +232,8 @@ def main():
 
     os.makedirs(a.out, exist_ok=True)
     np.column_stack([lon, lat, h, farm]).astype(np.float32).tofile(os.path.join(a.out, "palms.bin"))
+    with open(os.path.join(a.out, "palm-context.json"), "w") as fh:
+        json.dump(palm_context(lon, lat, small_groups, a.eta, a.eta_year), fh, separators=(",", ":"))
     with open(os.path.join(a.out, "farms.json"), "w") as fh:
         json.dump(farms, fh, separators=(",", ":"))
     info_path = os.path.splitext(a.palms)[0] + "_info.json"
@@ -225,7 +253,7 @@ def main():
     with open(os.path.join(a.out, "meta.json"), "w") as fh:
         json.dump(meta, fh, indent=1)
 
-    print(f"Wrote {a.out}/palms.bin, farms.json and meta.json")
+    print(f"Wrote {a.out}/palms.bin, farms.json, palm-context.json and meta.json")
     if measured:
         mms = np.array([f["eta_mm"] for f in measured])
         print(f"Water lost to the air on farms: median {np.median(mms):.0f} mm a year (most well-watered farms land between 800 and 2,000)")

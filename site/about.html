@@ -309,7 +309,16 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 #mapSelect button{min-height:var(--tap);border-bottom:2px solid transparent;color:var(--ink-2)}
 #mapSelect [aria-pressed=true]{border-color:var(--water-ink);color:var(--ink)}
 #siteMap{width:100%;display:block;background:var(--night);color:var(--on-map);direction:ltr}
-#siteMap path{fill:var(--on-map-2);opacity:.45}
+#siteMap path{fill:var(--on-map-2);opacity:.45;cursor:pointer;transition:opacity .15s ease}
+#pointer{pointer-events:none}
+#siteMap path.active,#siteMap path:hover{stroke:var(--on-map);stroke-width:2;opacity:1;vector-effect:non-scaling-stroke}
+#mapFarm{color-scheme:light;border:1px solid var(--ink-2);border-radius:0;padding-inline:var(--s3);width:100%;min-height:var(--tap);
+  margin-top:var(--s3);font:400 var(--t-read)/var(--l-read) var(--text);color:var(--ink);background:var(--paper)}
+#preview{margin-top:var(--s3)}
+#previewData{color:var(--water-ink);font-variant-numeric:tabular-nums}
+#previewCheck{margin-top:var(--s1)}
+#preview a,#preview .link{display:inline-flex;align-items:center;min-height:var(--tap);margin-inline-end:var(--s4);font:400 var(--t-body)/var(--l-body) var(--text)}
+#preview a{font-weight:700}
 #siteMap path.chosen{fill:var(--water-on-night);opacity:1;stroke:var(--water-on-night);stroke-width:1;vector-effect:non-scaling-stroke}
 #siteMap .pointer{stroke:currentColor;fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke}
 #siteMap text{fill:currentColor;font:400 var(--t-name)/1 var(--text);paint-order:stroke;stroke:var(--night);stroke-width:5;stroke-linejoin:round}
@@ -512,6 +521,7 @@ html{scroll-behavior:smooth}
             </figure>
             <p id="definition" class="cap"></p>
             <p id="modelScope" class="cap"></p>
+            <p id="stability" hidden><span></span> <a href="#needBlock" data-t="checkAssumptions"></a></p>
           </div>
           <div>
           <figure id="grid">
@@ -522,7 +532,14 @@ html{scroll-behavior:smooth}
             <svg id="siteMap" role="img" aria-labelledby="gridCap" xmlns="http://www.w3.org/2000/svg"></svg>
             <figcaption class="cap" id="gridCap"></figcaption>
           </figure>
-          <p id="stability" hidden><span></span> <a href="#needBlock" data-t="checkAssumptions"></a></p>
+          <select id="mapFarm"></select>
+          <div id="preview" hidden>
+            <div aria-live="polite" aria-atomic="true">
+              <p id="previewData"></p><p id="previewCheck"></p>
+            </div>
+            <a id="previewOpen" href="index.html"></a>
+            <button id="previewReset" class="link" type="button" data-t="previewReset"></button>
+          </div>
           </div>
         </div>
         <div class="planActions">

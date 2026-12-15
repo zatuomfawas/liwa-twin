@@ -158,7 +158,7 @@ const planLink = () => `#planner&lang=${lang}&visits=${D.plan.n}`;
 const siteLink = (f, record = false) => mapLink(`&farm=${f.id}&visits=${D.plan.n}${record ? '&record=1' : ''}`);
 function firstCheck(f) {
   const key = lookKey(f, confidence(f), D.median, RULES.denseFrom);
-  return key ? t('do' + key.slice(4)) : t('checkSite');
+  return key ? t('do' + key.slice(4)) : t(f.beyond_m3 == null ? 'missingAction' : 'zeroAction');
 }
 
 function renderPlan(budget) {
@@ -217,7 +217,8 @@ function renderPlan(budget) {
 
 // North stays up in both languages. Project the exported outlines into local metres once.
 function renderPlanMap() {
-  const map = $('#siteMap'), {example, largest, top} = D.plan;
+  const map = $('#siteMap'), {largest, top} = D.plan;
+  const focus = D.preview || D.plan.example;
   const area = D.strategy === 'area';
   $('#mapSelect').setAttribute('aria-label', t('switchMap'));
   for (const b of $('#mapSelect').children) b.setAttribute('aria-pressed', String(b.dataset.strategy === D.strategy));
@@ -229,16 +230,26 @@ function renderPlanMap() {
     D.xy = ([x, y]) => [Math.round((x - west) * xScale * 10) / 10, Math.round((north - y) * yScale * 10) / 10];
     const height = D.xy([east, south])[1];
     map.setAttribute('viewBox', `-14 -14 628 ${height + 28}`);
-    map.innerHTML = D.farms.map(f => `<path d="M${f.outline.map(D.xy).join(' ')}Z"/>`).join('') +
+    map.innerHTML = D.farms.map((f, i) => `<path data-index="${i}" d="M${f.outline.map(D.xy).join(' ')}Z"/>`).join('') +
       '<g id="pointer"><circle class="pointer" r="18"/><line class="pointer"/><text/></g>';
     D.shapes = [...map.querySelectorAll('path')];
   }
   const selected = new Set(area ? largest : top);
-  D.shapes.forEach((path, i) => path.classList.toggle('chosen', selected.has(D.farms[i])));
+  const picker = $('#mapFarm');
+  if (picker.lang !== lang) {
+    picker.lang = lang;
+    picker.setAttribute('aria-label', t('previewSearch'));
+    picker.replaceChildren(new Option(t('previewSearch'), ''), ...D.farms.map((f, i) => new Option(t('farm', {id: f.id}), i)));
+  }
+  picker.value = D.preview ? String(D.farms.indexOf(D.preview)) : '';
+  D.shapes.forEach((path, i) => {
+    path.classList.toggle('chosen', selected.has(D.farms[i]));
+    path.classList.toggle('active', D.farms[i] === D.preview);
+  });
   const pointer = $('#pointer');
-  pointer.style.display = example ? '' : 'none';
-  if (example) {
-    const [x, y] = D.xy(example.center), sign = x > 300 ? -1 : 1, dy = y < 80 ? 54 : -54;
+  pointer.style.display = focus ? '' : 'none';
+  if (focus) {
+    const [x, y] = D.xy(focus.center), sign = x > 300 ? -1 : 1, dy = y < 80 ? 54 : -54;
     pointer.setAttribute('transform', `translate(${x} ${y})`);
     pointer.querySelector('line').setAttribute('x1', 13 * sign);
     pointer.querySelector('line').setAttribute('y1', 13 * Math.sign(dy));
@@ -248,12 +259,29 @@ function renderPlanMap() {
     name.setAttribute('x', 62 * sign);
     name.setAttribute('y', dy + 7);
     name.setAttribute('text-anchor', sign > 0 ? 'start' : 'end');
-    name.textContent = t('farm', {id: example.id});
+    name.textContent = t('farm', {id: focus.id});
   }
   const mode = t(area ? 'byArea' : 'byModel');
   $('#gridCap').textContent = mode + ' · ' + t('mapNote');
-  if (example) $('#gridCap').textContent += ' ' + t(area ? 'markedOut' : 'markedIn', {id: example.id});
+  if (focus) $('#gridCap').textContent += ' ' + t(selected.has(focus) ? 'markedIn' : 'markedOut', {id: focus.id});
+  $('#preview').hidden = !D.preview;
+  if (!D.preview) { $('#gridCap').textContent += ' ' + t('previewLabel'); return; }
+  const gap = focus.beyond_m3 == null ? t('previewNone') : t('previewGap', {v: fmt(focus.beyond_m3)});
+  $('#previewData').textContent = t('previewInfo', {n: fmt(focus.palms), area: focus.area_ha}) + ' · ' + gap;
+  $('#previewCheck').textContent = firstCheck(focus);
+  $('#previewOpen').textContent = t('previewOpen', {id: focus.id});
+  $('#previewOpen').href = siteLink(focus);
 }
+function previewSite(index) {
+  D.preview = index === '' ? null : D.farms[index];
+  renderPlanMap();
+}
+$('#mapFarm').onchange = e => previewSite(e.target.value);
+$('#siteMap').onclick = e => {
+  const path = e.target.closest('path[data-index]');
+  if (path) previewSite(path.dataset.index);
+};
+$('#previewReset').onclick = () => { previewSite(''); $('#mapFarm').focus({preventScroll: true}); };
 $('#mapSelect').onclick = e => {
   if (!e.target.dataset.strategy) return;
   D.strategy = e.target.dataset.strategy;

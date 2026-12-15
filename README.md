@@ -105,17 +105,19 @@ python pipeline/cells.py --eta work/liwa_eta_2025.tif        # each farm's 30 m 
 python tests/test_pipeline.py
 python tests/test_exports.py
 node tests/test_plan.cjs
+node tests/test_selection.cjs
 ```
 
 ## Layout
 
 ```
 site/index.html, site/app.js   the twin (deck.gl from a CDN, no build step)
+site/selection.js              map selection, small groups and nearest boundary distances
 tools/preflight.py             checks every outside service the twin needs
 site/step1.html                Step 1 on its own: fly over the real dunes
 site/fonts/                    Falaj (our own typeface) and IBM Plex Sans Arabic, kept with the site
 tools/type/                    Falaj's source: every letter drawn in Python (see "Rebuild the typeface")
-site/data/                     made by the pipeline: palms.bin, farms.json, meta.json
+site/data/                     pipeline exports including palms.bin, palm-context.json, farms.json and meta.json
 pipeline/palms.py              CHMv2 canopy height map -> possible palms (work/palms_raw.csv)
 pipeline/farms.py              palms -> farms, + Earth Engine water -> site/data
 pipeline/cells.py              each farm's 30 m water squares -> site/data/cells.json (inside the farm)
@@ -131,7 +133,7 @@ What the twin shows, how each number is made, and what it assumes. The site says
 | What you see | How it is made | Assumes |
 | --- | --- | --- |
 | Possible palms | Peaks in Meta and WRI's CHMv2 1 m canopy height map, made from satellite pictures taken 2016 to 2019 over this box (years in `work/palms_raw_info.json`): a palm is a point at least 3 m tall with nothing taller within 3 m (`pipeline/palms.py`) | The palms as they stood in those pictures. Farms planted since then and young palms under 3 m are not counted, so some dark farm squares in the 2024 picture have no lights; crowns touching within 3 m are merged. Check against hand counts (guide, Step 6) |
-| Farms | Palms standing within about 15 m of each other form a block; a block of 30 palms or more is a farm (`pipeline/farms.py`) | Smaller groups are excluded. These are inferred clusters, not cadastral parcels. Eight-connected components retain diagonal links through one-metre bridges. Outlines are simplified within 2.75 m and checked against exported float32 detections |
+| Farms | Palms standing within about 15 m of each other form a block; a block of 30 palms or more is a farm (`pipeline/farms.py`) | Smaller groups stay on the map without entering farm totals. Site outlines are inferred from detections and do not establish ownership. Eight-connected components retain diagonal links through one-metre bridges. Outlines are simplified within 2.75 m and checked against exported float32 detections |
 | Water lost to the air | Landsat 8/9 surface temperature, scaled in each picture between the greenest 2% of the box (full reference rate) and dry sand (nothing): the hot-and-cold-pixel idea of SEBAL and METRIC, in SSEBop's linear form. Times FAO WaPOR v3 reference evaporation, month by month, in 30 m squares, summed over each farm (`earth_engine/eta_year.js`) | The heat band is 100 m, so small farms blur with the sand around them and read low. The greenest farms are assumed to lose water at the full reference rate. Bare ground (NDVI 0 to 0.15) counts as 0. A month without a clear picture takes the year's median. Checked against FAO WaPOR on the same 300 m farm squares |
 | What the palms need | 50 m³ a palm a year: our assumption, not a measurement and not taken from one study | Every palm needs the same: a young offshoot and a 25-year-old palm count the same. The About page shows the totals and the top 10 at 35, 65, 100 and 140 m³ too (what-if; also in `meta.json` as `need_range`) |
 | Above need | Water lost to the air minus what the palms need, shown as a depth over the farm (m³ ÷ area) and in Olympic pools (2,500 m³) | The outline may contain paths, windbreaks and other crops. The model cannot measure leaks or salt flushing. We don't know each well's salinity |
@@ -198,8 +200,23 @@ a first field check. Use **Pause**, **Next** or **Stop** to control it. P pauses
 the right arrow advances, and Escape returns control to the map. The tour keeps the selected
 language and visit budget. It never adds observations to the field records.
 
-Links open the twin in a given state, for testers and slides: `#farm=12` opens farm 12's label,
-`#mode=water` the water map, `#lang=ar` Arabic (for example `index.html#lang=ar&mode=water&farm=12`).
+To inspect a farm, click its outline, any light inside it or a 3D palm. For example,
+`index.html#lang=ar&mode=water&farm=12` opens Farm 12 in the Arabic water view. Search by
+number to open any mapped farm, including those with a zero gap. The planner also supports
+selecting any outline or choosing its ID from the list.
+
+Search for **P31569** or open `index.html#palm=31569` to see a smaller group. Of the 82,006
+possible palms, 9,303 are in 2,665 groups below the 30-detection threshold. These lights show
+canopy height, coordinates, group size and annual water loss to air for the surrounding map cell.
+The 30 m grid uses thermal observations at 100 m resolution. A cell may include other crops
+and bare soil. A modeled zero cannot establish that a palm used no water. The nearest mapped
+site is a separate record, with distance measured to the closest point on its boundary.
+
+Light IDs count from 1 in the current `palms.bin` export. Regenerate `palm-context.json` with
+the same run of `pipeline/farms.py`. It contains groups of pairs of zero-based palm indices
+and cell values in millimetres, with null for unavailable estimates. These cells never enter
+the farm rankings. If the context file is missing, the map still shows the light's height,
+position and nearest site.
 
 ## Rebuild the typeface
 

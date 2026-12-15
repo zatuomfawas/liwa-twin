@@ -13,7 +13,7 @@ from rasterio.transform import from_origin
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "pipeline"))
 from palms import quadkey, find_peaks          # noqa: E402
-from farms import find_farms, farm_water, cap_check, need_what_if, NEED_RANGE   # noqa: E402
+from farms import find_farms, palm_context, farm_water, cap_check, need_what_if, NEED_RANGE   # noqa: E402
 from cells import farm_cells                           # noqa: E402
 
 failed = 0
@@ -68,7 +68,11 @@ for bx, by in [(0, 0), (600, 0), (0, 500)]:
 for sx, sy in [(400, 400), (430, 260), (900, 450), (300, 300)]:
     pts.append((lon0 + sx / kx, lat0 + sy / ky))
 lon = np.array([p[0] for p in pts]); lat = np.array([p[1] for p in pts])
-farm, outlines = find_farms(lon, lat)
+smaller = []
+farm, outlines = find_farms(lon, lat, small_groups=smaller)
+check(sorted(i for group in smaller for i in group) == list(np.flatnonzero(farm < 0)),
+      "small groups preserve exactly the unmatched palm indices")
+check(all(len(group) == 1 for group in smaller), "isolated palms stay separate")
 check(len(outlines) == 3, f"farm finding: {len(outlines)} farms (expected 3)")
 check((farm[-4:] == -1).all(), "farm finding: stray trees are not farms")
 area_ha = sorted(round(a / 1e4, 1) for _, a in outlines)
@@ -97,6 +101,13 @@ with tempfile.TemporaryDirectory() as tmp:
     with rasterio.open(path, "w", driver="GTiff", width=60, height=60, count=1, dtype="float32",
                        crs="EPSG:4326", transform=from_origin(west, north, d, d)) as ds:
         ds.write(arr[None])
+    outside_x = np.array([west + d * .5, west + d * 1.5, west - d * 2])
+    outside_y = np.full(3, north - .5 * d)
+    context = palm_context(outside_x, outside_y, [[0, 1], [2]], path, 2025)
+    check(context["groups"] == [[[0, None], [1, 1000]], [[2, None]]],
+          "small group pixels preserve no-data and out-of-bounds points")
+    check(palm_context(outside_x, outside_y, [[1]])["groups"] == [[[1, None]]],
+          "small group details work without a water export")
     water = farm_water(path, outlines[:1])
     mm = water[0][0]
     check(mm is not None and abs(mm - 1000) < 1, f"water: farm average {mm:.0f} mm (expected 1,000)")

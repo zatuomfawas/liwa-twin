@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Liwa Twin | توأم ليوا</title>
-<meta name="description" content="Plan farm inspections in Liwa using satellite estimates of palm density and water loss to the air.">
+<meta name="description" content="Liwa Twin ranks farm sites for irrigation checks using satellite data. Compare visit plans, see the evidence in 3D and print a field sheet.">
 <meta name="theme-color" content="#12202a">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Liwa Twin">
 <meta property="og:title" content="Liwa Twin | توأم ليوا">
-<meta property="og:description" content="Plan farm inspections in Liwa using satellite estimates of palm density and water loss to the air.">
+<meta property="og:description" content="Liwa Twin ranks farm sites for irrigation checks using satellite data. Compare visit plans, see the evidence in 3D and print a field sheet.">
 <meta property="og:image" content="og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -30,8 +30,8 @@
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "WebApplication",
  "name": "Liwa Twin", "alternateName": "توأم ليوا", "inLanguage": ["en", "ar"],
- "description": "Every date palm in the Liwa oasis, found in a 1 m tree-height map and stood on the dunes in 3D, with the water each farm loses to the air above what its palms need.",
- "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "browserRequirements": "Requires WebGL 2",
+ "description": "Use satellite estimates to prioritize irrigation checks in Liwa, inspect farm sites in 3D and prepare a field sheet.",
+ "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "browserRequirements": "The 3D map requires WebGL 2. The visit planner works without it.",
  "isAccessibleForFree": true,
  "spatialCoverage": {"@type": "Place", "name": "Liwa Oasis, Al Dhafra, Abu Dhabi",
    "geo": {"@type": "GeoCoordinates", "latitude": 23.12, "longitude": 53.78}}}
@@ -61,8 +61,8 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
 #veil{position:fixed;inset:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(11,20,27,.6) 0,rgba(11,20,27,.5) calc(var(--edge-t) + var(--tap)),rgba(11,20,27,0) calc(var(--edge-t) + var(--tap) + var(--s6) + var(--s5)))}
 #veil::before,#veil::after{content:"";position:absolute;inset-inline:0;bottom:0}
-#veil::before{top:0;background:radial-gradient(130% 100% at 0 100%,rgba(11,20,27,.84) 0,rgba(11,20,27,.72) 50%,rgba(11,20,27,0) 88%);transition:opacity .8s var(--ease-out)}
-[dir=rtl] #veil::before{background:radial-gradient(130% 100% at 100% 100%,rgba(11,20,27,.84) 0,rgba(11,20,27,.72) 50%,rgba(11,20,27,0) 88%)}
+#veil::before{top:0;background:radial-gradient(130% 100% at 0 100%,rgba(11,20,27,.84) 0,rgba(11,20,27,.76) 58%,rgba(11,20,27,0) 94%);transition:opacity .8s var(--ease-out)}
+[dir=rtl] #veil::before{background:radial-gradient(130% 100% at 100% 100%,rgba(11,20,27,.84) 0,rgba(11,20,27,.76) 58%,rgba(11,20,27,0) 94%)}
 .entered #veil::before{opacity:0}
 #veil::after{height:calc(var(--foot-h,48px) + var(--edge-b) + 96px);background:linear-gradient(0deg,rgba(11,20,27,.8) 0,rgba(11,20,27,.72) calc(100% - 96px),rgba(11,20,27,.34) calc(100% - 48px),rgba(11,20,27,.1) calc(100% - 20px),rgba(11,20,27,0))}
 #marks{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;font-family:var(--display);direction:ltr}
@@ -82,20 +82,59 @@ html,body{height:100%;overflow:hidden;background:var(--night)}
 .page.out{opacity:0}
 /* the opening is a picture with a title: no paper, the two titles set large straight on the scene with the
    dark halo, and one thing to press */
-html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s5));background:none;box-shadow:none;color:var(--on-map);width:min(720px,calc(100% - 2 * var(--edge-x)));padding:0;overflow:visible}
+html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s5));background:none;box-shadow:none;color:var(--on-map);width:min(720px,calc(100% - 2 * var(--edge-x)));padding:0;max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--foot-h,48px) - var(--s6))}
 #p-intro{text-shadow:0 0 1px rgba(11,20,27,.9),0 0 4px rgba(11,20,27,.6)}
 /* the opening says what the twin does for people first: the claim large, one line under it */
-#title{margin:0;font:300 var(--t-count)/1.08 var(--display);text-wrap:balance;max-width:13em}
+#title{margin:0;font:300 var(--t-q)/1.04 var(--display);text-wrap:balance;max-width:10em}
 :lang(ar) #title{font-weight:400;line-height:1.3}
-#subline{margin-top:var(--s3);font:300 var(--t-name)/1.35 var(--display);text-wrap:balance;max-width:24em}
+#subline{margin-top:var(--s3);font:300 var(--t-name)/1.35 var(--display);text-wrap:pretty;max-width:24em}
 :lang(ar) #subline{font:400 var(--t-name)/1.6 var(--text)}
-#enter{margin-top:var(--s6);width:auto;min-width:300px;background:var(--on-map);color:var(--night);font-size:var(--t-body);text-shadow:none;
+#effort{margin:var(--s5) 0 0;max-width:34em;font:400 var(--t-body)/var(--l-body) var(--text)}
+#briefEffort{display:none}
+#effort b{color:var(--water-on-night);white-space:nowrap}
+#effort dl{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--s2) var(--s4);margin-top:var(--s3)}
+#effort dd{display:flex;gap:var(--s3);align-items:center;justify-content:space-between}
+#effort dd span{min-width:6ch;text-align:end;white-space:nowrap}
+#effort .ruler{flex:1;display:flex;gap:2px;min-width:0;direction:inherit}
+.ruler i{flex:1;height:var(--s3);background:currentColor}
+.ruler .empty{visibility:hidden}
+#effort dd:last-child i{background:transparent;box-shadow:inset 0 0 0 1px currentColor}
+#effort dd:first-of-type span{font-weight:700}
+#enter{margin-top:var(--s5);width:auto;min-width:300px;background:var(--on-map);color:var(--night);font-size:var(--t-body);text-shadow:none;
   box-shadow:0 1px 2px rgba(5,10,14,.4),0 16px 32px -20px rgba(5,10,14,.9)}
 #enter .ar{font-size:18px}
 .mapPending :is(#enter,#findOpen,#story,#compass,#lang,#srcOpen){display:none}
 .mapPending #planOpen{margin-top:var(--s4)}
-#story,#findOpen,#planOpen{margin-top:var(--s1);color:var(--on-map)}
-#findOpen,#planOpen{margin-inline-end:var(--s4)}
+.introLinks{display:flex;flex-wrap:wrap;column-gap:var(--s4);margin-top:var(--s1)}
+.introLinks .link{color:var(--on-map)}
+#story{gap:var(--s2)}
+#story svg{width:var(--s3);height:var(--s3);fill:currentColor}
+[dir=rtl] #story svg{transform:scaleX(-1)}
+.mapPending #notice{margin:0 0 var(--s3);padding:0;background:transparent;color:var(--on-map)}
+.mapPending #planOpen{background:var(--on-map);color:var(--night);padding-inline:var(--s4);text-shadow:none;text-decoration:none}
+#whySite{color:var(--ink)}
+#cPriority{font:400 var(--t-body)/var(--l-body) var(--text);margin-top:var(--s3);color:var(--water-on-night)}
+#card.compact #cPriority,#card.peek #cPriority{display:none}
+/* Use the reading sheet for the tour. Leave the rest of the scene free for the map. */
+.touring #sheet>:is(.page,#sheetFold),.touring #side,.touring #card{display:none}
+.touring #sheet{cursor:auto}
+#tourTitle{font:400 var(--t-name)/1.3 var(--display);text-wrap:pretty}
+#tourText{font:400 var(--t-body)/var(--l-body) var(--text);margin:var(--s3) 0;text-wrap:pretty}
+#tourBar{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);color:var(--ink-2)}
+#tourBar .link{color:var(--ink)}
+#tourPlan{margin-block:var(--s3);text-decoration:none}
+.touring #stop{white-space:nowrap}
+@media (max-width:760px){.touring #nav,.touring #compass{display:none}}
+@media (max-width:360px){.introLinks{column-gap:var(--s3)}#effort dl{column-gap:var(--s2)}}
+html:not(.entered) #compass{display:none}
+#tourNext:disabled{opacity:.65;cursor:default}
+@media (max-width:360px){
+  #mark{gap:var(--s2);white-space:nowrap}
+  #enter{gap:var(--s2);padding-inline:var(--s3)}
+  #nav{margin-inline:var(--s2) auto}
+  html.entered:lang(ar) #mark span[lang=en],html.entered:lang(en) #mark span[lang=ar],.entered #mark i{display:none}
+}
+#p-intro :focus-visible{outline-offset:-2px}
 #about a{color:inherit;text-underline-offset:3px}
 #planResult{font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty;margin-top:var(--s2)}
 #planResult b{color:var(--water-ink)}
@@ -329,7 +368,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
    the sheet keeps only its sources (and the test-data strip) */
 @media (max-width:1100px){
   html:not(.small) .carding #sheet .page{display:none}
-  html:not(.small) .carding #sheet:has(#notice[hidden]){display:none}
+  html:not(.small,.touring) .carding #sheet:has(#notice[hidden]){display:none}
 }
 /* phones held upright: the sheet and the label stack along the bottom; held sideways, they sit side by side */
 @media (max-width:760px) and (orientation:portrait){
@@ -339,8 +378,9 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
     max-height:calc(100% - var(--edge-t) - var(--edge-b) - var(--tap) - var(--s4) - var(--foot-h,48px) - var(--sheet-h,0px) - var(--s4))}
   #cardFold::before{transform:rotate(45deg);margin-top:-3px}
   #cardFold[aria-expanded=true]::before{transform:rotate(225deg);margin-top:-7px}
-  #subline{font:400 var(--t-body)/var(--l-body) var(--text)}
-  #veil::before,[dir=rtl] #veil::before{background:linear-gradient(0deg,rgba(11,20,27,.84) 0,rgba(11,20,27,.72) 45%,rgba(11,20,27,0) 75%)}
+  #title{font-size:min(var(--t-count),11vw)}
+  #subline,:lang(ar) #subline{font:400 var(--t-body)/var(--l-body) var(--text)}
+  #veil::before,[dir=rtl] #veil::before{background:linear-gradient(0deg,rgba(11,20,27,.84) 0,rgba(11,20,27,.7) 54%,rgba(11,20,27,.45) 72%,rgba(11,20,27,0) 88%)}
   #enter{width:100%;min-width:0}
 }
 /* little room (phones, short or zoomed windows): the label opens on its summary, the sum and the notes
@@ -348,17 +388,23 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 @media (max-width:760px) and (orientation:portrait),(max-height:500px){
   #card.compact #cSub,#card.compact #cConf,#card.compact #cLook,#card.compact #cCoord,#card.compact .more,#card.compact #cMore{display:none}
 }
-/* the smallest phones, and windows only a few hundred pixels high: the title and the way in fit without scrolling */
-@media (max-width:760px) and (orientation:portrait) and (max-height:620px),(max-height:500px){
+@media (max-width:760px) and (orientation:portrait) and (max-height:760px), (max-height:640px){
   #about{display:none}
+  #effort,#enter{margin-top:var(--s4)}
 }
-/* the story is for a stage or a recording, so phones and short windows go without it */
-@media (max-width:760px) and (orientation:portrait),(max-height:500px){
-  #story{display:none}
+@media (max-height:640px), (max-width:360px) {
+  #title{font-size:var(--t-head);max-width:100%}
+  #subline,:lang(ar) #subline{font:400 var(--t-body)/var(--l-body) var(--text);max-width:36em}
+}
+@media (max-height:500px){
+  #effort dl,#effort figcaption{display:none}
+  #effort #briefEffort{display:block}
+  #title{font-size:var(--t-name)}
+  #effort,#enter,#subline{margin-top:var(--s2)}
 }
 @media (max-height:500px){
   :root{--t-ar:40px;--t-head:20px;--t-count:40px;--t-depth:52px;--t-name:20px;--pad:16px;--furn:0px}
-  html:not(.entered) #sheet{max-height:calc(100% - var(--edge-t) - var(--edge-b))}
+  html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s1))}
 }
 @media (prefers-reduced-motion:reduce){#toast,#toast.on{transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){
@@ -394,13 +440,28 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
   <p class="strip" id="notice" hidden></p>
   <button id="sheetFold" class="fold-x" type="button" aria-expanded="true" aria-controls="p-ledger" hidden></button>
   <div class="page" id="p-intro">
-    <h1 id="title" data-t="claim"></h1>
+    <h1 id="title" data-t="claim">Map water loss on Liwa’s farms.</h1>
     <p id="subline" data-t="openSub"></p>
-    <button id="enter" class="btn" type="button"><span lang="en">Enter Liwa</span><span class="ar" lang="ar">ادخل ليوا</span></button>
-    <a id="planOpen" href="about.html#planner" class="link" data-t="compareOpen">Compare visit plans</a>
-    <button id="findOpen" class="link" type="button" data-t="findBtn"></button>
-    <button id="story" class="link" type="button" aria-keyshortcuts="p"></button>
+    <figure id="effort" hidden>
+      <figcaption></figcaption><dl class="num"></dl><p id="briefEffort"></p>
+    </figure>
+    <button id="enter" class="btn" type="button"><span lang="en">Explore the 3D map</span><span class="ar" lang="ar">استكشف الخريطة</span></button>
+    <div class="introLinks">
+      <button id="story" class="link" type="button" aria-keyshortcuts="p" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 0 11 6 1 12Z"/></svg><span data-t="story"></span></button>
+      <a id="planOpen" href="about.html#planner" class="link" data-t="navAct">Plan visits</a>
+      <button id="findOpen" class="link" type="button" data-t="findBtn"></button>
+    </div>
   </div>
+  <section id="tour" aria-labelledby="tourTitle" hidden>
+    <div aria-live="polite" aria-atomic="true"><h2 id="tourTitle"></h2><p id="tourText"></p></div>
+    <a class="btn" id="tourPlan" href="about.html#planner" data-t="tourPlanLink" hidden></a>
+    <button type="button" id="tourInspect" class="link" data-t="tourInspect" hidden></button>
+    <div id="tourBar">
+      <span id="tourStep" class="num" dir="ltr"></span>
+      <button class="link" id="tourPause" type="button"></button>
+      <button class="link" id="tourNext" type="button"></button>
+    </div>
+  </section>
   <div class="page" id="p-flight" hidden>
     <p id="flight" data-t="flight"></p>
     <p id="altitude" class="num"></p>
@@ -409,6 +470,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
     <p id="topLine" class="lg-only" hidden></p>
     <div id="planResult" hidden><p id="planMatch"></p><a id="planLink" data-t="compareOpen" href="about.html#planner"></a></div>
     <button id="showTop" class="btn lg-only" type="button" hidden></button>
+    <button id="whySite" class="link" type="button" hidden></button>
     <button id="findJump" class="link" type="button" data-t="findBtn"></button>
     <section id="find" class="lg-only" aria-labelledby="findBtn">
       <button id="findBtn" class="link" type="button" aria-describedby="findWhy" data-t="findBtn"></button>
@@ -444,6 +506,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
     <div><h2 id="cName"></h2><p id="cSub"></p><p id="cConf" hidden><span class="conf" aria-hidden="true"><i></i><i></i><i></i></span><span id="cConfT"></span></p></div>
     <div class="hx"><button id="cardFold" class="fold-x" type="button" aria-expanded="true" aria-controls="cBody"></button><button id="close" class="x" type="button" aria-label="Close"></button></div>
   </div>
+  <p id="cPriority" hidden></p>
   <div class="rule"></div>
   <div class="depth" id="cDepthBox"><span id="cDepth"></span><span id="cUnit"></span></div>
   <p id="cDepthL"></p>
@@ -515,6 +578,25 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 </script>
 <script src="shared.js"></script>
 <script>
+const mapData = Promise.all(['meta','farms'].map(name =>
+  fetch('data/' + name + '.json').then(r => r.ok ? r.json() : null).catch(() => null)));
+function openingResult(lang, plan) {
+  const figure = document.getElementById('effort');
+  figure.hidden = !plan;
+  if (!plan) return;
+  const t = words(lang);
+  document.getElementById('subline').textContent = t('planIntro', {all: fmt(plan.of)});
+  figure.querySelector('figcaption').innerHTML = t('reach', {share: plan.share});
+  // One tick per visit, then switch to proportional bars for larger budgets.
+  figure.querySelector('dl').innerHTML = [['byModel', plan.n], ['byArea', plan.count]].map(([label, n]) => {
+    const marks = plan.count <= 24 ? '<i></i>'.repeat(n) + '<i class="empty"></i>'.repeat(plan.count - n)
+      : '<i style="flex:0 0 ' + 100 * n / plan.count + '%"></i>';
+    return '<dt>' + t(label) + '</dt><dd><div class="ruler" aria-hidden="true">' + marks +
+      '</div><span>' + visitCount(lang, n) + '</span></dd>';
+  }).join('');
+  document.getElementById('briefEffort').innerHTML = t(plan.n === 1 ? 'compareOne' : 'compare', {share: plan.share, n: plan.n}) + ' ' +
+    t(plan.count === plan.n ? 'sameVisits' : 'equalVisits', {count: plan.count});
+}
 // Keep the visit planner reachable even if the map library is slow or WebGL is unavailable.
 (() => {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -526,14 +608,22 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
   document.querySelector('#title').textContent = t('claim');
   document.querySelector('#subline').textContent = t('openSub');
   const link = document.querySelector('#planOpen');
-  link.textContent = t('compareOpen');
+  link.textContent = t('navAct');
   link.href = 'about.html#planner&lang=' + lang + '&visits=' + (Number(params.get('visits')) || RULES.top);
   document.querySelectorAll('#nav a').forEach(a => {
     a.textContent = t(a.dataset.nav);
     if (a.dataset.to === 'act') a.href = link.href;
     else if (a.hasAttribute('href')) a.href = 'about.html#' + (a.dataset.to ? a.dataset.to + '&' : '') + 'lang=' + lang;
   });
-  const unavailable = () => { document.querySelector('#subline').textContent = t('mapOffline'); };
+  mapData.then(([meta, farms]) => {
+    if (window.twin?.S.plan || !farms || !meta || meta.sample) return;
+    openingResult(root.lang, inspectionPlan(farms, Number(params.get('visits'))));
+  });
+  const unavailable = () => {
+    const notice = document.getElementById('notice');
+    notice.textContent = t('mapOffline');
+    notice.hidden = false;
+  };
   function load(url, ready) {
     const script = document.createElement('script');
     script.src = url;

@@ -28,16 +28,16 @@ The words are a guide: say them in your own way.
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 0:00 | Opening | “You have time for ten inspections in Liwa. Where would you start? We built Liwa Twin to help teams protect groundwater by deciding where to look first.” |
-| 0:15 | Enter Liwa. Let the count finish. | “Each light marks a possible palm. We found 82,006 in this part of Liwa. About 73,000 form 239 farm clusters. Their boundaries come from canopy patterns.” |
+| 0:00 | Opening | “Imagine you have ten visits to check irrigation across 239 sites. Liwa Twin maps water loss from space and gives you a list of farms with a first check at each stop. Those ten sites account for nearly half of the water gap in our model.” |
+| 0:15 | Explore the 3D map. Let the count finish. | “Each light marks a possible palm. We found 82,006 in this part of Liwa. About 73,000 form 239 farm clusters. Their boundaries come from canopy patterns.” |
 | 0:40 | Compare visit plans. Toggle By farm size, then By water gap. | “We estimate how much water leaves plants and soil as vapour. For each farm we subtract an assumed 50 cubic metres per palm per year and rank positive differences. Our ten sites cover 49.4% of that modeled volume. The ten largest cover 40.7%. By size, it takes fifteen visits to reach our share. Watch Farm 82 move from seventeenth to fourth.” |
-| 1:10 | Show the shortlist on the map. Press ] and fly down. | “Farm 26 comes first. Spread the annual difference over its area and the water would rise nearly two metres. Other plants and soil contribute. We cannot tell how much was pumped or could safely be saved.” |
-| 1:40 | Back up. Open Inspection record. | “An Al Dhafra farm manager asked for a practical first step. Here we’d check other vegetation and soil evaporation. Confirm the boundary, review salinity and log what the grower finds. The report keeps the findings separate from the estimate.” |
+| 1:10 | Inspect Farm 82. Fly down. | “Farm 82 stays fourth under all five assumptions we tested for palm use. Spread its annual gap across the site and the water would be 2.21 metres deep. Other plants and soil contribute. We cannot tell how much was pumped or could safely be saved.” |
+| 1:40 | Back up. Open Inspection record. | “An Al Dhafra farm manager asked for a practical first step. Here we’d look for wet bare soil, weeds and other crops that might explain the gap. Confirm the boundary, review salinity and log what the grower finds. The report keeps the findings separate from the estimate.” |
 | 2:05 | About, Proof | “Our canopy pictures predate the water map. Our counts differ from eight historical hand counts by 31% on average. Our water estimate is 69% higher than WaPOR. When we increase counts and lower water estimates using both comparisons, eight of the ten sites stay on our list.” |
 | 2:35 | Plan visits, Test the shortlist in the field | “We have yet to verify water savings. Our next test compares confirmed issues per visit with choosing sites by size. Then we would follow up with comparable meter readings.” |
 | 2:50 | Switch to Arabic. | “A field team can use this on a phone in either language. Which ten sites would you visit?” |
 
-If the time is shorter, press P and talk over the 40-second tour instead.
+For a short slot, choose **Watch demo** or open `index.html#demo=1&lang=en`. Pause on Farm 82, then show the team how to print a field sheet. The model ranks sites by its own metric. The field test is whether the new list finds more actionable issues per visit.
 
 ## Questions to expect, and honest answers
 
@@ -61,7 +61,7 @@ Judges reward a team that knows its limits. Say the limit before they find it.
 - Run `python tools/preflight.py` on the demo laptop and the hall's Wi-Fi. Every needed line must say OK.
 - The twin needs the internet for the map and the land. Bring a phone hotspot, and record the P tour
   as a screen video in case the network fails.
-- Open the site before you go on stage and press *Enter Liwa* once, so the tiles are in the browser's
+- Open the site before you go on stage and press *Explore the 3D map* once, so the tiles are in the browser's
   cache. Then reload, so the flight plays fresh.
 - On a projector, use full screen (F11). Turn the laptop's sleep off.
 

@@ -51,7 +51,7 @@ function render() {
   const beyondAll = measured.reduce((s, f) => s + Math.max(0, f.beyond_m3 ?? 0), 0);
 
   // the cover: what is lost, the 10 farms, and that it is an estimate; then the finding drawn
-  $('#sub').innerHTML = beyondAll && share ? t('abLead', {beyond: m3(beyondAll), n: fmt(share.n), farmsN: N.farms(share.n), p: share.p, share: `<b>${share.share}%</b>`, need}) : '';
+  $('#sub').innerHTML = beyondAll && share ? t('abLead', {visits: visitCount(lang, share.n), match: visitCount(lang, share.count), share: `<b><bdi>${share.share}%</bdi></b>`}) : '';
   renderStrip(share, top, beyondAll);
 
   // the band pictures: what each shows, for a screen reader and in the caption under it
@@ -180,6 +180,17 @@ function renderPlan(budget) {
   $('#modelScope').textContent = t('modelScope', {year: D.meta?.eta_year || '—', volume: fmt(plan.volume), total: fmt(total)});
   $('#planBars').innerHTML = [['byModel', share], ['byArea', area], ['byChance', random]]
     .map(([key, v]) => `<div><dt>${t(key)}</dt><dd>${v}%</dd><dd class="planTrack" aria-hidden="true"><i style="width:${v}%"></i></dd></div>`).join('');
+  const trial = shortlistTest(D.farms, plan);
+  $('#stability').hidden = !trial;
+  if (trial) {
+    $('#stability span').textContent = n === 1 ? t('testOne', trial.site(top[0])) : t('retained', trial);
+    $('#stability a').href = '#needBlock&lang=' + lang;
+  }
+  $('#caseTest').hidden = !example || !trial;
+  if (example && trial) {
+    const record = trial.site(example);
+    $('#caseTest').textContent = t(record.stable ? 'consistent' : 'varying', rankCopy(lang, record));
+  }
   $('#caseCheck').hidden = $('#caseLink').hidden = !example;
   $('#change').textContent = example ? t('change', {common: n - extra.length, n, id: example.id, rank, size}) : t('noChange');
   if (example) {
@@ -190,7 +201,7 @@ function renderPlan(budget) {
   $('#planStatus').textContent = '';
   $('#startBtn').textContent = t(n === 1 ? 'showOne' : 'startBtn', {n});
   $('#startBtn').href = mapLink('&show=top&visits=' + n);
-  $('#nav [data-to="act"]').href = planLink();
+  $('#coverPlan').href = $('#nav [data-to="act"]').href = planLink();
   $('#startH').textContent = t('startH', {n, farmsN: NOUNS[lang].farms(n)});
   $('#topList').innerHTML = top.map(f => {
     const p = (f.beyond_m3 / total * 100).toFixed(1);

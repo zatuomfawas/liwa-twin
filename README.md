@@ -1,9 +1,13 @@
 # Liwa Twin
 
-If an inspector can visit only ten sites in Liwa, where should they start?
-Liwa Twin uses satellite observations to shortlist places to check for irrigation issues.
-It draws possible palms on the dunes in 3D and shows the model’s annual difference as a depth.
-The map cannot establish groundwater abstraction, waste or achievable savings.
+Liwa Twin uses satellite data to help irrigation teams choose which farms to visit and what to
+check on arrival. The ten sites it flags account for 49.4% of the modeled gap between annual water
+loss to air and assumed palm use. Visiting the largest sites first takes fifteen visits to reach
+the same volume. The model cannot establish groundwater abstraction, waste or achievable savings.
+
+**Try the demo.** Choose **Watch demo** on the map. Farm 82 ranks 17th by area and fourth by
+modeled gap under all five assumptions tested. The tour ends with a printable field plan or a
+blank visit record if the browser has no previous entry for that site.
 
 Tatweer Hackathon Edition 2, Track 1: Environment. The step-by-step build guide is the team doc
 "Liwa Twin: build guide"; this repo is the code it walks you through.
@@ -187,11 +191,12 @@ number in it must be your own:
 
 ## Show it
 
-Press P (or "Watch it play by itself" on the opening sheet) and the twin plays its own 40-second tour:
-the lights spread out from the middle of the oasis, the water appears, the farm that loses the most is
-opened, the camera goes down to a person standing at its edge and the water rises around them to its
-depth, the label switches language and back, and the camera rises again. Any key, tap or click stops it.
-Use it for the screen recording.
+Choose **Watch demo**, press **P** or open `index.html#demo=1&lang=en` for the guided tour.
+The opening compares the number of visits it takes to cover the same modeled volume. The tour
+then shows a farm the size-based list misses, illustrates the annual gap as depth and offers
+a first field check. Use **Pause**, **Next** or **Stop** to control it. P pauses or resumes,
+the right arrow advances, and Escape returns control to the map. The tour keeps the selected
+language and visit budget. It never adds observations to the field records.
 
 Links open the twin in a given state, for testers and slides: `#farm=12` opens farm 12's label,
 `#mode=water` the water map, `#lang=ar` Arabic (for example `index.html#lang=ar&mode=water&farm=12`).

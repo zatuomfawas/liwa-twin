@@ -188,9 +188,8 @@ const liwa = () => S.meta?.center || CONFIG.liwa;
 /* ---------- load the data (if the files are missing you still get the land) ---------- */
 async function loadData() {
   try {
-    const [meta, farms, bin, checks, cells] = await Promise.all([
-      fetch('data/meta.json').then(r => r.ok ? r.json() : null),
-      fetch('data/farms.json').then(r => r.ok ? r.json() : null),
+    const [[meta, farms], bin, checks, cells] = await Promise.all([
+      mapData,
       fetch('data/palms.bin').then(r => r.ok ? r.arrayBuffer() : null),
       fetch('data/checks.json').then(r => r.ok ? r.json() : null).catch(() => null),   // hand counts: optional
       fetch('data/cells.json').then(r => r.ok ? r.json() : null).catch(() => null)]);  // each farm's 30 m squares: optional
@@ -219,6 +218,7 @@ async function loadData() {
     S.checks = checks; S.cells = cells;
     S.plan = inspectionPlan(farms, CONFIG.top);
     if (S.plan) CONFIG.top = S.plan.n;
+    S.trial = shortlistTest(farms, S.plan);
     renderIntro();
     renderSources();
     if (meta.sample) notice('sample');
@@ -478,7 +478,7 @@ async function groundHeight(lon, lat, z = 12) {
    paper. Beside the sheet (and the farm label, when open) on wide screens, above them on phones. */
 function aimPoint() {
   const W = innerWidth, H = innerHeight, top = $('#top').getBoundingClientRect().bottom;
-  const card = $('#card').classList.contains('on') ? $('#card').getBoundingClientRect() : null;
+  const card = !S.story && $('#card').classList.contains('on') ? $('#card').getBoundingClientRect() : null;
   const sheet = $('#sheet').getBoundingClientRect();
   if (phone()) return [W / 2, (top + Math.min(card ? card.top : H, sheet.height ? sheet.top : H)) / 2];
   const rtl = lang === 'ar';
@@ -515,8 +515,9 @@ async function flyTo(lon, lat, view, ms, farm) {
   // Close up the camera stands only metres above the land, so it must know the height there: from the
   // screen if the place is in view, else from the height tiles (waiting longer, as a wrong guess would
   // put the camera inside a dune).
-  const picked = landAt(lon, lat);
+  const picked = landAt(lon, lat), tour = S.story, step = tour?.step;
   const raw = await Promise.race([groundHeight(lon, lat).catch(() => null), new Promise(r => setTimeout(() => r(null), picked == null && farm ? 3000 : 600))]);
+  if (tour && (tour !== S.story || tour.step !== step) && S.stage !== 'flight') return;
   const h = picked ?? raw ?? 0;
   if (farm) { farm.rawGround = raw ?? h; farm.ground = null; } else if (!S.entered || S.selected < 0) S.liwaH = h;
   const goal = aim(lon, lat, h, view, ms);
@@ -581,7 +582,7 @@ const BOX = {card: null, sheet: null, side: null};
 function measureBoxes() {
   BOX.sheet = $('#sheet').getBoundingClientRect();
   BOX.side = $('#side').hidden ? null : $('#side').getBoundingClientRect();
-  BOX.card = $('#card').classList.contains('on') ? $('#card').getBoundingClientRect() : null;
+  BOX.card = !S.story && $('#card').classList.contains('on') ? $('#card').getBoundingClientRect() : null;
   schedule();
 }
 function renderMarks() {
@@ -591,7 +592,8 @@ function renderMarks() {
   // Liwa, marked on the opening view and followed down until the palms come on
   if (S.reticle > 0.01) {
     const [lon, lat] = liwa(), [x, y] = vp.project([lon, lat, S.liwaH]);
-    if (onScreen(x, y)) {
+    const clear = !BOX.sheet || y + 32 < BOX.sheet.top || x > BOX.sheet.right + 32 || x < BOX.sheet.left - 32;
+    if (onScreen(x, y) && y > 86 && clear) {
       // its name in both languages, the one you are reading nearest the mark
       const r = 14, a = 26, lx = x + (rtl ? -1 : 1) * (a + 10);
       const en = w => `<tspan font-size="17" font-weight="${w}"${w < 700 ? ' fill-opacity=".8"' : ''}>Liwa</tspan>`;
@@ -600,6 +602,15 @@ function renderMarks() {
         line(`M${x} ${y - r - 4}V${y - a}M${x} ${y + r + 4}V${y + a}M${x - r - 4} ${y}H${x - a}M${x + r + 4} ${y}H${x + a}`),
         `<text x="${lx}" y="${y - 3}" text-anchor="${rtl ? 'end' : 'start'}">${names}</text>`,
         label(lx, y + 15, at(lat, lon, 2), 'sm', rtl ? 'end' : 'start'), '</g>');
+    }
+  }
+  // While the tour is explaining a farm, mark the actual site that drives the comparison.
+  if (S.story && S.selected >= 0 && [2, 4].includes(S.story.step) && S.view.zoom < 15) {
+    const f = S.story.site;
+    const [x, y] = vp.project([...f.center, f.ground ?? f.rawGround ?? S.liwaH]);
+    if (onScreen(x, y, 56) && y > 132) {
+      out.push(ring(x, y, 10), line(`M${x} ${y - 15}V${y - 37}`),
+        `<text x="${x}" y="${y - 44}" font-size="17" font-weight="700" text-anchor="middle" direction="${rtl ? 'rtl' : 'ltr'}">${esc(t('farm', {id: f.id}))}</text>`);
     }
   }
   // the leader from the farm label to its farm
@@ -817,6 +828,9 @@ function renderCard() {
   const f = S.farms[S.selected]; if (!f) return;
   const N = NOUNS[lang], unit = `${NB}${t('m3')}`;
   $('#cName').textContent = t('farm', {id: f.id});
+  const priority = S.trial?.site(f);
+  $('#cPriority').hidden = !priority?.rank;
+  if (priority?.rank) $('#cPriority').textContent = t('priority', rankCopy(lang, priority));
   $('#cSub').innerHTML = `${t('sub', {n: fmt(f.palms), palmsN: N.palm(f.palms), ha: f.area_ha.toFixed(1)})} <span class="tag C">${TX[lang].tags.C}</span>`;
   const has = f.depth != null, cm = has ? Math.max(0, f.depth) / 10 : 0;
   $('#cDepthBox').classList.toggle('none', !has);
@@ -1082,7 +1096,14 @@ $('#fly').onclick = () => {
     const ms = reduced ? 0 : 3800;
     S.rise = 0; S.risePending = true; S.landAt = Infinity;
     // the flight starts once the height of the land is known; the water waits until it has landed
-    closeView(f).then(view => flyTo(f.spot[0], f.spot[1], view, ms, f)).then(() => { S.landAt = performance.now() + ms; setTimeout(maybeRise, ms + 80); });
+    const tour = S.story, step = tour?.step;
+    closeView(f).then(view => {
+      if (f !== S.farms[S.selected] || (tour && (tour !== S.story || tour.step !== step))) return;
+      return flyTo(f.spot[0], f.spot[1], view, ms, f);
+    }).then(goal => {
+      if (!goal) return;
+      S.landAt = performance.now() + ms; setTimeout(maybeRise, ms + 80);
+    });
   }
 };
 /* the water rises once the camera has landed and the ground under the person is known */
@@ -1245,6 +1266,8 @@ function renderLead() {
     pools: fmt(pools), poolsN: N.pools(pools)})} ${t('aboveIncl')}`;
   // first: how concentrated it is, the farms that lose the most and their share of the estimated total, and the way to them
   const top = S.plan;
+  $('#whySite').hidden = !top?.example;
+  if (top?.example) $('#whySite').textContent = t('prioritize', {id: top.example.id});
   $('#topLine').hidden = $('#showTop').hidden = $('#planResult').hidden = !top;
   if (top) {
     $('#topLine').innerHTML = t(top.n === 1 ? 'compareOne' : 'compare', {n: fmt(top.n), share: top.share});
@@ -1254,10 +1277,18 @@ function renderLead() {
 }
 function renderIntro() {
   const plan = S.plan;
-  if (plan) $('#subline').textContent = t(plan.n === 1 ? 'planOne' : 'planIntro', {n: plan.n, all: fmt(plan.of)});
+  if (plan) openingResult(lang, plan);
+  $('#story').hidden = !plan || !S.trial;
   const href = `about.html#planner&lang=${lang}&visits=${plan?.n || RULES.top}`;
-  for (const id of ['#planOpen', '#planLink', '#visitReturn', '#nav [data-to="act"]']) $(id).href = href;
+  for (const id of ['#planOpen', '#planLink', '#visitReturn', '#tourPlan', '#nav [data-to="act"]']) $(id).href = href;
 }
+$('#whySite').onclick = () => {
+  if (!S.plan?.example) return;
+  setMode('water', true);
+  showRank(S.plan.rank - 1);
+  setPanel('card', true);
+  $('#cardFold').focus({preventScroll: true});
+};
 /* Show the 10 farms: the depth view, framed on the farms that lose the most, the others stepped back */
 $('#showTop').onclick = () => {
   if (S.showTop) { S.showTop = false; remember(); renderLead(); schedule(); return; }
@@ -1351,7 +1382,8 @@ function renderText() {
   $('#hint').textContent = t(coarse ? 'hintTap' : 'hintClick');
   $('#more').textContent = t($('#card').classList.contains('open') ? 'less' : 'more');
   $('#worst').textContent = t('worst'); $('#modes').setAttribute('aria-label', t('view')); renderTop();
-  $('#story').textContent = t('story'); $('#stop').textContent = t('stop');
+  $('#stop').textContent = t('stop');
+  if (S.story) renderStory();
   renderNav(); renderIntro();
   if (noticeKey) notice(noticeKey);
   if (S.stage === 'flight') $('#altitude').textContent = t('alt', {v: altitudeKm()});
@@ -1396,12 +1428,13 @@ async function enter() {
     ledgerReady();
     if (['water', 'depth'].includes(HASH.get('mode'))) setMode(HASH.get('mode'));
     lightUp();
+    if (S.story) { renderStory(); queueStep(); }
   };
   const t0 = performance.now(), wait = () => {
     // the palms come on once the flight is nearly over and every land tile in view has loaded, so they never
     // light over blank ground (or after 30 s, whatever happens: slow 4G needs about 16 s)
     const flown = performance.now() - t0 > (reduced ? 0 : 3300), landed = landLoaded();
-    if (flown && (landed || performance.now() - t0 > (reduced ? 2500 : 30000))) bloom(); else setTimeout(wait, 150);
+    if (flown && (landed || performance.now() - t0 > (reduced ? 2500 : S.story ? 6500 : 30000))) bloom(); else setTimeout(wait, 150);
   };
   wait();
 }
@@ -1465,7 +1498,12 @@ function openTop() {
 }
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input, textarea, select')) return;
-  if (S.story) { endStory(); return; }                          // any key hands control back
+  if (S.story) {
+    if (e.key === 'Escape') endStory();
+    else if (e.key === 'ArrowRight') advanceStory();
+    else if (e.key.toLowerCase() === 'p' && !$('#tourPause').hidden) $('#tourPause').click();
+    return;
+  }
   if (e.key === 'p' || e.key === 'P') { story(); return; }
   if (e.key === 'Enter' && !S.entered && !e.target.closest?.('button, a, summary')) { e.preventDefault(); enter(); }
   else if (e.key === '1') setMode('palms');
@@ -1478,34 +1516,104 @@ addEventListener('resize', () => { measureBoxes(); if (!S.entered) placeStart();
 $('#card').addEventListener('transitionend', measureBoxes);
 new ResizeObserver(measureBoxes).observe($('#card'));
 
-/* ---------- the story: the whole twin in about 40 seconds, for a stage or a recording ----------
-   It takes the steps a visitor would: in, the palms coming on, the water, the farm that loses the most,
-   down among its palms as the water rises, Arabic, back up. Any key, click, touch or scroll hands control
-   back at once. */
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function until(ok, ms) { const t0 = performance.now(); while (!ok() && performance.now() - t0 < ms) await sleep(100); }
-async function story() {
-  if (S.story) return;
-  const run = S.story = performance.now(), on = () => S.story === run;
-  $('#stop').hidden = false;
-  const steps = [
-    async () => { if (!S.entered) enter(); await until(() => S.stage === 'ledger' && S.bloomR === Infinity && S.palmsAlpha === 1, 20000); await sleep(2200); },
-    async () => { setMode('water'); await sleep(2800); },
-    async () => { showRank(0); await sleep(4200); },
-    async () => { if (S.selected < 0) return; $('#fly').click(); await until(() => S.rise >= 1, 12000); await sleep(3000); },
-    async () => { $('#lang').click(); await sleep(3600); if (on()) { $('#lang').click(); await sleep(900); } },   // the same, in the other language
-    async () => { if (S.selected >= 0 && S.view.zoom >= 15) $('#fly').click(); await sleep(3600); }];
-  for (const step of steps) {
-    if (!on() || (S.stage === 'ledger' && !S.n)) break;
-    await step();
-  }
-  if (on()) endStory();
+/* A field decision, using the current budget and real farm IDs. Leave the final step open
+   so the viewer can print the plan or record a visit. The tour never writes a record. */
+const tourTimes = [5200, 6800, 7200, 10600];
+function renderStory() {
+  const {step, site, paused} = S.story, plan = S.plan, pos = S.trial.site(site);
+  const info = {...rankCopy(lang, pos), volume: fmt(site.beyond_m3), depth: fmt(site.depth / 10)};
+  const key = lookKey(site, confidence(site), oasisMedian(), CONFIG.denseFrom);
+  const slides = [
+    [t('tourStart'), t('tourSites', {palms: fmt(S.n), all: fmt(plan.of), visits: visitCount(lang, plan.n)})],
+    [t('tourPlan', {share: plan.share}), t('tourGap', {area: plan.area, need: CONFIG.needPerPalm})],
+    [t('tourFarm', info), t('tourCase', info) + ' ' + t(pos.stable ? 'consistent' : 'varying', info)],
+    [t('tourDepth', info), t('tourScale')],
+    [t('tourField', info), (key ? t('do' + key.slice(4)) : t('checkSite')) + ' ' + t('tourVerify')]
+  ];
+  const last = step === slides.length - 1;
+  $('#tourTitle').textContent = slides[step][0];
+  $('#tourText').textContent = slides[step][1];
+  $('#tourStep').textContent = (step + 1) + ' / ' + slides.length;
+  $('#tourPause').hidden = last;
+  $('#tourPause').textContent = t(paused ? 'tourPlay' : 'tourPause');
+  $('#tourNext').disabled = S.stage !== 'ledger';
+  $('#tourNext').textContent = t(last ? 'tourExit' : 'tourNext');
+  $('#tourPlan').hidden = $('#tourInspect').hidden = !last;
+  $('#sheet').scrollTop = 0;
 }
-function endStory() { S.story = 0; $('#stop').hidden = true; }
+function queueStep() {
+  const run = S.story;
+  clearTimeout(run.timer);
+  cancelAnimationFrame(run.frame);
+  if (run.paused || S.stage !== 'ledger' || run.step >= tourTimes.length) return;
+  // Give each caption its full reading time, even if painting a new map view takes a while.
+  run.frame = requestAnimationFrame(() => {
+    run.frame = requestAnimationFrame(() => {
+      run.timer = setTimeout(advanceStory, tourTimes[run.step]);
+    });
+  });
+}
+function advanceStory() {
+  if (!S.story || S.stage !== 'ledger') return;
+  const run = S.story;
+  if (run.step === tourTimes.length) return endStory();
+  run.step++;
+  renderStory();
+  if (run.step === 1) {
+    S.showTop = false;
+    $('#showTop').click();
+  } else if (run.step === 2) {
+    setMode('water', true);
+    showRank(S.plan.top.indexOf(run.site));
+  } else if (run.step === 3) {
+    $('#fly').click();
+  } else {
+    S.risePending = false;
+    showRank(S.plan.top.indexOf(run.site));
+    if (document.activeElement === $('#tourNext')) $('#tourPlan').focus({preventScroll: true});
+  }
+  queueStep();
+}
+function story() {
+  if (S.story || !S.plan || !S.trial || S.stage === 'flight') return;
+  S.story = {step: 0, site: S.plan.example || S.plan.top[0], paused: false};
+  $('#stop').hidden = $('#tour').hidden = false;
+  document.documentElement.classList.add('touring');
+  if (!S.entered) enter();
+  else {
+    select(-1); setMode('palms');
+    flyTo(...liwa(), CONFIG.arrive, 1700);
+    queueStep();
+  }
+  renderStory(); measureBoxes();
+  $('#tourPause').focus({preventScroll: true});
+}
+function endStory() {
+  if (!S.story) return;
+  clearTimeout(S.story.timer);
+  cancelAnimationFrame(S.story.frame);
+  S.story = null;
+  document.documentElement.classList.remove('touring');
+  $('#stop').hidden = $('#tour').hidden = true;
+  renderPanels(); fitCard(); measureBoxes();
+  if (S.stage === 'ledger') (S.selected >= 0 ? $('#cardFold') : $('#sheetFold')).focus({preventScroll: true});
+}
 $('#story').onclick = story;
 $('#stop').onclick = endStory;
+$('#tourPause').onclick = () => {
+  S.story.paused = !S.story.paused;
+  renderStory(); queueStep();
+};
+$('#tourNext').onclick = advanceStory;
+$('#tourInspect').onclick = () => {
+  const f = S.story.site;
+  endStory();
+  // The close-up hides the visit form. Return to the site even when the viewer skipped ahead.
+  aim(...f.center, f.ground ?? f.rawGround ?? S.liwaH, CONFIG.arrive, 0);
+  renderLive(); startVisit();
+};
 ['pointerdown', 'wheel', 'touchstart'].forEach(type => addEventListener(type, e => {
-  if (S.story && !(e.target.closest && e.target.closest('#story'))) endStory();
+  if (S.story && !e.target.closest?.('#tour,#story,#stop,#lang')) endStory();
 }, {capture: true, passive: true}));
 
 /* on phones the farm label sits just above what is left of the sheet, its sources, so they stay on screen */
@@ -1548,4 +1656,5 @@ Promise.all([loadData(), fontsIn]).then(() => {
     if (HASH.get('record') === '1') startVisit();
   }
   else if (HASH.get('show') === 'top' && S.plan) openTop();
+  else if (HASH.get('demo') === '1') story();
 });

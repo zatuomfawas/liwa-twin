@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Liwa Twin: how it works, proof and what to do</title>
-<meta name="description" content="Where the Liwa Twin's numbers come from, why to believe them, what to do with them, and what they cannot tell you.">
+<meta name="description" content="Compare inspection plans for Liwa, explore how the rankings change and print a field sheet for your team.">
 <meta name="theme-color" content="#12202a">
 <meta name="color-scheme" content="dark">
 <link rel="stylesheet" href="base.css">
@@ -58,7 +58,9 @@
 #sub{margin-top:var(--s5);font:300 var(--t-name)/1.42 var(--display);color:var(--on-map);text-wrap:pretty;max-width:30em}
 #sub b{font-weight:400;color:var(--water-on-night)}
 :lang(ar) #sub{font:400 var(--t-name)/1.7 var(--text);max-width:25em}
-#go{width:auto;align-self:flex-start;margin-top:var(--s5);text-decoration:none;padding-inline:var(--s5);background:var(--on-map);color:var(--night);font-size:var(--t-body);text-shadow:none}
+.coverActions{display:flex;align-items:center;flex-wrap:wrap;column-gap:var(--s5);margin-top:var(--s5)}
+#coverPlan{color:var(--on-map)}
+#go{width:auto;text-decoration:none;padding-inline:var(--s5);background:var(--on-map);color:var(--night);font-size:var(--t-body);text-shadow:none}
 @media (hover:hover) and (pointer:fine){#go:hover{background:var(--on-map);box-shadow:inset 0 -2px 0 var(--palm)}}
 #picCap{max-width:64em;margin-inline-start:auto;margin-top:var(--s5);font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--on-map-2);text-align:end;text-wrap:pretty}
 #picCap a{color:inherit;text-decoration:underline;text-underline-offset:2px;padding-block:var(--s4)}   /* a taller place to press, the text unchanged */
@@ -315,7 +317,11 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 .planActions .link,#planStatus,#extraSites{font:400 var(--t-body)/var(--l-body) var(--text);overflow-wrap:anywhere}
 #case{margin-top:var(--s6);padding-top:var(--s5);border-top:1px solid var(--rule);display:grid;grid-template-columns:1fr 2fr;gap:var(--s4)}
 #case p{max-width:34em}
-#caseCheck{margin-top:var(--s2)}
+#caseCheck,#caseTest{margin-top:var(--s2)}
+#caseTest{color:var(--water-ink)}
+#stability{margin-top:var(--s4);text-wrap:pretty}
+#stability a{display:inline-flex;align-items:center;min-height:var(--tap)}
+#needBlock{scroll-margin-top:calc(var(--tap) * 2 + var(--s5))}
 #caseLink,#extraSites a{display:inline-flex;align-items:center;min-height:var(--tap);margin-inline-end:var(--s4)}
 #caseLink{font-weight:700}
 #outcomes{padding-block:var(--s3);border-block:1px solid var(--rule)}
@@ -448,7 +454,7 @@ html{scroll-behavior:smooth}
 <header id="hero">
   <img src="depth.jpg" width="1440" height="720" alt="" fetchpriority="high">
   <div class="in">
-    <div class="title wrap"><h1 data-t="claim"></h1><p id="sub"></p><a id="go" class="btn" href="index.html"></a></div>
+    <div class="title wrap"><h1 data-t="claim"></h1><p id="sub"></p><div class="coverActions"><a id="go" class="btn" href="index.html"></a><a class="link" id="coverPlan" href="#planner" data-t="compareOpen"></a></div></div>
     <div class="wrap"><figure id="strip" hidden></figure><p id="picCap"></p></div>
   </div>
 </header>
@@ -507,6 +513,7 @@ html{scroll-behavior:smooth}
             <p id="definition" class="cap"></p>
             <p id="modelScope" class="cap"></p>
           </div>
+          <div>
           <figure id="grid">
             <div id="mapSelect" role="group">
               <button type="button" data-strategy="model" aria-pressed="true" data-t="modelMap"></button>
@@ -515,6 +522,8 @@ html{scroll-behavior:smooth}
             <svg id="siteMap" role="img" aria-labelledby="gridCap" xmlns="http://www.w3.org/2000/svg"></svg>
             <figcaption class="cap" id="gridCap"></figcaption>
           </figure>
+          <p id="stability" hidden><span></span> <a href="#needBlock" data-t="checkAssumptions"></a></p>
+          </div>
         </div>
         <div class="planActions">
           <a id="startBtn" class="btn" href="index.html"></a>
@@ -524,7 +533,7 @@ html{scroll-behavior:smooth}
         </div>
         <div class="case" id="case">
           <h3 class="take" data-t="changeH"></h3>
-          <div><p id="change"></p><p id="caseCheck"></p><a id="caseLink" href="index.html"></a></div>
+          <div><p id="change"></p><p id="caseTest" hidden></p><p id="caseCheck"></p><a id="caseLink" href="index.html"></a></div>
         </div>
         <details class="more" id="field">
           <summary data-t="fieldH"></summary>

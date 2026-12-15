@@ -22,7 +22,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 function remember() {
   const p = part();
-  history.replaceState(null, '', p === 'planner' && D.plan ? planLink() : `#${p ? p + '&' : ''}lang=${lang}`);
+  history.replaceState(null, '', isPlanSection(p) && D.plan ? planLink(p) : `#${p ? p + '&' : ''}lang=${lang}`);
 }
 function years() {
   const y = D.meta?.image_years || [];
@@ -167,7 +167,7 @@ function renderOverview(plan) {
   const f = plan?.example, year = D.meta?.eta_year;
   const check = f && year && !D.meta.sample && inspectionCheck(f, D.cells, D.median, t);
   const section = check?.section;
-  $('#overviewPlan').hidden = !plan;
+  $('#overviewPlan').hidden = $('#pumpingLink').hidden = !plan;
   $('#overviewFarm').hidden = $('#overviewOpen').hidden = !section;
   if (!section) return;
   $('#overviewOpen').href = mapLink(`&farm=${f.id}&grower=1&shape=1`);
@@ -205,7 +205,8 @@ function renderOverview(plan) {
 }
 
 // Map and planner use the same shortlist. A link carries the budget, never inspection records.
-const planLink = () => `#planner&lang=${lang}&visits=${D.plan.n}`;
+const isPlanSection = p => p === 'planner' || p === 'field';
+const planLink = (section = 'planner') => `#${section}&lang=${lang}&visits=${D.plan.n}`;
 const siteLink = (f, record = false) => mapLink(`&farm=${f.id}&visits=${D.plan.n}${record ? '&record=1' : ''}`);
 function firstCheck(f) {
   return inspectionCheck(f, D.cells, D.median, t).text;
@@ -259,6 +260,7 @@ function renderPlan(budget) {
   $('#startBtn').href = mapLink('&show=top&visits=' + n);
   $('#coverPlan').href = $('#nav [data-to="act"]').href = planLink();
   $('#overviewPlan').href = planLink();
+  $('#pumpingLink').href = planLink('field');
   $('#startH').textContent = t('startH', {n, farmsN: NOUNS[lang].farms(n)});
   $('#topList').innerHTML = top.map(f => {
     const p = (f.beyond_m3 / total * 100).toFixed(1);
@@ -372,7 +374,7 @@ function renderOutcomes() {
   try {
     results = fieldResults(D.plan, f => JSON.parse(localStorage.getItem(visitKeyFor(f))));
   } catch { el.textContent = t('fieldBlocked'); return; }
-  const {model, area, flagged, paired, lower} = results;
+  const {model, area, flagged, paired, lower, wellPaired, wellLower} = results;
   el.textContent = '';
   if (model.done || area.done) {
     el.innerHTML = [['byModel', model], ['byArea', area]].map(([key, tally]) =>
@@ -384,6 +386,9 @@ function renderOutcomes() {
     rates.textContent = t('fieldRates', {done: paired, lower});
     el.append(rates);
   }
+  const wells = document.createElement('p');
+  wells.textContent = wellPaired ? t('fieldWells', {done: wellPaired, lower: wellLower}) : t('fieldNoWells');
+  el.append(wells);
 }
 $('#field').ontoggle = renderOutcomes;
 addEventListener('pageshow', renderOutcomes);
@@ -585,11 +590,11 @@ $('#top').addEventListener('focusin', () => $('#top').classList.remove('away'));
 $('#lang').onclick = () => { lang = lang === 'en' ? 'ar' : 'en'; render(); remember(); };
 addEventListener('hashchange', () => {
   const requestedLang = new URLSearchParams(location.hash.slice(1)).get('lang');
-  if (part() === 'planner') D.visits = requestedVisits();
+  if (isPlanSection(part())) D.visits = requestedVisits();
   if (['ar','en'].includes(requestedLang) && lang !== requestedLang) {
     lang = requestedLang;
     render();
-  } else if (part() === 'planner') renderPlan(D.visits);
+  } else if (isPlanSection(part())) renderPlan(D.visits);
   jump(true);
 });
 

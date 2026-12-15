@@ -10,8 +10,10 @@ Use the published challenge and submission requirements to decide what to show.
 
 - The [Environment brief](https://tatweerhackathon.com/hackathon) asks teams to show what is at risk,
   why it matters and evidence of reduced harm. Show one local problem through both users.
-  Start with groundwater demand, then show how Farm 53’s grower and the field team decide what
-  to inspect. Describe the modeled comparison and the outstanding field test separately.
+  Open **What it is** for the [local groundwater evidence](https://www.ead.gov.ae/-/media/Project/EAD/EAD/Biodiversity/ADSOE-2024.pdf#page=48)
+  and the Farm 53 example. Show how a grower might distinguish a leak from
+  [irrigation to flush salts](https://www.fao.org/4/T0667E/t0667e0b.htm). Keep the modeled comparison
+  separate from the field test.
 - The [schedule](https://tatweerhackathon.com/schedule) makes the 15 December milestone and
   19 December submission pass or fail. The first requires a working core tested with at least
   two real people. The final submission requires a working MVP and all proof by 23:59 UAE time.
@@ -31,14 +33,14 @@ The words are a guide: say them in your own way.
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 0:00 | Opening | “Liwa’s farms depend on groundwater. When a grower has time for one irrigation check, where should they start? When a field team has ten visits, which sites should they choose?” |
+| 0:00 | Opening | “Groundwater sustains Liwa’s date farms and wildlife in remote parts of Abu Dhabi. Overpumping can make it saltier. Liwa Twin helps growers find where a repair could keep more water underground.” |
 | 0:15 | Find my farm → Try Farm 53 | “We compare annual water loss to air with an assumed 50 cubic metres per detected palm. Here the gap per hectare is higher than at all 40 sites with the closest palm densities.” |
 | 0:35 | Show the area on the boundary map | “The northeast stands out. Estimated water loss there was 19% above this site’s average in 2025. Other crops or wet soil could explain it. The grower can check this area and confirm whether the outline matches the irrigated plot.” |
-| 1:00 | Track meter readings | “The grower can record what they found. Three dated readings on the same meter give average daily use before and after the visit. Conditions such as the weather, salinity and crops matter. We have yet to verify savings.” |
+| 1:00 | Track meter readings | “Extra irrigation can flush salts away from roots. We ask the grower before making changes. If they fix a leak, three readings on a well meter serving just this plot can show whether daily pumping fell. Weather and crops matter too. We have yet to verify savings.” |
 | 1:25 | Plan inspections across Liwa → By farm size → By water gap | “With ten visits, choosing by size covers 33% of the modeled gap. Liwa Twin covers 38.9%. Farm 53 moves from seventeenth by size to sixth by gap. Farm 146 is nearly four times larger but has a smaller gap.” |
 | 1:55 | Proof | “Of 397 mapped sites, 303 have full water coverage. Our detections differ from eight earlier hand counts by 31% on average. Our regional water estimates are 69% higher than WaPOR’s. We show these uncertainties because the satellite can only suggest where to investigate.” |
 | 2:25 | Plan visits → Test the shortlist in the field | “Ranking by the gap naturally maximizes coverage. The real test is whether each visit finds more irrigation issues. The lists overlap, so we can test both with 15 sites. Give inspectors the same questions, without the rankings. Count only checks with confirmed outlines and completed outcomes.” |
-| 2:50 | Switch to Arabic | “A grower and a field team can do this on a phone in either language. The next piece of evidence is a real field result.” |
+| 2:50 | Switch to Arabic | “Growers can do this in Arabic or English on a phone. Our test of success is whether a confirmed repair leads to less pumping under comparable conditions.” |
 
 For a short slot, choose **Watch demo** or open `index.html#demo=1&lang=en`. Pause on Farm 53, then show the team how to print a field sheet. The model ranks sites by its own metric. The field test is whether the new list finds more actionable issues per visit.
 

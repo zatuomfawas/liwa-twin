@@ -28,6 +28,7 @@ assert.equal(checkSection(f, cells).p, 19);
 for (const lang of ['en', 'ar']) {
   const t = words(lang), check = inspectionCheck(f, cells, med, t);
   for (const key of ['navOverview', 'overviewH', 'overviewLead', 'overviewProblem', 'overviewUse',
+    'groundwaterH', 'groundwaterSource', 'soilH', 'soilReason', 'soilSource', 'pumpingH', 'pumpingReason', 'pumpingLink',
     'overviewFinding', 'overviewVerify', 'overviewKey', 'overviewOpen', 'overviewNorth']) assert.ok(TX[lang][key]);
   const finding = t('overviewFinding', {year: 2025, id: f.id, side: t(check.section.side), p: check.section.p});
   assert.ok(finding.includes(t('ne')) && finding.includes('19') && finding.includes('53'));
@@ -82,8 +83,17 @@ for (const change of [{meter:'-5'}, {meter:'xxx'}, {meter:''}, {date:''}, {follo
   assert.equal(meterPeriods({...paired, ...change}, today), null);
 }
 for (const lang of ['en','ar']) {
-  for (const k of ['startSection','sectionRule','sectionWhy','track','observation','meter0','fieldRates','fieldPrint','gapPlan','findIntro','rates','examplePair'])
+  for (const k of ['startSection','sectionRule','sectionWhy','track','observation','meter0','fieldRates','fieldPrint','gapPlan','findIntro','rates','examplePair',
+    'saltFlush','meterSource','unconfirmed','wellOnly','sharedWell','otherWater','pumpingRates','sharedLimit','fieldWells','fieldNoWells'])
     assert.ok(TX[lang][k]);
+  const t = words(lang);
+  const well = meterText(lang, readings, 'wellOnly');
+  assert.ok(well.startsWith(t('pumpingRates', {before:10, after:8})));
+  assert.ok(well.includes(t('rateLimit')));
+  assert.ok(meterText(lang, readings, 'sharedWell').includes(t('sharedLimit')));
+  for (const source of ['unconfirmed', 'otherWater', 'unknownSource']) {
+    assert.equal(meterText(lang, readings, source), meterText(lang, readings));
+  }
   assert.match(meterText(lang, readings), /20/);
   assert.match(meterText(lang, meterPeriods({...paired, meter2:'660'}, today)), /20/);
   assert.doesNotMatch(meterText(lang, meterPeriods({...paired, meter0:'600'}, today)), /Infinity|NaN|%|٪/);
@@ -101,4 +111,17 @@ assert.equal(tally.area.issues, 1);
 assert.equal(tally.paired, 1);
 assert.equal(tally.lower, 1);
 assert.equal(tally.flagged, 2);
+assert.equal(tally.wellPaired, 0); // A legacy record has no known source.
+const well = {...paired, meterSource:'wellOnly'};
+records.set(common, well); // The same site appears in both lists.
+records.set(plan.example, {...paired, meterSource:'sharedWell'});
+records.set(plan.extra[0], {...well, boundary:'merged'});
+records.set(plan.extra[1], {...well, meter2:'660'});
+records.set(plan.extra[2], {...well, result:'revisit'});
+records.set(plan.extra[3], {...well, meter2:'590'}); // Invalid meter sequence.
+const wells = fieldResults(plan, site => records.get(site), today);
+assert.equal(wells.paired, 3);
+assert.equal(wells.lower, 2);
+assert.equal(wells.wellPaired, 2);
+assert.equal(wells.wellLower, 1);
 console.log('Checked bilingual farm prompts, map sections, meter periods and overlapping inspection lists.');

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Liwa Twin | توأم ليوا</title>
-<meta name="description" content="Use satellite data to compare farms in Liwa, check irrigation and plan field visits to protect groundwater. Track daily use with your own meter readings.">
+<meta name="description" content="Protect Al Dhafra’s groundwater. Liwa Twin uses satellite data to guide irrigation checks on date farms and well readings to track pumping after repairs.">
 <meta name="theme-color" content="#12202a">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Liwa Twin">
 <meta property="og:title" content="Liwa Twin | توأم ليوا">
-<meta property="og:description" content="Use satellite data to compare farms in Liwa, check irrigation and plan field visits to protect groundwater. Track daily use with your own meter readings.">
+<meta property="og:description" content="Protect Al Dhafra’s groundwater. Liwa Twin uses satellite data to guide irrigation checks on date farms and well readings to track pumping after repairs.">
 <meta property="og:image" content="og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -30,7 +30,7 @@
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "WebApplication",
  "name": "Liwa Twin", "alternateName": "توأم ليوا", "inLanguage": ["en", "ar"],
- "description": "Compare farm sites, check irrigation and plan field visits in Liwa with satellite estimates and local meter records.",
+ "description": "Use satellite estimates to check irrigation on Liwa’s date farms and well readings to track groundwater pumping in Al Dhafra.",
  "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "browserRequirements": "The 3D map requires WebGL 2. The visit planner works without it.",
  "isAccessibleForFree": true,
  "spatialCoverage": {"@type": "Place", "name": "Liwa Oasis, Al Dhafra, Abu Dhabi",
@@ -505,7 +505,7 @@ html:not(.entered) #compass{display:none}
   <button id="sheetFold" class="fold-x" type="button" aria-expanded="true" aria-controls="p-ledger" hidden></button>
   <div class="page" id="p-intro">
     <div id="opening">
-      <h1 id="title" data-t="claim">Where is Liwa losing water?</h1>
+      <h1 id="title" data-t="claim">Protect Al Dhafra’s water and nature.</h1>
       <p id="subline" data-t="openSub"></p>
       <div id="paths">
         <button id="findOpen" class="btn" type="button" data-t="findBtn" disabled>Find my farm</button>
@@ -647,6 +647,7 @@ html:not(.entered) #compass{display:none}
     <label><span data-t="observation"></span><select name="observation">
       <option value="unknown" data-t="unknown"></option><option value="wetSoil" data-t="wetSoil"></option>
       <option value="growth" data-t="growth"></option><option value="equipment" data-t="equipment"></option>
+      <option value="saltFlush" data-t="saltFlush"></option>
       <option value="other" data-t="other"></option>
     </select></label>
     <label><span data-t="result"></span><select name="result">
@@ -654,6 +655,10 @@ html:not(.entered) #compass{display:none}
       <option value="clear" data-t="clear"></option><option value="revisit" data-t="revisit"></option>
     </select></label>
     <p data-t="trackHelp"></p>
+    <label><span data-t="meterSource"></span><select name="meterSource">
+      <option value="unconfirmed" data-t="unconfirmed"></option><option value="wellOnly" data-t="wellOnly"></option>
+      <option value="sharedWell" data-t="sharedWell"></option><option value="otherWater" data-t="otherWater"></option>
+    </select></label>
     <label><span data-t="baseline"></span><input name="baseline" type="date"></label>
     <label><span data-t="meter0"></span><input name="meter0" type="number" min="0" step="any" inputmode="decimal"></label>
     <label><span data-t="date"></span><input name="date" type="date"></label>

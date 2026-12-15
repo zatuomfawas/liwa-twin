@@ -1,8 +1,8 @@
 # Liwa Twin
 
-Liwa Twin helps protect Liwa’s groundwater by showing growers where to check irrigation and helping
-field teams choose which farms to visit. It uses satellite estimates to guide a field check. A grower
-can then record what they see and compare daily water use on their own meter.
+Liwa Twin helps protect Al Dhafra’s groundwater by showing date growers in Liwa where to check
+for irrigation problems. Satellite estimates guide the visit. A grower can record a leak or
+explain why extra water is needed, then use well readings to check whether pumping fell after a repair.
 
 - **What it is** opens a short introduction at `about.html#overview&lang=en`. Follow the example
   from a satellite estimate on Farm 53 to the area a grower could inspect and the meter readings
@@ -26,7 +26,10 @@ resource at risk, explain the threat and provide evidence of reduced harm.
 - **What we protect.** Liwa's groundwater. Across Abu Dhabi emirate, date palms account for
   60% of agricultural groundwater use. See [Environment Agency – Abu Dhabi, Annual Report 2025,
   pp. 100–101](https://www.ead.gov.ae/-/media/Project/EAD/EAD/English-EAD-Annual-Report-2025.pdf#page=51).
-- **Threat.** Irrigation demand puts pressure on groundwater. Site visits take time.
+- **Threat.** Excess pumping can make groundwater saltier. The Liwa Crescent holds fresh groundwater,
+  and wildlife in remote parts of the emirate also relies on groundwater. See the
+  [Abu Dhabi State of Environment Report 2024, pp. 94–95](https://www.ead.gov.ae/-/media/Project/EAD/EAD/Biodiversity/ADSOE-2024.pdf#page=48).
+- **Coverage.** Site visits take time.
   We detected 97,181 possible palms across roughly 100 km² in Liwa using 2016–2019 canopy imagery.
   Of these, 86,428 belong to 397 inferred sites. The 2025 water map fully covers 303 of them.
   The remaining 94 have visible boundaries and field records and stay out of the comparison.
@@ -64,6 +67,8 @@ Open **Find my farm** or go directly to `index.html#farm=53&grower=1&lang=en`. T
 per hectare at Farm 53 is above all 40 sites closest in detected palms per hectare. In 2025, the
 northeast section had an estimated loss to air 19% above the site mean. **Show the area on the
 boundary map** highlights that section. Check crops, ground conditions and irrigation on site.
+Ask whether extra water is being used to [flush salts out of the root zone](https://www.fao.org/4/T0667E/t0667e0b.htm).
+The map cannot measure salinity or prescribe a safe change to irrigation.
 
 The direction comes from the highest mean annual evapotranspiration among eligible quarters of the
 north-up bounding box. Only cells centred inside the site count. The site must have a positive
@@ -75,7 +80,9 @@ grid cannot locate an individual leak. The shipped map gives 49 sites a directio
 **Track meter readings** takes readings from one cumulative meter. Two dated readings give
 volume and average daily use. Add an earlier reading to compare daily rates before and after
 the visit, even when the periods differ in length. A single record per site stays in the browser.
-Weather, crop mix, area irrigated and salinity can all affect the comparison.
+Only wells marked as serving one plot count in the field summary of groundwater pumping.
+Shared wells, other supplies and records without a source still contribute to the general meter
+comparison. Weather, crop mix, area irrigated and salinity can all affect the result.
 
 ## Try the inspection workflow
 

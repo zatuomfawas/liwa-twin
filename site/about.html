@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Liwa Twin: how it works, proof and what to do</title>
-<meta name="description" content="Compare inspection plans for Liwa, explore how the rankings change and print a field sheet for your team.">
+<meta name="description" content="See how Liwa Twin helps protect groundwater in Al Dhafra. Explore a date farm, compare inspection plans and check pumping after repairs.">
 <meta name="theme-color" content="#12202a">
 <meta name="color-scheme" content="dark">
 <link rel="stylesheet" href="base.css">
@@ -142,6 +142,12 @@
 .overviewText{align-self:end}
 .overviewText p{margin-top:var(--s5);max-width:29em}
 .overviewText .blead{max-width:24em}
+.overviewText h3{margin-top:var(--s6)}
+.overviewText h3+p,.overviewText .cap,.overviewImpact p{margin-top:var(--s2)}
+.overviewImpact{grid-column:1/-1;display:grid;grid-template-columns:subgrid;row-gap:var(--s5);
+  margin-top:var(--s4);border-top:1px solid var(--rule);padding-top:var(--s6)}
+.overviewImpact p{max-width:29em}
+#field{scroll-margin-top:calc(var(--tap) * 2 + var(--s3))}
 #overviewFarm{grid-column:2;grid-row:1 / span 2;margin:0}
 #overviewMap{display:block;width:100%;background:var(--night);color:var(--on-map);direction:ltr}
 #overviewMap text{font:400 var(--t-name)/1 var(--text);fill:currentColor}
@@ -502,7 +508,9 @@ html{scroll-behavior:smooth}
         <h2 id="overviewH" data-t="overviewH" tabindex="-1"></h2>
         <p class="blead" data-t="overviewLead"></p>
         <p data-t="overviewProblem"></p>
+        <h3 data-t="groundwaterH"></h3>
         <p data-t="overviewUse"></p>
+        <p class="cap"><a data-t="groundwaterSource" href="https://www.ead.gov.ae/-/media/Project/EAD/EAD/Biodiversity/ADSOE-2024.pdf#page=48"></a></p>
       </div>
       <figure id="overviewFarm" hidden>
         <svg id="overviewMap" viewBox="0 0 560 316" role="img" aria-labelledby="overviewFinding" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -515,6 +523,18 @@ html{scroll-behavior:smooth}
       <div class="overviewActions">
         <a class="btn" id="overviewOpen" href="index.html" hidden></a>
         <a class="link" id="overviewPlan" href="#planner" data-t="planAction"></a>
+      </div>
+      <div class="overviewImpact">
+        <div>
+          <h3 data-t="soilH"></h3>
+          <p data-t="soilReason"></p>
+          <p class="cap"><a data-t="soilSource" href="https://www.fao.org/4/T0667E/t0667e0b.htm"></a></p>
+        </div>
+        <div>
+          <h3 data-t="pumpingH"></h3>
+          <p data-t="pumpingReason"></p>
+          <p class="cap"><a id="pumpingLink" href="#field" data-t="pumpingLink"></a></p>
+        </div>
       </div>
     </div>
   </section>

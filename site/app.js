@@ -1170,7 +1170,7 @@ $('#shapeRecord').onclick = () => {
 // Drafts never leave the browser. Include coordinates so a re-numbered site cannot inherit a visit.
 const visit = $('#visit'), fields = [...visit.querySelectorAll('[name]')], drafts = new Map();
 let visitKey, storageOK = true;
-const defaults = {result: 'pending', boundary: 'unchecked', observation: 'unknown'};
+const defaults = {result: 'pending', boundary: 'unchecked', observation: 'unknown', meterSource: 'unconfirmed'};
 function fillVisit(data) {
   for (const el of fields) el.value = data?.[el.name] ?? defaults[el.name] ?? '';
 }
@@ -1195,7 +1195,7 @@ function updateVisit(save = false) {
   const today = liwaToday();
   for (const el of fields) if (el.type === 'date') el.max = today;
   const periods = fields.every(el => el.validity.valid) ? meterPeriods(data, today) : null;
-  $('#usage').textContent = meterText(lang, periods);
+  $('#usage').textContent = meterText(lang, periods, data.meterSource);
   $('#usage').classList.toggle('error', !periods);
   $('#usageSummary').hidden = visit.open || !periods?.elapsed;
   $('#usageSummary').textContent = periods?.elapsed ? $('#usage').textContent : '';

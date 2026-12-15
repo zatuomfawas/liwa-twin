@@ -262,6 +262,9 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 #cCoord{margin-top:var(--s2)}
 #cNote{margin-top:var(--s2)}
 #fly{flex:none;width:auto;margin:var(--s4) var(--pad) var(--pad)}
+/* the label's body ends after the last line that fits whole (fitCard in app.js); this says there is more, and scrolls to it */
+#cueMore{flex:none;margin:0 var(--pad);border-top:1px solid var(--rule)}
+#cueMore.end{visibility:hidden}
 /* the sum and the notes stay folded behind "Show the sum" until asked for, on every screen */
 .more{display:inline-flex;margin-bottom:calc(-1 * var(--s3))}
 #card:not(.open) #cMore{display:none}
@@ -417,6 +420,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
     <p id="cCoord" class="num"></p>
   </div>
   </div>
+  <button id="cueMore" class="link" type="button" aria-controls="cBody" data-t="moreBelow" hidden></button>
   <button id="fly" class="btn" type="button"></button>
 </aside>
 

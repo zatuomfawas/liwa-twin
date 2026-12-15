@@ -11,8 +11,9 @@ Tatweer Hackathon Edition 2, Track 1: Environment. The step-by-step build guide 
 Track 1 asks: what are you protecting, what threatens it, and what is the evidence that your
 solution reduces the harm.
 
-- **What we protect:** Liwa's groundwater. The oasis's date farms are watered mostly from
-  groundwater, and the UAE has a hyper-arid climate.
+- **What we protect:** Liwa's groundwater. In Abu Dhabi emirate, groundwater supplies 91% of the water
+  used for agriculture and forestry ([Environment Agency – Abu Dhabi, quoted by Gulf News, 5 June 2021](https://gulfnews.com/uae/environment/abu-dhabi-building-two-massive-new-pipelines-to-enable-use-of-treated-wastewater-in-4100-farms-1.79569243));
+  the figure is for the whole emirate, not Liwa alone. The UAE has a hyper-arid climate.
 - **What threatens it:** water use in a hyper-arid climate. The twin finds 82,006 date palms on
   239 farms. Above the palms' need of 50 m³ each a year, those farms lose an estimated 7.9 million
   m³ a year to the air, about 3,100 Olympic pools. That includes soil, other plants, windbreaks and
@@ -106,12 +107,12 @@ What the twin shows, how each number is made, and what it assumes. The site says
 | Every palm | Peaks in Meta and WRI's CHMv2 1 m canopy height map, made from satellite pictures taken 2016 to 2019 over this box (years in `work/palms_raw_info.json`): a palm is a point at least 3 m tall with nothing taller within 3 m (`pipeline/palms.py`) | The palms as they stood in those pictures. Farms planted since then and young palms under 3 m are not counted, so some dark farm squares in the 2024 picture have no lights; crowns touching within 3 m are merged. Check against hand counts (guide, Step 6) |
 | Farms | Palms standing within about 15 m of each other form a block; a block of 30 palms or more is a farm (`pipeline/farms.py`) | Smaller groups are gardens, roadside rows or stray trees |
 | Water lost to the air | Landsat 8/9 surface temperature, scaled in each picture between the greenest 2% of the box (full reference rate) and dry sand (nothing): the hot-and-cold-pixel idea of SEBAL and METRIC, in SSEBop's linear form. Times FAO WaPOR v3 reference evaporation, month by month, in 30 m squares, summed over each farm (`earth_engine/eta_year.js`) | The heat band is 100 m, so small farms blur with the sand around them and read low. The greenest farms are assumed to lose water at the full reference rate. Bare ground (NDVI 0 to 0.15) counts as 0. A month without a clear picture takes the year's median. Checked against FAO WaPOR on the same 300 m farm squares |
-| What the palms need | 50 m³ a palm a year: our assumption, drawn from published date-palm water-use studies, not a measurement | Every palm needs the same: a young offshoot and a 25-year-old palm count the same. The About page shows the totals and the top 10 at 35 and 65 m³ too (what-if) |
+| What the palms need | 50 m³ a palm a year: our assumption, not a measurement and not taken from one study | Every palm needs the same: a young offshoot and a 25-year-old palm count the same. The About page shows the totals and the top 10 at 35 and 65 m³ too (what-if) |
 | Above need | Water lost to the air minus what the palms need, shown as a depth over the farm (m³ ÷ area) and in Olympic pools (2,500 m³) | Not palm water and not all waste: the farm outline holds soil, paths, windbreaks and other crops, irrigation losses count, and some is deliberate, to flush salts. We don't know each well's salinity |
 | Inside a farm | Each 30 m square of the water map inside the outline, against the farm's own average, in five steps (`pipeline/cells.py`, `RULES.inside`) | The heat is read in 100 m squares, so this is a rough guide, not block by block |
 | Reference evaporation | FAO WaPOR v3: the FAO Penman–Monteith equation on daily solar radiation and weather data (temperature, humidity, wind), on a grid about 30 km across ([FAO catalogue](https://data.apps.fao.org/catalog/iso/6f487301-9731-4317-b620-faeccc976443)) | One value covers a wide area, so it cannot tell nearby farms apart |
 | Find my farm | The device's location, used once in the browser and never sent; or a farm number; or a place name through OpenStreetMap Nominatim (said under the search box and credited in the sources) | A place search sends the typed words to OpenStreetMap |
-| This week, a palm needs | 50 m³ spread over the year in proportion to this week's reference evaporation from the Open-Meteo forecast | A typical month's value when the forecast cannot be reached (the label says so) |
+| This week, a palm needs | An estimate: litres a day = 50 m³ × 1,000 × this week's reference evaporation (mm a day, Open-Meteo forecast) ÷ the year's total (mm, Open-Meteo, the water map's year, 2,540 mm in 2025), both for Liwa; the label shows the sum | Spreads our assumption over the year; it is not a measured need, and every farm gets the same figure. Hidden when Open-Meteo cannot be reached |
 | The land | AWS Terrain Tiles, drawn 1.5 times taller; Sentinel-2 cloudless 2024 picture by EOX | Heights exaggerated so the dunes read from above |
 
 Test data (`"sample": true` in `site/data/meta.json`) is always labelled on screen.
@@ -169,8 +170,10 @@ python tools/type/icons.py          # the favicon, and (with Playwright) the app
 - Terrain: AWS Terrain Tiles (Terrarium). Imagery: Sentinel-2 cloudless 2024 by EOX IT Services,
   free for non-commercial use with credit. A commercial version would need EOX's commercial licence.
 - Water: Landsat 8/9 surface temperature and reflectance (USGS), FAO WaPOR v3 reference and actual evaporation.
-- Palm water need: 50 m³ a palm a year, an assumption drawn from published date-palm water-use studies,
-  not a measurement. (Name the exact study here once it is confirmed.)
+- Palm water need: 50 m³ a palm a year, our assumption, not a measurement and not taken from one study.
+  The About page shows the totals and the top 10 at 35 and 65 m³ too.
+- Reference evaporation for "A palm needs this week": Open-Meteo forecast and historical weather APIs (CC BY 4.0).
+- Groundwater share: Environment Agency – Abu Dhabi, quoted by Gulf News, 5 June 2021 (91% of agricultural and forestry water, whole emirate).
 - About page cover (site/depth.jpg): a screenshot of the twin's depth view, drawn on Sentinel-2
   cloudless 2024 by EOX IT Services (contains modified Copernicus Sentinel data); credited beside it.
 - Type: Falaj, drawn for Liwa Twin, and IBM Plex Sans Arabic, both under the SIL Open Font License

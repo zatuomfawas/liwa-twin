@@ -138,7 +138,7 @@ const PERSON = (() => {
 const S = {meta: null, farms: [], n: 0, lon: null, lat: null, h: null, farm: null, pos: null, tint: null, grid: new Map(),
   view: {...CONFIG.start, longitude: 54.3, latitude: 24.0}, near: [], selected: -1, mode: 'palms', entered: false, hinted: false,
   stage: 'intro', legendOpen: false, reticle: 0, liwaH: 0, placed: false,
-  palmsAlpha: 0, waterAlpha: 0, depthAlpha: 0, depthRise: 0, sheetAlpha: 0, sheetFade: 1, etoDay: null, etoLive: false,
+  palmsAlpha: 0, waterAlpha: 0, depthAlpha: 0, depthRise: 0, sheetAlpha: 0, sheetFade: 1, etoDay: null, etoYear: null, etoYr: null,
   dist: null, ranked: null, waterOpens: 0, bloomR: Infinity, rise: 0, risePending: false, checks: null, story: 0};
 const terrainExt = new TerrainExtension(), filterExt = new DataFilterExtension({filterSize: 1});
 
@@ -750,7 +750,7 @@ function select(fi) {
   if (!f.spot) f.spot = farmSpot(f);
   // chosen while already close up: read its ground so its water can show
   if (f.rawGround == null) groundHeight(f.center[0], f.center[1]).then(h => { f.rawGround = h; measureGround(); schedule(); }).catch(() => {});
-  renderCard(); $('#card').classList.add('on');
+  renderCard(); $('#card').classList.add('on'); fitCard();
   requestAnimationFrame(measureBoxes); remember();
 }
 /* Where the person stands: just inside the edge of the farm that faces the camera, at least 2.6 m from any
@@ -878,13 +878,17 @@ function renderLook(f, c) {
   $('#cLookT').textContent = t(`do${k}`); $('#cLookN').textContent = t('doRule', {why: t(`why${k}`)});
   $('#cLookRule').textContent = t('lookRule', {dense: CONFIG.denseFrom, d: fmt(dense), med: cm(med), cm: cm(f.depth)});
 }
+/* What a palm needs this week, an estimate: our need a palm a year (RULES.needPerPalm) shared out by Liwa's
+   reference evaporation, this week's daily mean against the whole year's total, both from Open-Meteo for the
+   same place: litres a day = need m³ x 1,000 x this week's mm a day / the year's mm. Shown only when both
+   came in; there is no typed-in fallback. */
 function renderWeek() {
-  const mon = new Date().getMonth(), typical = [3.3, 4.3, 6.0, 8.0, 9.8, 10.5, 10.2, 9.6, 8.2, 6.3, 4.3, 3.3];
-  const eto = S.etoDay ?? typical[mon], etoYear = S.meta?.eto_year_mm || 2554;
-  const l = Math.round(CONFIG.needPerPalm * 1000 * eto / etoYear / 5) * 5;
-  const month = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-AE' : 'en-GB', {month: 'long'}).format(new Date(2026, mon, 15));
+  const ok = S.etoDay > 0 && S.etoYear > 0;
+  $('#qWeek').hidden = !ok;
+  if (!ok) return;
+  const l = Math.round(CONFIG.needPerPalm * 1000 * S.etoDay / S.etoYear / 5) * 5;
   $('#qWeekV').textContent = t('qWeek', {l: fmt(l), litresN: NOUNS[lang].litres(l)});
-  $('#qWeekN').innerHTML = S.etoLive ? t('qWeekLive') : t('qWeekTyp', {mon: month});
+  $('#qWeekN').innerHTML = t('qWeekLive', {need: CONFIG.needPerPalm, d: S.etoDay.toFixed(1), y: fmt(S.etoYear), yr: S.etoYr});
 }
 /* what changes as you fly: the note about the sheet, and the one action (down, or back up) */
 function renderLive() {
@@ -908,7 +912,39 @@ function openSum(open) {
   $('#more').textContent = t(open ? 'less' : 'more');
   schedule();
 }
-$('#more').onclick = () => openSum(!$('#card').classList.contains('open'));
+$('#more').onclick = () => { openSum(!$('#card').classList.contains('open')); fitCard(); };
+/* The label never stops halfway through a line: when it is taller than the window allows, its body ends
+   after the last line that fits whole, and "More below" (under it) says there is more and scrolls a page on.
+   Measured from the lines of text themselves, so it holds in any language and at any window size. */
+function fitCard() {
+  const body = $('#cBody'), cue = $('#cueMore');
+  if (S.selected < 0) return;
+  body.style.maxHeight = ''; cue.hidden = true;
+  if (body.scrollHeight <= body.clientHeight + 1) return;
+  cue.hidden = false;                                               // it takes its own room first, then the body is cut to fit above it
+  const top = body.getBoundingClientRect().top - body.scrollTop, room = body.clientHeight, lines = [];
+  const walk = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), r = document.createRange();
+  while (walk.nextNode()) {
+    if (!walk.currentNode.textContent.trim()) continue;
+    r.selectNodeContents(walk.currentNode);
+    for (const b of r.getClientRects()) if (b.height) lines.push((b.top + b.bottom) / 2 - top);
+  }
+  // cut halfway between one line's middle and the next one's (glyphs reach past the line spacing, so a
+  // line's own bottom edge sits inside the next line): the lowest such place that fits in the room
+  const mids = [...new Set(lines.map(Math.round))].sort((a, b) => a - b), half = parseFloat(getComputedStyle(body).fontSize) * .75;
+  let cut = 0;
+  for (let i = 0; i < mids.length - 1; i++) { const c = Math.min((mids[i] + mids[i + 1]) / 2, mids[i] + half * 1.4); if (mids[i + 1] - mids[i] > 4 && c <= room) cut = c; }
+  if (cut > 0) body.style.maxHeight = `${Math.floor(cut)}px`;
+  cueEnd();
+}
+const cueEnd = () => { const b = $('#cBody'); $('#cueMore').classList.toggle('end', b.scrollTop + b.clientHeight >= b.scrollHeight - 2); };
+$('#cBody').addEventListener('scroll', cueEnd, {passive: true});
+$('#cueMore').onclick = () => { const b = $('#cBody'); b.scrollBy({top: b.clientHeight - 48, behavior: reduced ? 'auto' : 'smooth'}); };
+addEventListener('resize', () => { if (S.selected >= 0) fitCard(); });
+// whatever changes inside the label later (the forecast coming in, the language, the flight ending) fits it again
+let fitQueued = false;
+const refit = new ResizeObserver(() => { if (fitQueued || S.selected < 0) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitCard(); }); });
+document.querySelectorAll('#cBody > *').forEach(el => refit.observe(el));
 $('#close').onclick = () => select(-1);
 /* share: copy the link that opens this farm, and say so */
 let toastT;
@@ -1147,7 +1183,7 @@ function renderText() {
   if (S.stage === 'flight') $('#altitude').textContent = t('alt', {v: altitudeKm()});
   if (S.stage === 'ledger') { renderCount(S.n * S.palmsAlpha); renderLead(); }
   renderLegend();
-  if (S.selected >= 0) renderCard();
+  if (S.selected >= 0) { renderCard(); fitCard(); }
   schedule();
 }
 $('#lang').onclick = () => {
@@ -1245,6 +1281,14 @@ function openLinked(fi) {
   const f = S.farms[fi]; select(fi);
   flyTo(f.center[0], f.center[1], {zoom: 14.2, pitch: 58, bearing: CONFIG.arrive.bearing}, 4200, f);
 }
+/* a link to the farms that lose the most (#show=top, from the about page) skips the opening too and lands
+   on them in the depth view, the others stepped back, as "Show the 10 farms" does */
+function openTop() {
+  S.entered = true; S.stage = 'ledger'; S.hinted = true; S.reticle = 0; S.palmsAlpha = 1;
+  document.documentElement.classList.add('entered');
+  page('ledger'); ledgerReady(); renderCount(S.n); renderSide();
+  $('#showTop').onclick();
+}
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input, textarea')) return;
   if (S.story) { endStory(); return; }                          // any key hands control back
@@ -1300,14 +1344,20 @@ new ResizeObserver(([e]) => {
   measureBoxes();
 }).observe($('#foot'));
 
-/* ---------- this week's water, live when the forecast can be reached ---------- */
+/* ---------- this week's water: Open-Meteo's reference evaporation for Liwa, this week's forecast and the
+   total for the water map's year (FAO-56 Penman-Monteith, CC BY 4.0); without both the line is not shown ---------- */
 async function forecast() {
+  const [lon, lat] = liwa(), yr = S.meta?.eta_year || new Date().getFullYear() - 1, at = `latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}`;
+  const daily = async url => ((await (await fetch(url)).json()).daily?.et0_fao_evapotranspiration || []).filter(x => typeof x === 'number');
   try {
-    const [lon, lat] = liwa();
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=et0_fao_evapotranspiration&forecast_days=7&timezone=Asia%2FDubai`);
-    const v = ((await r.json()).daily?.et0_fao_evapotranspiration || []).filter(x => typeof x === 'number');
-    if (v.length) { S.etoDay = v.reduce((a, b) => a + b, 0) / v.length; S.etoLive = true; if (S.selected >= 0) renderWeek(); }
-  } catch (e) { /* offline: the label uses a typical value for the month */ }
+    const [week, year] = await Promise.all([
+      daily(`https://api.open-meteo.com/v1/forecast?${at}&daily=et0_fao_evapotranspiration&forecast_days=7&timezone=Asia%2FDubai`),
+      daily(`https://archive-api.open-meteo.com/v1/archive?${at}&start_date=${yr}-01-01&end_date=${yr}-12-31&daily=et0_fao_evapotranspiration&timezone=Asia%2FDubai`)]);
+    if (week.length && year.length > 330) {                         // a whole year, or near enough to sum
+      S.etoDay = week.reduce((a, b) => a + b, 0) / week.length; S.etoYear = year.reduce((a, b) => a + b, 0) / year.length * 365; S.etoYr = yr;
+    }
+  } catch (e) { /* offline: the line stays hidden */ }
+  if (S.selected >= 0) { renderWeek(); fitCard(); }
 }
 
 /* ---------- start ---------- */
@@ -1320,4 +1370,5 @@ Promise.all([loadData(), fontsIn]).then(() => {
   placeStart(); measureBoxes(); forecast();
   const id = HASH.get('farm'), fi = id && webgl ? S.farms.findIndex(f => String(f.id) === id) : -1;
   if (fi >= 0) openLinked(fi);
+  else if (webgl && HASH.get('show') === 'top' && topShare(S.farms)) openTop();
 });

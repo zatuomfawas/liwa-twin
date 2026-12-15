@@ -10,7 +10,7 @@ event"). It does give us four things to go on:
 
 - **The Track 1 brief.** A strong entry shows "what you are protecting, what threatens it, and evidence
   that your solution reduces the harm". Answer those three, in that order, every time: in the pitch,
-  on the About page (the three columns under the picture) and in the README.
+  on the About page (the cover paragraph and its two bars, then Proof and Limits) and in the README.
 - **Milestone 3 (15 Dec) and the final submission (19 Dec) are pass or fail.** They need a working core,
   tested with at least 2 real people, and then the working MVP with all its proof. Miss either and we do
   not go on.
@@ -28,7 +28,7 @@ The words are a guide: say them in your own way.
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 0:00 | The opening: "See where Liwa's water goes, farm by farm." | "Liwa's farms are watered mostly from groundwater, and the UAE has a hyper-arid climate. We wanted to see where that water goes." |
+| 0:00 | The opening: "See where Liwa's water goes, farm by farm." | "In Abu Dhabi, groundwater supplies 91% of the water used on farms and forests, says the Environment Agency, and the UAE is hyper-arid. We wanted to see where Liwa's share goes." |
 | 0:15 | Press *Enter Liwa*. The flight, then the lights spread out. | "Every light is one real palm, found from space. 82,006 of them, on 239 farms." (Let the count finish. This is the first wow: don't talk over it.) |
 | 0:40 | Press *Show the 10 farms*. | "Ten farms, 4% of all, hold about half of the water lost to the air above what their palms need: an estimated 7.9 million cubic metres a year in all. Not all of that is waste: it includes soil, windbreaks and other plants, and some is deliberate, to flush salts. But it tells an inspector where to start." |
 | 1:10 | Press ] (the farm that loses the most), then *Fly down to the palms*. | "This is Farm 4. Down here a person 1.75 metres tall stands at its edge, and the water rises to what the farm loses above need in a year." (Second wow: wait for the water to stop.) |
@@ -43,8 +43,8 @@ If the time is shorter, press P and talk over the 40-second tour instead.
 
 Judges reward a team that knows its limits. Say the limit before they find it.
 
-- **"Isn't evapotranspiration just the palms drinking?"** Partly. What the palms need (50 m³ a palm a year, an
-  assumption drawn from published date-palm water-use studies, not a measurement) is taken away first. Some of the rest is soil, weeds and other
+- **"Isn't evapotranspiration just the palms drinking?"** Partly. What the palms need (50 m³ a palm a year,
+  our assumption, not a measurement and not taken from one study) is taken away first. Some of the rest is soil, weeds and other
   crops, not waste, and the labels say so.
 - **"Why is your palm count lower than the hand count?"** The tree map is made from pictures taken 2016
   to 2019. Palms planted since then, and palms under 3 m, are missing. Touching crowns can merge into
@@ -76,6 +76,7 @@ Judges reward a team that knows its limits. Say the limit before they find it.
 
 ## New Arabic to check
 
-In `site/shared.js`, the `ar` block: `picCredit`, `basis`, `users`, `usersH`, `case` and `caseLabel` (the three columns on the About page), and
-the first sentence of `about` (the map's opening). Also the keys from earlier passes: `howRes`,
+In `site/shared.js`, the `ar` block, from the About rebuild: `abLead`, `strip*`, `q*` (the four questions), `navLimits`, `methodsH`, `methods`,
+`palmsH`, `proofWhy`, `waterH`, `needIf*`, `need*`, `heard*`, `changedL`, `roles`, `start*`, `abWhatIf*`, `limitList`; on the map `qWeek`,
+`qWeekLive`, `moreBelow`, and the first sentence of `about` (the map's opening). Also the keys from earlier passes: `howRes`,
 `chartCap`, `chartUnit`, `tableShow`.

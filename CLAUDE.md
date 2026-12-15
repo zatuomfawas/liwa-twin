@@ -20,8 +20,8 @@ least 2 real people), final submission 19 Dec, judging 21–23 Dec, demo day 27 
 - site/app.js reads site/data/meta.json, farms.json and palms.bin (float32: lon, lat, height m, farm index).
 - site/shared.js holds what the map and the about page share: TX (every word, en and ar), the Arabic nouns and
   the rules (`RULES`: 50 m³ a palm, the pool, confidence, where to look first, the what-if steps). site/base.css
-  holds the fonts, tokens, paper and the top menu. site/about.html + about.js: How it works, Proof, Act, Sources,
-  read live from site/data; links are `about.html#proof&lang=ar`.
+  holds the fonts, tokens, paper and the top menu. site/about.html + about.js: How it works, Proof, Act, Limits (Sources and methods folded under How it works,
+  `#sources`), read live from site/data; links are `about.html#proof&lang=ar`. `index.html#show=top` opens the map on the 10 farms.
 - pipeline/palms.py reads CHMv2 tiles from Meta's public bucket over HTTPS (zoom-10 quadkeys), falls
   back to CHMv1 (zoom 9). A palm = a peak >= 3 m with nothing taller within 3 m.
 - pipeline/farms.py groups palms within ~15 m into farms (>= 30 palms), sums the Earth Engine
@@ -47,7 +47,7 @@ Full system in DESIGN.md; who it is for in PRODUCT.md (Impeccable's design skill
   Tabular figures only where numbers line up or count (`.num`).
 - Use the tokens at the top of index.html (type sizes, colours, 4 px spacing, 44 px touch targets,
   `--ease-out`). Never add a new size or colour.
-- Motion: one entrance (the flight, then the lights spreading out from the middle of the oasis with the count), and the water rising up close. On the about page blocks rise into place as you scroll (DESIGN.md, Motion). Otherwise only in answer to a person:
+- Motion: one entrance (the flight, then the lights spreading out from the middle of the oasis with the count), and the water rising up close. On the about page one reveal: the cover's water bar grows to its share (DESIGN.md, Motion). Otherwise only in answer to a person:
   arrivals ease out under 300 ms, exits faster, a press scales to 0.97; reduced motion keeps fades only.
 - No emoji, neon, glows, glass, stock icons, eyebrow labels or all-caps.
 - Show limits on screen (heights x1.5, picture years, 30 m water squares).

@@ -27,6 +27,7 @@
   --t-micro:12px;   --l-micro:16px;    /* sources, scale, coordinates */
   --t-label:13px;   --l-label:18px;    /* labels, controls, notes */
   --t-body:15px;    --l-body:22px;     /* sentences */
+  --t-read:18px;    --l-read:28px;     /* the about page's running text: read at length, not glanced at */
   --t-name:24px;                       /* a farm's name */
   --t-head:28px;                       /* the English title, the flight */
   --t-ar:60px;                         /* the Arabic title */
@@ -48,7 +49,7 @@
 @media (max-width:760px){
   :root{--frame:12px;--pad:16px;--t-ar:44px;--t-head:22px;--t-count:44px;--t-depth:60px;--t-name:22px;--furn:0px;
     /* on a phone nothing is set smaller than a sentence */
-    --t-micro:var(--t-body);--t-label:var(--t-body);--l-micro:var(--l-body);--l-label:var(--l-body)}
+    --t-micro:var(--t-body);--t-label:var(--t-body);--l-micro:var(--l-body);--l-label:var(--l-body);--t-read:17px;--l-read:26px}
 }
 @media (min-width:761px) and (max-height:800px){:root{--t-depth:60px;--t-count:48px}}
 
@@ -63,7 +64,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .paper :focus-visible{outline-color:var(--ink)}
 .num{font-variant-numeric:tabular-nums}
 .nw{white-space:nowrap}
-:lang(ar){--l-body:26px;--l-label:21px;--l-micro:19px}
+:lang(ar){--l-body:26px;--l-label:21px;--l-micro:19px;--l-read:32px}
 
 /* on laptops and larger screens the labels and notes are set at the size of a sentence, the small print a step down */
 @media (min-width:1101px){

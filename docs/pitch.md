@@ -28,14 +28,14 @@ The words are a guide: say them in your own way.
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 0:00 | The opening: "See where Liwa's water goes, farm by farm." | "In Abu Dhabi, groundwater supplies 91% of the water used on farms and forests, says the Environment Agency, and the UAE is hyper-arid. We wanted to see where Liwa's share goes." |
-| 0:15 | Press *Enter Liwa*. The flight, then the lights spread out. | "Every light is one real palm, found from space. 82,006 of them, on 239 farms." (Let the count finish. This is the first wow: don't talk over it.) |
-| 0:40 | Press *Show the 10 farms*. | "Ten farms, 4% of all, hold about half of the water lost to the air above what their palms need: at 50 cubic metres a palm, an estimated 7.9 million cubic metres a year in all. Not all of that is waste: it includes soil, windbreaks and other plants, and some is deliberate, to flush salts. But it tells an inspector where to start." |
-| 1:10 | Press ] (the farm that loses the most), then *Fly down to the palms*. | "This is Farm 4. Down here a person 1.75 metres tall stands at its edge, and the water rises to what the farm loses above need in a year." (Second wow: wait for the water to stop.) |
-| 1:40 | Back up; the label's first block. | "A farm manager told us: give me something I can act on. So the label opens on it: check the irrigation schedule and leaks. Then this farm's water lost a hectare above need, more than 95% of the 40 farms most like it; comparing farms is the reliable part. And what a palm needs this week. These lighter squares are the parts of the farm that lose more than the rest of it: a rough guide, as the heat is read at 100 metres." (Read the numbers off the screen: the weekly figure follows the forecast.) |
-| 2:00 | The About page, Proof. | "Can you trust it? We counted palms by hand on 8 farms, three of them twice and blind. The twin counts fewer on every one, about 31% off on average, so its numbers err on the low side for palms. Our water figure is above FAO WaPOR's, so we treat it as the upper end." |
-| 2:30 | The About page, Act: move the what-if to 10%. | "What-if: if these farms cut the water above need by just 10%, about 787,000 cubic metres a year would stay in the ground. Trials in Oman saved up to 40% by switching to subsurface drip." |
-| 2:50 | Press عربي. | "It works in Arabic and English, on a phone, and it is open source." End on the map. |
+| 0:00 | Opening | “You have time for ten inspections in Liwa. Where would you start? We built Liwa Twin to help teams protect groundwater by deciding where to look first.” |
+| 0:15 | Enter Liwa. Let the count finish. | “Each light marks a possible palm. We found 82,006 in this part of Liwa. About 73,000 form 239 farm clusters. Their boundaries come from canopy patterns.” |
+| 0:40 | Compare visit plans. Toggle By farm size, then By water gap. | “We estimate how much water leaves plants and soil as vapour. For each farm we subtract an assumed 50 cubic metres per palm per year and rank positive differences. Our ten sites cover 49.4% of that modeled volume. The ten largest cover 40.7%. By size, it takes fifteen visits to reach our share. Watch Farm 82 move from seventeenth to fourth.” |
+| 1:10 | Show the shortlist on the map. Press ] and fly down. | “Farm 26 comes first. Spread the annual difference over its area and the water would rise nearly two metres. Other plants and soil contribute. We cannot tell how much was pumped or could safely be saved.” |
+| 1:40 | Back up. Open Inspection record. | “An Al Dhafra farm manager asked for a practical first step. Here we’d check other vegetation and soil evaporation. Confirm the boundary, review salinity and log what the grower finds. The report keeps the findings separate from the estimate.” |
+| 2:05 | About, Proof | “Our canopy pictures predate the water map. Our counts differ from eight historical hand counts by 31% on average. Our water estimate is 69% higher than WaPOR. When we increase counts and lower water estimates using both comparisons, eight of the ten sites stay on our list.” |
+| 2:35 | Plan visits, Test the shortlist in the field | “We have yet to verify water savings. Our next test compares confirmed issues per visit with choosing sites by size. Then we would follow up with comparable meter readings.” |
+| 2:50 | Switch to Arabic. | “A field team can use this on a phone in either language. Which ten sites would you visit?” |
 
 If the time is shorter, press P and talk over the 40-second tour instead.
 
@@ -50,12 +50,10 @@ Judges reward a team that knows its limits. Say the limit before they find it.
   to 2019. Palms planted since then, and palms under 3 m, are missing. Touching crowns can merge into
   one. It is shown on screen.
 - **"Your water is higher than WaPOR's."** Yes, 2,456 mm against 1,454 mm in 2025, but the two maps agree on
-  which areas are wetter (correlation 0.77). Our scale gives the greenest farms the full
-  reference rate, so read our figure as the upper end.
-- **"How would a farm owner use this?"** They open their farm (a link like `#farm=4` opens it straight),
+  which areas are wetter (correlation 0.77). The regional correlation cannot verify farm rankings.
+- **"How would a farm owner use this?"** They open their farm (a link like `#farm=26` opens it straight),
   see how it compares, and read what to check first.
-- **"What would you do next?"** Bring in the newest tree map when it comes out, check water at a farm
-  with a meter, and add a weekly "how much does a palm need this week" message.
+- **"What would you do next?"** Bring in the newest tree map when it comes out, repeat counts on corrected outlines and compare visits against the area baseline.
 - **"Did you build this during the hackathon?"** Yes. Show the commit history.
 
 ## On the day

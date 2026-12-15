@@ -10,7 +10,8 @@ const asked = (parts().find(x => x.startsWith('lang=')) || '').slice(5);
 const firstLang = ((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
 let lang = ['ar', 'en'].includes(asked) ? asked : firstLang.startsWith('ar') ? 'ar' : 'en';
 let t = words(lang);
-const D = {meta: null, farms: [], checks: null};
+const requestedVisits = () => Number(new URLSearchParams(location.hash.slice(1)).get('visits'));
+const D = {meta: null, farms: [], checks: null, visits: requestedVisits(), strategy: 'model'};
 const cm = mm => { const v = mm / 10; return Math.abs(v) >= 10 ? fmt(v) : v.toFixed(1); };
 const pct = p => Math.abs(p) < 10 ? Math.abs(p).toFixed(1) : fmt(Math.abs(p));
 const signed = p => `<span dir="ltr">${p < 0 ? '−' : p > 0 ? '+' : ''}${pct(p)}%</span>`;   // the sign stays before the figure in Arabic too
@@ -21,14 +22,12 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 function remember() {
   const p = part();
-  history.replaceState(null, '', `#${p ? p + '&' : ''}lang=${lang}`);
+  history.replaceState(null, '', p === 'planner' && D.plan ? planLink() : `#${p ? p + '&' : ''}lang=${lang}`);
 }
 function years() {
   const y = D.meta?.image_years || [];
   return !y.length ? null : y[0] === y.at(-1) ? `${y[0]}` : `${y[0]}–${y.at(-1)}`;
 }
-/* the farms that lose the most above need, most first (the same ranking as the map's) */
-const ranked = () => D.farms.filter(f => f.beyond_m3 > 0).sort((a, b) => b.beyond_m3 - a.beyond_m3);
 
 function render() {
   t = words(lang);
@@ -48,7 +47,7 @@ function render() {
   $('#hero img').alt = t('abPicAlt');
   $('#picCap').innerHTML = `${t('keyHeight', {n: RULES.depthScale})} ${t('picCredit')}`;   // the picture is our render on EOX imagery: its credit stands beside it
   const need = RULES.needPerPalm, y = years();
-  const measured = D.farms.filter(f => f.eta_m3 != null), M = D.meta, share = topShare(D.farms), top = ranked().slice(0, RULES.top);
+  const measured = D.farms.filter(f => f.eta_m3 != null), M = D.meta, share = inspectionPlan(D.farms), top = share?.top || [];
   const beyondAll = measured.reduce((s, f) => s + Math.max(0, f.beyond_m3 ?? 0), 0);
 
   // the cover: what is lost, the 10 farms, and that it is an estimate; then the finding drawn
@@ -117,28 +116,31 @@ function render() {
     proof += `<div class="block"><h3>${t('waterH')}</h3><p class="take">${t('waterTake', {r: W.r})}</p>
       <figure class="vs"><p class="keys">${t('waterUnit', {year: W.year})}</p>${bar('ours', t('waterOurs'), W.ours_mm)}${bar('theirs', t('waterTheirs'), W.wapor_mm)}<figcaption class="cap">${t('proofWaterNote')}</figcaption></figure>
       ${more([`${t('checkWater', {year: W.year, ours: fmt(W.ours_mm), theirs: fmt(W.wapor_mm)})} ${waterGap(W, t)}`,
-        t('confRule', {hHa: hc.ha, hHaN: N.hectares(hc.ha), hP: fmt(hc.palms), mHa: mc.ha, mHaN: N.hectares(mc.ha), mP: fmt(mc.palms)})])}</div>`;
+        t('confRule', {hHa: hc.ha, hHaN: N.hectares(hc.ha), hP: fmt(hc.pixels), mHa: mc.ha, mHaN: N.hectares(mc.ha), mP: fmt(mc.pixels)})])}</div>`;
   }
   $('#proofBody').innerHTML = proof;
   renderNeed(need, nt);
   $('#heard').innerHTML = TX[lang].heard.map(([q, who, changed]) => `<li><blockquote><p>${q}</p><footer>${who}</footer></blockquote><p class="changed"><b>${t('changedL')}</b> ${changed}</p></li>`).join('');
 
-  // act: every farm a square, the 10 lit; the 10 in order, each with its share of the water above need; the rule; the what-if
-  const topIds = new Set(top.map(f => f.id));
-  $('#cells').innerHTML = D.farms.map(f => `<i${topIds.has(f.id) ? ' class="lit"' : ''}></i>`).join('');
-  $('#gridCap').textContent = t('gridCap', {all: fmt(D.farms.length), n: fmt(top.length)});
-  $('#grid').hidden = !top.length;
-  $('#startH').textContent = t('startH', {n: fmt(top.length), farmsN: N.farms(top.length)});
-  const most = top.length ? top[0].beyond_m3 : 1;
-  $('#topList').innerHTML = top.map(f => {
-    const p = f.beyond_m3 / beyondAll * 100;
-    return `<li><a class="farm" href="${mapLink(`&farm=${f.id}`)}"><span class="n">${t('farm', {id: f.id})}</span><span class="v">${m3(f.beyond_m3)}</span>
-      <span class="sh"><i aria-hidden="true"><b style="width:${(f.beyond_m3 / most * 100).toFixed(1)}%"></b></i><span>${t('shareOf', {p: p < 10 ? p.toFixed(1) : fmt(p)})}</span></span></a></li>`;
-  }).join('');
-  $('#startBtn').textContent = t('startBtn', {n: fmt(top.length)}); $('#startBtn').href = mapLink('&show=top');
-  $('#startBtn').hidden = $('#topList').hidden = !top.length;
+  const stress = $('#stressBlock');
+  stress.hidden = !(water && twin && hand && top.length && W.year === M?.eta_year);
+  if (!stress.hidden) {
+    const a = hand / twin, b = W.wapor_mm / W.ours_mm;
+    const scenario = (trees, scale) => needWhatIf(D.farms, need, top.length, trees, scale);
+    const kept = result => top.filter(f => result.top.includes(f.id)).length;
+    const combined = scenario(a, b);
+    // Hold both original lists fixed to compare coverage after changing the model.
+    const frozenShare = sites => (100 * needWhatIf(sites, need, sites.length, a, b).total / combined.total).toFixed(1);
+    const frozen = combined.total > 0 ? t('frozen', {n: top.length, model: frozenShare(top), area: frozenShare(share.largest)}) : '';
+    stress.innerHTML = `<h3>${t('stressH')}</h3><p class="take">${t('stress', {n: top.length,
+      trees: kept(scenario(a, 1)), water: kept(scenario(1, b)), both: kept(combined), v: m3(combined.total)})}</p>
+      <p>${frozen}</p><p class="cap">${t('stressNote', {a: a.toFixed(2), b: b.toFixed(2)})}</p>`;
+  }
+
+  D.median = median(D.farms.map(f => f.depth));
+  renderPlan(D.visits);
   renderWhatIf();
-  const med = median(D.farms.map(f => f.depth)), count = {}, keys = ['lookUnsure', 'lookLess', 'lookDense', 'lookSparse'];
+  const med = D.median, count = {}, keys = ['lookUnsure', 'lookLess', 'lookDense', 'lookSparse'];
   D.farms.forEach(f => { const x = lookKey(f, confidence(f), med, RULES.denseFrom) || 'none'; count[x] = (count[x] || 0) + 1; });
   const n = x => t('lookCount', {n: fmt(count[x] || 0), farmsN: N.farms(count[x] || 0)});
   $('#lookRule').textContent = med == null ? '' : t('lookAbout');
@@ -150,6 +152,152 @@ function render() {
   // limits: the most important first, one line each
   $('#limitList').innerHTML = TX[lang].limitList.map(s => `<li>${s}</li>`).join('');
 }
+
+// Map and planner use the same shortlist. A link carries the budget, never inspection records.
+const planLink = () => `#planner&lang=${lang}&visits=${D.plan.n}`;
+const siteLink = (f, record = false) => mapLink(`&farm=${f.id}&visits=${D.plan.n}${record ? '&record=1' : ''}`);
+function firstCheck(f) {
+  const key = lookKey(f, confidence(f), D.median, RULES.denseFrom);
+  return key ? t('do' + key.slice(4)) : t('checkSite');
+}
+
+function renderPlan(budget) {
+  const plan = D.plan = inspectionPlan(D.farms, budget);
+  $('#planner').hidden = $('#itinerary').hidden = !plan;
+  if (!plan) return;
+  const {top, n, max, share, area, random, example, rank, size, extra, count, total} = plan;
+  D.visits = n;
+  const slider = $('#visits');
+  slider.max = max;
+  slider.value = n;
+  $('#budgetN').value = fmt(n);
+  for (const key of ['fewer', 'extra']) $('#' + key).setAttribute('aria-label', t(key));
+  $('#fewer').disabled = n === 1;
+  $('#extra').disabled = n === max;
+  $('#comparison').innerHTML = t(n === 1 ? 'compareOne' : 'compare', {n, share});
+  $('#match').textContent = t(count === n ? 'sameVisits' : 'equalVisits', {count});
+  $('#definition').textContent = t('gapDefinition', {need: RULES.needPerPalm});
+  $('#modelScope').textContent = t('modelScope', {year: D.meta?.eta_year || '—', volume: fmt(plan.volume), total: fmt(total)});
+  $('#planBars').innerHTML = [['byModel', share], ['byArea', area], ['byChance', random]]
+    .map(([key, v]) => `<div><dt>${t(key)}</dt><dd>${v}%</dd><dd class="planTrack" aria-hidden="true"><i style="width:${v}%"></i></dd></div>`).join('');
+  $('#caseCheck').hidden = $('#caseLink').hidden = !example;
+  $('#change').textContent = example ? t('change', {common: n - extra.length, n, id: example.id, rank, size}) : t('noChange');
+  if (example) {
+    $('#caseCheck').textContent = firstCheck(example);
+    $('#caseLink').href = siteLink(example);
+    $('#caseLink').textContent = t('caseLink', {id: example.id});
+  }
+  $('#planStatus').textContent = '';
+  $('#startBtn').textContent = t(n === 1 ? 'showOne' : 'startBtn', {n});
+  $('#startBtn').href = mapLink('&show=top&visits=' + n);
+  $('#nav [data-to="act"]').href = planLink();
+  $('#startH').textContent = t('startH', {n, farmsN: NOUNS[lang].farms(n)});
+  $('#topList').innerHTML = top.map(f => {
+    const p = (f.beyond_m3 / total * 100).toFixed(1);
+    return `<li><a class="farm" href="${siteLink(f)}"><span class="n">${t('farm', {id: f.id})}</span><span class="v">${m3(f.beyond_m3)}</span>
+      <span class="sh"><i aria-hidden="true"><b style="width:${(f.beyond_m3 / top[0].beyond_m3 * 100).toFixed(1)}%"></b></i><span>${t('shareOf', {p: p === '0.0' ? '<0.1' : p})}</span></span></a></li>`;
+  }).join('');
+  $('#fieldSummary').textContent = t('fieldSummary', {union: n + extra.length});
+  $('#extraSites').innerHTML = extra.length ? `<p>${t('otherSites')}</p>` + extra.map(f =>
+    `<a href="${siteLink(f, true)}">${t('farm', {id: f.id})}</a>`).join('') : '';
+  renderPlanMap();
+  if ($('#field').open) renderOutcomes();
+}
+
+// North stays up in both languages. Project the exported outlines into local metres once.
+function renderPlanMap() {
+  const map = $('#siteMap'), {example, largest, top} = D.plan;
+  const area = D.strategy === 'area';
+  $('#mapSelect').setAttribute('aria-label', t('switchMap'));
+  for (const b of $('#mapSelect').children) b.setAttribute('aria-pressed', String(b.dataset.strategy === D.strategy));
+  if (!D.shapes) {
+    const [west, south, east, north] = D.meta?.box || [
+      Math.min(...D.farms.map(f => f.bbox[0])), Math.min(...D.farms.map(f => f.bbox[1])),
+      Math.max(...D.farms.map(f => f.bbox[2])), Math.max(...D.farms.map(f => f.bbox[3]))];
+    const xScale = 600 / (east - west), yScale = xScale * 110574 / (111320 * Math.cos((north + south) * Math.PI / 360));
+    D.xy = ([x, y]) => [Math.round((x - west) * xScale * 10) / 10, Math.round((north - y) * yScale * 10) / 10];
+    const height = D.xy([east, south])[1];
+    map.setAttribute('viewBox', `-14 -14 628 ${height + 28}`);
+    map.innerHTML = D.farms.map(f => `<path d="M${f.outline.map(D.xy).join(' ')}Z"/>`).join('') +
+      '<g id="pointer"><circle class="pointer" r="18"/><line class="pointer"/><text/></g>';
+    D.shapes = [...map.querySelectorAll('path')];
+  }
+  const selected = new Set(area ? largest : top);
+  D.shapes.forEach((path, i) => path.classList.toggle('chosen', selected.has(D.farms[i])));
+  const pointer = $('#pointer');
+  pointer.style.display = example ? '' : 'none';
+  if (example) {
+    const [x, y] = D.xy(example.center), sign = x > 300 ? -1 : 1, dy = y < 80 ? 54 : -54;
+    pointer.setAttribute('transform', `translate(${x} ${y})`);
+    pointer.querySelector('line').setAttribute('x1', 13 * sign);
+    pointer.querySelector('line').setAttribute('y1', 13 * Math.sign(dy));
+    pointer.querySelector('line').setAttribute('x2', 54 * sign);
+    pointer.querySelector('line').setAttribute('y2', dy);
+    const name = pointer.querySelector('text');
+    name.setAttribute('x', 62 * sign);
+    name.setAttribute('y', dy + 7);
+    name.setAttribute('text-anchor', sign > 0 ? 'start' : 'end');
+    name.textContent = t('farm', {id: example.id});
+  }
+  const mode = t(area ? 'byArea' : 'byModel');
+  $('#gridCap').textContent = mode + ' · ' + t('mapNote');
+  if (example) $('#gridCap').textContent += ' ' + t(area ? 'markedOut' : 'markedIn', {id: example.id});
+}
+$('#mapSelect').onclick = e => {
+  if (!e.target.dataset.strategy) return;
+  D.strategy = e.target.dataset.strategy;
+  renderPlanMap();
+};
+
+function adjust(n) {
+  renderPlan(n);
+  if (D.plan) history.replaceState(null, '', planLink());
+}
+$('#visits').oninput = e => adjust(+e.target.value);
+$('#fewer').onclick = () => adjust(D.visits - 1);
+$('#extra').onclick = () => adjust(D.visits + 1);
+$('#copyPlan').onclick = async () => {
+  const url = new URL(planLink(), location.href).href;
+  try { await navigator.clipboard.writeText(url); $('#planStatus').textContent = t('copied'); }
+  catch { $('#planStatus').textContent = t('copyFail', {url}); }
+};
+
+// One inspection in the overlap counts for both methods. Unresolved visits have no verdict.
+function renderOutcomes() {
+  if (!D.plan || !$('#field').open) return;
+  const {top, largest, n} = D.plan;
+  const el = $('#outcomes');
+  const results = new Map();
+  const today = new Date().toLocaleDateString('sv-SE', {timeZone: 'Asia/Dubai'});
+  try {
+    for (const f of new Set([...top, ...largest])) {
+      const record = JSON.parse(localStorage.getItem(visitKeyFor(f)));
+      if (record?.date && record.date <= today && ['issue', 'clear'].includes(record.result)) results.set(f, record.result);
+    }
+  } catch { el.textContent = t('fieldBlocked'); return; }
+  if (!results.size) { el.textContent = t('fieldEmpty'); return; }
+  el.innerHTML = [['byModel', top], ['byArea', largest]].map(([key, sites]) => {
+    const done = sites.filter(f => results.has(f)).length, issues = sites.filter(f => results.get(f) === 'issue').length;
+    return `<div><b>${t(key)}</b><span class="num">${t('fieldTally', {n, done, issues})}</span></div>`;
+  }).join('');
+}
+$('#field').ontoggle = renderOutcomes;
+addEventListener('pageshow', renderOutcomes);
+addEventListener('storage', renderOutcomes);
+
+// Blank field sheet: only public map data goes into print or PDF, never local records.
+$('#printPlan').onclick = () => {
+  const {n, top} = D.plan;
+  const rows = top.map(f => `<tr><td><a href="${siteLink(f)}">${f.id}</a></td>
+    <td dir="ltr">${f.center[1].toFixed(5)},<br>${f.center[0].toFixed(5)}</td><td>${firstCheck(f)}</td><td></td></tr>`).join('');
+  $('#fieldSheet').innerHTML = `<h1>${t('printTitle')} · ${n}</h1><p>${t('checkSite')}</p>
+    <p>${t('sourceLine', {years: years() || '—', year: D.meta?.eta_year || '—'})}</p>
+    <table><thead><tr>${['siteId','printLocation','printCheck','printNotes'].map(key => `<th>${t(key)}</th>`).join('')}</tr></thead>
+    <tbody>${rows}</tbody></table><p>${t('aboveIncl')}</p>`;
+  document.body.classList.add('printPlan');
+  window.print();
+};
+addEventListener('afterprint', () => document.body.classList.remove('printPlan'));
 
 /* a figure's word: Counted, Estimated or Assumed (the same three words on the map) */
 const tag = x => `<span class="tag ${x}">${TX[lang].tags[x]}</span>`;
@@ -199,11 +347,11 @@ function renderStrip(share, top, total) {
   const m = share.of - share.n, pf = share.n / share.of * 100, pw = top.reduce((s, f) => s + f.beyond_m3, 0) / total * 100;
   const slices = vs => vs.map(v => `<i style="flex-grow:${v}"></i>`).join('');
   const nums = (a, b) => `<p class="snums num"><span>${t('stripTop', {n: fmt(share.n), farmsN: N.farms(share.n), p: a})}</span><span>${t('stripRest', {m: fmt(m), p: b})}</span></p>`;
-  el.innerHTML = `<figcaption class="vh">${t('stripAlt', {n: fmt(share.n), farmsN: N.farms(share.n), pf: share.p, pw: share.share, m: fmt(m), rw: 100 - share.share})}</figcaption>
+  el.innerHTML = `<figcaption class="vh">${t('stripAlt', {n: fmt(share.n), farmsN: N.farms(share.n), pf: share.p, pw: share.share, m: fmt(m), rw: +(100 - share.share).toFixed(1)})}</figcaption>
     <div class="srow" aria-hidden="true"><p class="sl">${t('stripFarms')}</p>
       <div class="sbar"><span class="top" style="--w:${pf.toFixed(2)}%">${slices(top.map(() => 1))}</span><span class="rest"></span></div>${nums(share.p, 100 - share.p)}</div>
     <div class="srow" aria-hidden="true"><p class="sl">${t('stripWater')}</p>
-      <div class="sbar water"><span class="top" style="--from:${pf.toFixed(2)}%;--to:${pw.toFixed(2)}%">${slices(top.map(f => f.beyond_m3))}</span><span class="rest"></span></div>${nums(share.share, 100 - share.share)}</div>`;
+      <div class="sbar water"><span class="top" style="--from:${pf.toFixed(2)}%;--to:${pw.toFixed(2)}%">${slices(top.map(f => f.beyond_m3))}</span><span class="rest"></span></div>${nums(share.share, +(100 - share.share).toFixed(1))}</div>`;
   if (grown || still.matches) { el.classList.add('grown'); return; }
   grown = true;
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => el.classList.add('grown'), 500)));
@@ -324,7 +472,15 @@ const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(bar
 addEventListener('scroll', onScroll, {passive: true}); addEventListener('resize', onScroll); bar();
 $('#top').addEventListener('focusin', () => $('#top').classList.remove('away'));   // a keyboard brings it back
 $('#lang').onclick = () => { lang = lang === 'en' ? 'ar' : 'en'; render(); remember(); };
-addEventListener('hashchange', () => jump(true));
+addEventListener('hashchange', () => {
+  const requestedLang = new URLSearchParams(location.hash.slice(1)).get('lang');
+  if (part() === 'planner') D.visits = requestedVisits();
+  if (['ar','en'].includes(requestedLang) && lang !== requestedLang) {
+    lang = requestedLang;
+    render();
+  } else if (part() === 'planner') renderPlan(D.visits);
+  jump(true);
+});
 
 (async () => {
   const get = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);

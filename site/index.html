@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Liwa Twin | توأم ليوا</title>
-<meta name="description" content="Every date palm in the Liwa oasis, Al Dhafra, found in a 1 m tree-height map and stood on the dunes in 3D, with the water each farm loses to the air above what its palms need.">
+<meta name="description" content="Plan farm inspections in Liwa using satellite estimates of palm density and water loss to the air.">
 <meta name="theme-color" content="#12202a">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Liwa Twin">
 <meta property="og:title" content="Liwa Twin | توأم ليوا">
-<meta property="og:description" content="Every date palm in Liwa, counted from space, and the water each farm loses to the air.">
+<meta property="og:description" content="Plan farm inspections in Liwa using satellite estimates of palm density and water loss to the air.">
 <meta property="og:image" content="og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="كل نخلة في ليوا. Every palm in Liwa, counted from space.">
+<meta property="og:image:alt" content="توأم ليوا | Liwa Twin">
 <meta property="og:locale" content="en_AE">
 <meta property="og:locale:alternate" content="ar_AE">
 <meta name="twitter:card" content="summary_large_image">
@@ -92,8 +92,18 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 #enter{margin-top:var(--s6);width:auto;min-width:300px;background:var(--on-map);color:var(--night);font-size:var(--t-body);text-shadow:none;
   box-shadow:0 1px 2px rgba(5,10,14,.4),0 16px 32px -20px rgba(5,10,14,.9)}
 #enter .ar{font-size:18px}
-#story,#findOpen{margin-top:var(--s1);color:var(--on-map)}
-#findOpen{margin-inline-end:var(--s5)}
+.mapPending :is(#enter,#findOpen,#story,#compass,#lang,#srcOpen){display:none}
+.mapPending #planOpen{margin-top:var(--s4)}
+#story,#findOpen,#planOpen{margin-top:var(--s1);color:var(--on-map)}
+#findOpen,#planOpen{margin-inline-end:var(--s4)}
+#about a{color:inherit;text-underline-offset:3px}
+#planResult{font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty;margin-top:var(--s2)}
+#planResult b{color:var(--water-ink)}
+#planResult a{color:var(--ink);text-underline-offset:3px;display:inline-flex;align-items:center;min-height:var(--tap)}
+#p-ledger #showTop{margin-top:0}
+#visitJump{margin-top:var(--s1);color:var(--ink)}
+#card.compact #visitJump,#card.peek #visitJump{display:none}
+#visitReturn{margin-top:var(--s1)}
 @media (hover:hover) and (pointer:fine){#enter:hover{background:var(--on-map);box-shadow:inset 0 -2px 0 var(--palm),0 1px 2px rgba(5,10,14,.4)}#story:hover{color:var(--on-map)}}
 /* the footer: what you are looking at in one paragraph (only before you go in), then the credits in a line;
    the full credits open above it */
@@ -157,7 +167,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
   border-top:1px solid var(--rule);text-align:start;transition:transform .16s var(--ease-out)}
 #rank button:active{transform:scale(.97)}
 @media (hover:hover) and (pointer:fine){#rank button:hover span:first-child{text-decoration:underline;text-underline-offset:3px}}
-/* confidence, from size alone: three squares, as many filled as the level (low 1, medium 2, high 3) */
+/* map coverage, from area and valid cells: three squares, as many filled as the level (low 1, medium 2, high 3) */
 .conf{display:inline-flex;gap:2px}
 .conf i{width:8px;height:8px;box-shadow:inset 0 0 0 1px var(--ink)}
 .conf[data-level="0"] i:first-child,.conf[data-level="1"] i:nth-child(-n+2),.conf[data-level="2"] i{background:var(--ink)}
@@ -273,6 +283,15 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 #quick dd>.in-ends{display:flex;justify-content:space-between;gap:var(--s2);color:var(--ink)}
 #quick dd>span{display:block;margin-top:var(--s1);font:400 var(--t-label)/var(--l-label) var(--text);color:var(--ink-2);text-wrap:pretty}
 #quick .conf-line{display:flex;align-items:center;gap:var(--s2)}
+#card.peek #visit,#card.compact #visit{display:none}
+#visit{margin-top:var(--s3);font:400 var(--t-label)/var(--l-label) var(--text)}
+#visit summary{display:flex;align-items:center;min-height:var(--tap);cursor:pointer}
+#visit p,#visit label{display:block;margin:var(--s2) 0}
+#visit #privacy{color:var(--ink-2)}
+#visit :is(select,input,textarea){display:block;box-sizing:border-box;width:100%;min-width:0;min-height:var(--tap);margin-top:var(--s1);
+  border:1px solid var(--ink-2);border-radius:0;background:var(--paper);color:var(--ink);font:inherit;padding:var(--s2)}
+#visit button{min-height:var(--tap);margin-inline-end:var(--s3)}
+#visit button:disabled{color:var(--ink-2);cursor:default}
 .acts{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s5);margin-bottom:calc(-1 * var(--s3))}
 .acts .more{margin-bottom:0}
 #card:not(.compact) #cDepthBox,#card:not(.compact) #cDepthL,#card:not(.compact) #cConf,#card.compact #quick,#card.compact #share,#card.compact #cDepthSum{display:none}
@@ -378,6 +397,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
     <h1 id="title" data-t="claim"></h1>
     <p id="subline" data-t="openSub"></p>
     <button id="enter" class="btn" type="button"><span lang="en">Enter Liwa</span><span class="ar" lang="ar">ادخل ليوا</span></button>
+    <a id="planOpen" href="about.html#planner" class="link" data-t="compareOpen">Compare visit plans</a>
     <button id="findOpen" class="link" type="button" data-t="findBtn"></button>
     <button id="story" class="link" type="button" aria-keyshortcuts="p"></button>
   </div>
@@ -387,6 +407,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
   </div>
   <div class="page" id="p-ledger" hidden>
     <p id="topLine" class="lg-only" hidden></p>
+    <div id="planResult" hidden><p id="planMatch"></p><a id="planLink" data-t="compareOpen" href="about.html#planner"></a></div>
     <button id="showTop" class="btn lg-only" type="button" hidden></button>
     <button id="findJump" class="link" type="button" data-t="findBtn"></button>
     <section id="find" class="lg-only" aria-labelledby="findBtn">
@@ -428,7 +449,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
   <p id="cDepthL"></p>
   <section id="quick" aria-labelledby="cName">
     <dl>
-      <div id="cLook" hidden><dt data-t="doL"></dt><dd><b id="cLookT"></b><span id="cLookN"></span></dd></div>
+      <div id="cLook" hidden><dt data-t="doL"></dt><dd><b id="cLookT"></b><span id="cLookN"></span><button type="button" class="link" id="visitJump" aria-controls="visit" data-t="fieldStep"></button></dd></div>
       <div id="qRank"><dt data-t="qRankL"></dt><dd><b id="qMmV"></b><span id="qRankV"></span>
         <span class="conf-line" id="qConf"><span class="conf" aria-hidden="true"><i></i><i></i><i></i></span><span id="qConfT"></span></span>
         <span id="qRankN"></span><span id="qAbove"></span></dd></div>
@@ -438,6 +459,24 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
     </dl>
   </section>
   <div class="acts"><button id="more" class="link more" type="button" aria-expanded="false" aria-controls="cMore"></button><button id="share" class="link" type="button" data-t="share"></button></div>
+  <details id="visit">
+    <summary class="link" data-t="visit"></summary>
+    <p data-t="checkSite"></p>
+    <p id="privacy" data-t="privateNote"></p>
+    <label><span data-t="result"></span><select name="result">
+      <option value="pending" data-t="pending"></option><option value="issue" data-t="issue"></option>
+      <option value="clear" data-t="clear"></option><option value="revisit" data-t="revisit"></option>
+    </select></label>
+    <label><span data-t="date"></span><input name="date" type="date"></label>
+    <label><span data-t="meter"></span><input name="meter" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label><span data-t="notes"></span><textarea name="notes" rows="3" maxlength="3000"></textarea></label>
+    <label><span data-t="follow"></span><input name="follow" type="date"></label>
+    <label><span data-t="meter2"></span><input name="meter2" type="number" min="0" step="any" inputmode="decimal"></label>
+    <p id="usage" role="status"></p>
+    <button type="button" id="report" class="link" data-t="report"></button>
+    <button type="button" id="clearVisit" class="link" data-t="resetVisit"></button>
+    <a id="visitReturn" href="about.html#planner" class="link" data-t="returnPlan"></a>
+  </details>
   <div id="cMore">
     <p id="cLookRule"></p>
     <p id="cCheck" hidden></p>
@@ -474,8 +513,42 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => document.documentElement.classList.add('ready'));
   setTimeout(() => document.documentElement.classList.add('ready'), 1500);
 </script>
-<script src="https://unpkg.com/deck.gl@9.4.2/dist.min.js"></script>
 <script src="shared.js"></script>
-<script src="app.js"></script>
+<script>
+// Keep the visit planner reachable even if the map library is slow or WebGL is unavailable.
+(() => {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const lang = ['en', 'ar'].includes(params.get('lang')) ? params.get('lang') : navigator.language.startsWith('ar') ? 'ar' : 'en';
+  const t = words(lang), root = document.documentElement;
+  root.classList.add('mapPending');
+  root.lang = lang;
+  root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelector('#title').textContent = t('claim');
+  document.querySelector('#subline').textContent = t('openSub');
+  const link = document.querySelector('#planOpen');
+  link.textContent = t('compareOpen');
+  link.href = 'about.html#planner&lang=' + lang + '&visits=' + (Number(params.get('visits')) || RULES.top);
+  document.querySelectorAll('#nav a').forEach(a => {
+    a.textContent = t(a.dataset.nav);
+    if (a.dataset.to === 'act') a.href = link.href;
+    else if (a.hasAttribute('href')) a.href = 'about.html#' + (a.dataset.to ? a.dataset.to + '&' : '') + 'lang=' + lang;
+  });
+  const unavailable = () => { document.querySelector('#subline').textContent = t('mapOffline'); };
+  function load(url, ready) {
+    const script = document.createElement('script');
+    script.src = url;
+    script.onload = ready;
+    script.onerror = unavailable;
+    document.body.appendChild(script);
+  }
+  try {
+    if (!document.createElement('canvas').getContext('webgl2')) return unavailable();
+  } catch { return unavailable(); }
+  load('https://unpkg.com/deck.gl@9.4.2/dist.min.js', () => {
+    if (!window.deck) return unavailable();
+    load('app.js', () => window.twin ? root.classList.remove('mapPending') : unavailable());
+  });
+})();
+</script>
 </body>
 </html>

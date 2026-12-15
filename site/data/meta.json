@@ -23,65 +23,65 @@
  ],
  "eta_year": 2025,
  "need_m3_per_palm": 50.0,
- "beyond_m3_total": 7873012,
+ "beyond_m3_total": 8469796,
  "need_range": [
   {
    "need": 35,
-   "beyond_m3_total": 8848422,
+   "beyond_m3_total": 9455471,
    "top_ids": [
-    4,
     26,
+    4,
     57,
     82,
     53,
     146,
     5,
     79,
-    70,
-    68
+    68,
+    70
    ],
-   "top_kept": 9
+   "top_kept": 10
   },
   {
    "need": 50,
-   "beyond_m3_total": 7873012,
+   "beyond_m3_total": 8469796,
    "top_ids": [
-    4,
     26,
+    4,
     57,
     82,
     53,
     5,
     79,
     146,
-    70,
-    122
+    68,
+    70
    ],
    "top_kept": 10
   },
   {
    "need": 65,
-   "beyond_m3_total": 6931048,
+   "beyond_m3_total": 7504877,
    "top_ids": [
-    4,
     26,
+    4,
     57,
     82,
     53,
     5,
     79,
     70,
-    146,
-    122
+    68,
+    146
    ],
    "top_kept": 10
   },
   {
    "need": 100,
-   "beyond_m3_total": 4983177,
+   "beyond_m3_total": 5487305,
    "top_ids": [
-    4,
     26,
+    4,
     57,
     82,
     53,
@@ -91,14 +91,14 @@
     122,
     13
    ],
-   "top_kept": 9
+   "top_kept": 8
   },
   {
    "need": 140,
-   "beyond_m3_total": 3357033,
+   "beyond_m3_total": 3824241,
    "top_ids": [
-    4,
     26,
+    4,
     57,
     82,
     53,
@@ -108,7 +108,7 @@
     122,
     18
    ],
-   "top_kept": 9
+   "top_kept": 8
   }
  ]
 }

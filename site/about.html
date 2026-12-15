@@ -284,12 +284,62 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 #heard footer{margin-top:var(--s2);font:400 var(--t-body)/var(--l-body) var(--text);color:var(--ink-2)}
 #heard .changed{margin-top:var(--s3);font:400 var(--t-body)/var(--l-body) var(--text)}
 
-/* act: every farm as a square, the 10 lit; the 10 as a ranked list across the band, read along the rows,
-   each with its share of the water above need; the map, prominent; the rule; the what-if */
+/* The planner uses the same survey paper, water ink and site boundaries as the map. */
+#planner{scroll-margin-top:calc(var(--tap) * 2 + var(--s5))}
+.planLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:calc(var(--s6) * 2)}
+.budgetLine{display:flex;align-items:center;gap:var(--s2);margin:var(--s2) 0 var(--s5)}
+#budgetN{font:300 var(--t-stat)/1.1 var(--display);min-width:2ch;margin-inline-end:var(--s3)}
+.budgetLine button{flex:none;width:var(--tap);height:var(--tap);border:1px solid currentColor;font:400 var(--t-name)/1 var(--display)}
+.budgetLine button:disabled{opacity:.4;cursor:default}
+#visits{min-height:var(--tap);cursor:pointer;flex:1;min-width:0;margin:0;accent-color:var(--water-ink)}
+#comparison b{color:var(--water-ink);white-space:nowrap}
+#match{margin-top:var(--s2)}
+#coverage{margin:var(--s4) 0}
+#modelScope{margin-top:var(--s1)}
+#coverage figcaption{margin:0 0 var(--s2)}
+#planBars>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:var(--s1) var(--s4);margin-top:var(--s3)}
+#planBars>div:first-child{color:var(--water-ink);font-weight:700}
+#planBars dd{font-variant-numeric:tabular-nums}
+#planBars .planTrack{grid-column:1/-1;height:var(--s2);background:var(--rule)}
+#planBars .planTrack i{display:block;height:100%;background:currentColor}
 #grid{margin:0}
-.cells{display:flex;flex-wrap:wrap;gap:3px;max-width:960px}
-.cells i{width:14px;height:14px;background:var(--rule)}
-.cells i.lit{background:var(--water-ink)}
+#mapSelect{display:flex;gap:var(--s5);border-bottom:1px solid var(--rule);margin-bottom:var(--s3)}
+#mapSelect button{min-height:var(--tap);border-bottom:2px solid transparent;color:var(--ink-2)}
+#mapSelect [aria-pressed=true]{border-color:var(--water-ink);color:var(--ink)}
+#siteMap{width:100%;display:block;background:var(--night);color:var(--on-map);direction:ltr}
+#siteMap path{fill:var(--on-map-2);opacity:.45}
+#siteMap path.chosen{fill:var(--water-on-night);opacity:1;stroke:var(--water-on-night);stroke-width:1;vector-effect:non-scaling-stroke}
+#siteMap .pointer{stroke:currentColor;fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke}
+#siteMap text{fill:currentColor;font:400 var(--t-name)/1 var(--text);paint-order:stroke;stroke:var(--night);stroke-width:5;stroke-linejoin:round}
+.planActions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s5);margin-top:var(--s5)}
+.planActions .link,#planStatus,#extraSites{font:400 var(--t-body)/var(--l-body) var(--text);overflow-wrap:anywhere}
+#case{margin-top:var(--s6);padding-top:var(--s5);border-top:1px solid var(--rule);display:grid;grid-template-columns:1fr 2fr;gap:var(--s4)}
+#case p{max-width:34em}
+#caseCheck{margin-top:var(--s2)}
+#caseLink,#extraSites a{display:inline-flex;align-items:center;min-height:var(--tap);margin-inline-end:var(--s4)}
+#caseLink{font-weight:700}
+#outcomes{padding-block:var(--s3);border-block:1px solid var(--rule)}
+#outcomes div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:var(--s2)}
+#fieldSheet{display:none}
+@media(max-width:900px){
+  .planLayout,#case{grid-template-columns:1fr;gap:var(--s4)}
+  #grid{max-width:36em}
+}
+@media print{
+  @page{margin:14mm}
+  body.printPlan{background:white;color:var(--night);font:400 10pt/1.4 var(--text)}
+  .printPlan>*:not(#fieldSheet){display:none!important}
+  .printPlan #fieldSheet{display:block}
+  #fieldSheet h1{font:400 20pt/1.2 var(--display);margin-bottom:8pt}
+  #fieldSheet p{margin-bottom:6pt}
+  #fieldSheet table{width:100%;border-collapse:collapse;table-layout:fixed;margin:10pt 0}
+  #fieldSheet tr{break-inside:avoid}
+  #fieldSheet th,#fieldSheet td{border:1px solid var(--ink-2);padding:4pt;text-align:start;vertical-align:top}
+  #fieldSheet th:first-child{width:12%}
+  #fieldSheet th:nth-child(2){width:19%}
+  #fieldSheet th:nth-child(3){width:32%}
+  #fieldSheet a{color:inherit}
+}
 #topList{list-style:none;margin:var(--s4) 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(var(--s6) * 2);counter-reset:k}
 #topList li{counter-increment:k;border-top:1px solid var(--rule)}
 #topList a.farm{display:grid;grid-template-columns:var(--s6) minmax(0,1fr) auto;grid-template-areas:"k n v" ". b b";align-items:center;row-gap:var(--s1);
@@ -301,7 +351,7 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 #topList .sh i{display:block;height:6px;background:var(--rule)}
 #topList .sh i b{display:block;height:100%;background:var(--water-ink)}
 @media (hover:hover) and (pointer:fine){#topList a:hover .n{text-decoration-thickness:2px}}
-#startBtn{width:auto;display:inline-flex;gap:var(--s5);margin-top:var(--s6);min-height:calc(var(--tap) + var(--s4));padding-inline:var(--s6);
+#startBtn{width:auto;display:inline-flex;gap:var(--s5);min-height:calc(var(--tap) + var(--s4));padding-inline:var(--s6);
   text-decoration:none;font:400 var(--t-name)/1 var(--display)}
 #lookList{margin:var(--s4) 0 0;max-width:56em}
 #lookList div{display:grid;grid-template-columns:minmax(0,1fr) 128px;column-gap:var(--s5);padding:var(--s3) 0;border-top:1px solid var(--rule)}
@@ -370,8 +420,6 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
   .nrow{grid-template-columns:minmax(0,1fr) auto;row-gap:var(--s2);column-gap:var(--s4)}
   .nrow .nk{grid-column:1 / -1}
   .sq i{width:14px;height:14px}
-  .cells{gap:2px}
-  .cells i{width:11px;height:11px}
   #topList{grid-template-columns:minmax(0,1fr)}
   #lookList div{grid-template-columns:minmax(0,1fr) 96px}
   #back,#startBtn{width:100%;justify-content:center}
@@ -428,6 +476,7 @@ html{scroll-behavior:smooth}
     <div class="bin wrap">
       <div id="proofBody"></div>
       <div class="block" id="needBlock"></div>
+      <div class="block" id="stressBlock" hidden></div>
       <div class="block"><h3 data-t="heardH"></h3><ul id="heard"></ul><p class="cap" data-t="heardNote"></p></div>
     </div>
   </section>
@@ -437,15 +486,61 @@ html{scroll-behavior:smooth}
       <div class="bq wrap"><h2 id="actH" data-t="qAct"></h2><p class="blead" data-t="actLead"></p></div></div>
     <p class="pcap wrap"><span class="pc"><span id="capAct"></span> <span data-t="picCredit"></span></span></p>
     <div class="bin wrap">
-      <div class="block">
-        <figure id="grid"><div class="cells" id="cells" aria-hidden="true"></div><figcaption class="cap" id="gridCap"></figcaption></figure>
+      <div class="block" id="planner" hidden>
+        <div class="planLayout">
+          <div>
+            <h3 class="take"><label for="visits" data-t="budget"></label></h3>
+            <div class="budgetLine">
+              <output for="visits" class="num" id="budgetN"></output>
+              <button type="button" id="fewer">−</button>
+              <input id="visits" type="range" min="1">
+              <button type="button" id="extra">+</button>
+            </div>
+            <div aria-live="polite" aria-atomic="true">
+              <p id="comparison" class="take"></p>
+              <p id="match"></p>
+            </div>
+            <figure id="coverage">
+              <figcaption class="cap" data-t="shareLabel"></figcaption>
+              <dl id="planBars"></dl>
+            </figure>
+            <p id="definition" class="cap"></p>
+            <p id="modelScope" class="cap"></p>
+          </div>
+          <figure id="grid">
+            <div id="mapSelect" role="group">
+              <button type="button" data-strategy="model" aria-pressed="true" data-t="modelMap"></button>
+              <button type="button" data-strategy="area" aria-pressed="false" data-t="areaMap"></button>
+            </div>
+            <svg id="siteMap" role="img" aria-labelledby="gridCap" xmlns="http://www.w3.org/2000/svg"></svg>
+            <figcaption class="cap" id="gridCap"></figcaption>
+          </figure>
+        </div>
+        <div class="planActions">
+          <a id="startBtn" class="btn" href="index.html"></a>
+          <button type="button" class="link" id="printPlan" data-t="printPlan"></button>
+          <button type="button" class="link" id="copyPlan" data-t="sharePlan"></button>
+          <span id="planStatus" role="status"></span>
+        </div>
+        <div class="case" id="case">
+          <h3 class="take" data-t="changeH"></h3>
+          <div><p id="change"></p><p id="caseCheck"></p><a id="caseLink" href="index.html"></a></div>
+        </div>
+        <details class="more" id="field">
+          <summary data-t="fieldH"></summary>
+          <p data-t="compareNote"></p>
+          <p id="fieldSummary"></p>
+          <div id="extraSites"></div>
+          <p data-t="fieldWhy"></p>
+          <div id="outcomes"></div>
+          <p class="cap" data-t="fieldPrivate"></p>
+        </details>
       </div>
-      <div class="block">
+      <div class="block" id="itinerary">
         <h3 id="startH" class="take"></h3>
         <p data-t="startNote"></p>
         <ol id="topList"></ol>
         <p class="cap" data-t="shareCap"></p>
-        <a id="startBtn" class="btn" href="index.html"></a>
       </div>
       <div class="block">
         <h3 data-t="lookRulesH" class="take"></h3>
@@ -473,6 +568,7 @@ html{scroll-behavior:smooth}
     </div>
   </section>
 </main>
+<section id="fieldSheet"></section>
 <script src="shared.js"></script>
 <script src="about.js"></script>
 </body>

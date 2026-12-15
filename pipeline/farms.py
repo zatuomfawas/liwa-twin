@@ -25,7 +25,8 @@ from rasterio import features
 from rasterio.transform import Affine
 from rasterio.warp import transform_geom
 from scipy import ndimage
-from shapely.geometry import shape, mapping, Polygon
+from shapely import contains_xy, unary_union
+from shapely.geometry import box, shape, Polygon
 
 CELL = 4.0          # metres: palms are placed on a grid this fine to find the blocks
 JOIN = 7.5          # metres: palms closer than about twice this belong to the same block
@@ -46,7 +47,7 @@ def load_palms(path):
     return lon, lat, h
 
 
-def find_farms(lon, lat):
+def find_farms(lon, lat, *, diagonal=True):
     """Label each palm with a farm number (-1 = not in a farm) and return the farm outlines."""
     lat0, lon0 = lat.mean(), lon.mean()
     kx, ky = 111320 * math.cos(math.radians(lat0)), 110574.0
@@ -60,7 +61,8 @@ def find_farms(lon, lat):
     yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
     blob = ndimage.binary_dilation(grid, structure=(xx ** 2 + yy ** 2) <= r * r)
     blob = ndimage.binary_fill_holes(blob)
-    labels, n = ndimage.label(blob, structure=np.ones((3, 3)))
+    labels, n = ndimage.label(blob, structure=ndimage.generate_binary_structure(2, 2 if diagonal else 1))
+    bounds = ndimage.find_objects(labels)
     palm_label = labels[rows, cols]
     counts = np.bincount(palm_label, minlength=n + 1)
     keep = [lab for lab in range(1, n + 1) if counts[lab] >= MIN_PALMS]
@@ -69,15 +71,38 @@ def find_farms(lon, lat):
     tr = Affine(CELL, 0, xmin, 0, -CELL, ymax)            # grid cell -> local metres
     outlines = []
     for lab in keep:
-        polys = [shape(g) for g, v in features.shapes(labels.astype(np.int32), mask=labels == lab, transform=tr) if v == lab]
-        poly = max(polys, key=lambda p: p.area)
-        poly = Polygon(poly.exterior).simplify(CELL, preserve_topology=True)
-        ring = [((px / kx) + lon0, (py / ky) + lat0) for px, py in poly.exterior.coords]
-        outlines.append((ring, poly.area))
+        # Work in the label's bounding window instead of scanning the entire oasis per site.
+        rowslice, colslice = bounds[lab - 1]
+        mask = labels[rowslice, colslice] == lab
+        local = tr * Affine.translation(colslice.start, rowslice.start)
+        polys = [shape(g) for g, _ in features.shapes(mask.astype("uint8"), mask=mask, transform=local)]
+        # Eight-connected labels can contain pieces touching only at a corner.
+        # Close those pinches below grid resolution, keeping every piece and ID.
+        # Bridge only diagonal contacts with a 1 m square. Distinct labels
+        # have at least a full empty 4 m cell between them.
+        bridges = []
+        if len(polys) > 1:
+            a, b, c, d = mask[:-1, :-1], mask[:-1, 1:], mask[1:, :-1], mask[1:, 1:]
+            corners = (a & d & ~b & ~c) | (b & c & ~a & ~d)
+            for row, col in zip(*np.nonzero(corners)):
+                px, py = local * (col + 1, row + 1)
+                bridges.append(box(px - .5, py - .5, px + .5, py + .5))
+        merged = unary_union(polys + bridges)
+        if merged.geom_type != "Polygon":
+            raise ValueError(f"Disconnected farm {lab}")
+        # Below one 4 m cell, with a containment check after simplification.
+        poly = Polygon(merged.exterior).simplify(2.75, preserve_topology=True)
+        ring = [(round(px / kx + lon0, 7), round(py / ky + lat0, 7)) for px, py in poly.exterior.coords]
+        # Check the actual precision sent to the browser, including binary float32 positions.
+        exported = Polygon(ring)
+        idx = palm_label == lab
+        if not exported.is_valid or not contains_xy(exported, lon[idx].astype("f4"), lat[idx].astype("f4")).all():
+            raise ValueError(f"Invalid outline or missing palms in farm {lab}")
+        outlines.append((ring, exported.area * kx * ky))
     return farm, outlines
 
 
-def farm_water(eta_path, outlines):
+def farm_water(eta_path, outlines, *, coverage=None):
     """Water lost to the air in a year (m³) inside each farm outline, from the Earth Engine export."""
     out = []
     with rasterio.open(eta_path) as ds:
@@ -87,7 +112,8 @@ def farm_water(eta_path, outlines):
         for ring, _ in outlines:
             geom = transform_geom("EPSG:4326", ds.crs, {"type": "Polygon", "coordinates": [ring]})
             mask = features.geometry_mask([geom], out_shape=eta.shape, transform=ds.transform, invert=True, all_touched=False)
-            if not mask.any():                              # farm smaller than a pixel: take the pixel under its middle
+            pixels = int(mask.sum())
+            if not pixels:                              # farm smaller than a pixel: take the pixel under its middle
                 cx = sum(p[0] for p in ring) / len(ring); cy = sum(p[1] for p in ring) / len(ring)
                 pt = transform_geom("EPSG:4326", ds.crs, {"type": "Point", "coordinates": [cx, cy]})["coordinates"]
                 px, py = ~ds.transform * (pt[0], pt[1])
@@ -102,6 +128,8 @@ def farm_water(eta_path, outlines):
             else:
                 area = np.full(len(vals), abs(ds.transform.a * ds.transform.e))
             ok = np.isfinite(vals)
+            if coverage is not None:
+                coverage.append((pixels, int(ok.sum()) if pixels else 0))
             if not ok.any():
                 out.append((None, None)); continue
             mean_mm = float(np.average(vals[ok], weights=area[ok]))
@@ -140,7 +168,8 @@ def main():
     lon, lat, h = load_palms(a.palms)
     farm, outlines = find_farms(lon, lat)
     print(f"{len(lon):,} palms, {len(outlines)} farms, {np.mean(farm >= 0) * 100:.0f}% of palms are inside a farm")
-    water = farm_water(a.eta, outlines) if a.eta else [(None, None)] * len(outlines)
+    coverage = []
+    water = farm_water(a.eta, outlines, coverage=coverage) if a.eta else [(None, None)] * len(outlines)
 
     farms = []
     for i, ((ring, area_m2), (mm, m3_per_m2)) in enumerate(zip(outlines, water)):
@@ -148,10 +177,28 @@ def main():
         xs, ys = [p[0] for p in ring], [p[1] for p in ring]
         f = {"id": i + 1, "palms": n, "area_ha": round(area_m2 / 1e4, 2),
              "center": [round(float(lon[farm == i].mean()), 6), round(float(lat[farm == i].mean()), 6)],
-             "bbox": [min(xs), min(ys), max(xs), max(ys)], "outline": [[round(x, 6), round(y, 6)] for x, y in ring],
+             "bbox": [min(xs), min(ys), max(xs), max(ys)], "outline": [[x, y] for x, y in ring],
              "need_m3": round(n * NEED), "eta_mm": None, "eta_m3": None, "beyond_m3": None, "beyond_mm": None, "beyond_per_palm": None}
+        # A mean can fall in the empty part of a curved cluster. When it does,
+        # place the marker on the nearest assigned palm, keeping the mean as the
+        # stable browser draft key. Check the precision used by printed field sheets.
+        x, y = f["center"]
+        boundary = Polygon(ring)
+        if not (contains_xy(boundary, x, y) and contains_xy(boundary, round(x, 5), round(y, 5))):
+            f["palm_mean"] = f["center"]
+            members = np.flatnonzero(farm == i)
+            distance = np.hypot((lon[members] - x) * math.cos(math.radians(y)), lat[members] - y)
+            for j in members[np.argsort(distance)]:
+                point = [round(float(lon[j]), 5), round(float(lat[j]), 5)]
+                if contains_xy(boundary, *point):
+                    f["center"] = point
+                    break
+            else:
+                raise ValueError(f"No interior marker for site {i + 1}")
+        if coverage:
+            f["pixels"], f["valid_pixels"] = coverage[i]
         if mm is not None:
-            eta_m3 = m3_per_m2 * area_m2
+            eta_m3 = round(m3_per_m2 * area_m2)
             beyond = max(0.0, eta_m3 - n * NEED)
             f.update(eta_mm=round(mm), eta_m3=round(eta_m3), beyond_m3=round(beyond),
                      beyond_mm=round(beyond / area_m2 * 1000), beyond_per_palm=round(beyond / n, 1))   # depth over the farm

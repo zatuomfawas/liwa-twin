@@ -58,8 +58,8 @@ html,body{{margin:0;width:1200px;height:630px;background:{NIGHT};color:#f3f5f4;f
 .at b{{color:#f3f5f4;font-weight:700}}
 .sq{{width:14px;height:14px;background:{PALM}}}
 </style></head><body>
-<div class="ar">كل نخلة في ليوا</div>
-<div class="en">Every palm in Liwa,<br>counted from space.</div>
+<div class="ar">أين نبدأ الفحص؟</div>
+<div class="en">Which farms in Liwa<br>should we visit first?</div>
 <div class="foot"><div class="mark"><span>Liwa Twin</span><i></i><span>توأم ليوا</span></div>
 <div class="at"><span class="sq"></span><span>23.12° N&#8195;53.78° E</span></div></div>
 </body></html>"""

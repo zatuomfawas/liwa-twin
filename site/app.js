@@ -35,15 +35,18 @@ const CONFIG = {
 /* The language to open in: a link can say (#lang=ar), otherwise the browser's own first language.
    The address keeps the language, the view and the farm you chose, so a link opens the same place. */
 const HASH = new URLSearchParams(location.hash.slice(1));
+const visits = Number(HASH.get('visits'));
+if (Number.isSafeInteger(visits) && visits > 0) CONFIG.top = visits;
 const firstLang = ((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
 let lang = ['ar', 'en'].includes(HASH.get('lang')) ? HASH.get('lang') : firstLang.startsWith('ar') ? 'ar' : 'en';
 function remember() {
   const p = new URLSearchParams({lang});
+  if (S.showTop && S.selected < 0) p.set('show', 'top');
+  if (CONFIG.top !== RULES.top) p.set('visits', CONFIG.top);
   if (wet()) p.set('mode', S.mode);
   if (S.selected >= 0) p.set('farm', S.farms[S.selected].id);
   history.replaceState(null, '', `#${p}`);
 }
-const webgl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })();
 const t = (k, v = {}) => words(lang)(k, v);
 const $ = s => document.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -214,6 +217,9 @@ async function loadData() {
     // made once: a new object each frame would make deck.gl rebuild every light on every frame
     S.palmData = {length: n, attributes: {getPosition: {value: S.pos, size: 3}, getFilterValue: {value: S.dist, size: 1}}};
     S.checks = checks; S.cells = cells;
+    S.plan = inspectionPlan(farms, CONFIG.top);
+    if (S.plan) CONFIG.top = S.plan.n;
+    renderIntro();
     renderSources();
     if (meta.sample) notice('sample');
   } catch (e) { notice('noData'); }
@@ -663,7 +669,7 @@ function textWidth(s) {
 }
 function columnLabels(vp, onScreen, rtl) {
   const out = [], placed = [], paper = [BOX.sheet, BOX.card, BOX.side].filter(b => b && b.height > 0);
-  if (!S.labelled) S.labelled = ranked().slice(0, CONFIG.labels);
+  if (!S.labelled) S.labelled = ranked().slice(0, Math.min(CONFIG.labels, CONFIG.top));
   const hit = (a, b) => a.x0 < b.right && a.x1 > b.left && a.y0 < b.bottom && a.y1 > b.top;
   for (const i of S.labelled) {
     if (i === S.selected) continue;                                   // its own label is open
@@ -746,7 +752,7 @@ function renderLegend() {
 function select(fi) {
   if (fi >= 0 && small()) panels().sheet = false;                    // on phones the farm and its peek take the room the sheet had
   S.selected = fi; schedule(); renderSide();
-  if (fi >= 0 && S.showTop && !topSet().has(fi)) { S.showTop = false; renderLead(); }
+  if (fi >= 0 && S.showTop && !topSet().has(fi)) { S.showTop = false; remember(); renderLead(); }
   document.body.classList.toggle('carding', fi >= 0);
   if (fi < 0) { $('#card').classList.remove('on'); measureBoxes(); remember(); return; }
   if (!S.hinted) { S.hinted = true; $('#hint').hidden = true; }
@@ -819,17 +825,18 @@ function renderCard() {
   $('#cDepthL').textContent = !has ? t('notMeasured') : f.beyond_m3 > 0 ? t('depthL') : t('within');
   $('#cBal').hidden = !has;
   $('#cEq').hidden = !(has && f.beyond_m3 > 0);
-  // how far to trust it, from its size alone, and the two assumptions behind the sum
+  // map coverage, from area and valid pixels, and the two assumptions behind the sum
   const c = confidence(f), {high: hi, medium: mid} = CONFIG.confidence;
   $('#cConf').hidden = $('#cConfRule').hidden = $('#cNeedRule').hidden = !has;
   $('#cConf .conf').dataset.level = c;
   $('#cConfT').textContent = t('conf', {level: TX[lang].confLevel[c]});
   $('#cNeedRule').textContent = t('needRule', {need: CONFIG.needPerPalm});
   renderLook(f, c);
+  renderVisit(f);
   renderQuick(f, c, has);
   renderInside(f);
   $('#cAbove').hidden = !(has && f.beyond_m3 > 0);
-  $('#cConfRule').textContent = t('confRule', {hHa: hi.ha, hHaN: NOUNS[lang].hectares(hi.ha), hP: fmt(hi.palms), mHa: mid.ha, mHaN: NOUNS[lang].hectares(mid.ha), mP: fmt(mid.palms)});
+  $('#cConfRule').textContent = t('confRule', {hHa: hi.ha, hHaN: NOUNS[lang].hectares(hi.ha), hP: fmt(hi.pixels), mHa: mid.ha, mHaN: NOUNS[lang].hectares(mid.ha), mP: fmt(mid.pixels)});
   if (has) {
     // the sum the depth comes from: lost to the air, minus what the palms need
     $('#cLost').textContent = fmt(f.eta_m3) + unit;
@@ -840,7 +847,7 @@ function renderCard() {
   }
   $('#cDepthSum').hidden = !(has && f.beyond_m3 > 0);
   if (has && f.beyond_m3 > 0) $('#cDepthSum').textContent = t('depthOver', {ha: f.area_ha.toFixed(1), cm: `${cm >= 10 ? fmt(cm) : cm.toFixed(1)}${NB}${t('cm')}`});
-  $('#cCoord').textContent = `${deg(f.center[1], 'N', 'S')}, ${deg(f.center[0], 'E', 'W')}`;
+  $('#cCoord').textContent = `${deg(f.center[1], 'N', 'S', 5)}, ${deg(f.center[0], 'E', 'W', 5)}`;
   // proof: this farm's palms counted by hand, if the team has (site/data/checks.json)
   const chk = S.checks?.palms?.find(c => String(c.farm) === String(f.id) && c.by_hand > 0);
   $('#cCheck').hidden = !chk;
@@ -851,12 +858,12 @@ function renderCard() {
    estimated, with how far to trust it) and where that stands among similar farms,
    and inside the farm. All computed here. */
 function renderQuick(f, c, has) {
-  const rank = has ? similarRank(f, S.farms) : null, r = S.checks?.water?.r, mm = has ? Math.max(0, f.depth) : 0;
+  const rank = has ? similarRank(f, S.farms) : null, mm = has ? Math.max(0, f.depth) : 0;
   $('#qRank').hidden = !has; if (!has) return;
   $('#qMmV').textContent = mm > 0 ? t('qMm', {mm: `${fmt(mm)}${NB}${t('mm')}`}) : t('qNone');
   $('#qRankV').hidden = !rank;
-  if (rank) $('#qRankV').textContent = rank.below >= 50 ? t('qRankMore', {p: rank.below, k: rank.k}) : t('qRankLess', {p: 100 - rank.below, k: rank.k});
-  $('#qRankN').innerHTML = rank ? t('qRankNote', {r: r != null ? t('qRankR', {r}) : ''}) : '';
+  if (rank) $('#qRankV').textContent = rank.below >= rank.above ? t('qRankMore', {p: +rank.below.toFixed(1), k: rank.k}) : t('qRankLess', {p: +rank.above.toFixed(1), k: rank.k});
+  $('#qRankN').innerHTML = rank ? t('qRankNote') : '';
   $('#qAbove').hidden = !(mm > 0); $('#qAbove').textContent = t('aboveIncl');
   $('#qConf .conf').dataset.level = c; $('#qConfT').textContent = t('conf', {level: TX[lang].confLevel[c]});
 }
@@ -917,6 +924,108 @@ function openSum(open) {
   schedule();
 }
 $('#more').onclick = () => { openSum(!$('#card').classList.contains('open')); fitCard(); };
+// Drafts never leave the browser. Include coordinates so a re-numbered site cannot inherit a visit.
+const visit = $('#visit'), fields = [...visit.querySelectorAll('[name]')], drafts = new Map();
+let visitKey, storageOK = true;
+function renderVisit(f) {
+  const key = visitKeyFor(f);
+  if (visitKey !== key) {
+    visitKey = key;
+    visit.open = false;
+    $('#cBody').scrollTop = 0;
+    let draft = drafts.get(key);
+    if (!draft) {
+      try { draft = JSON.parse(localStorage.getItem(key)); }
+      catch { storageOK = false; }
+    }
+    fields.forEach(el => { el.value = draft?.[el.name] ?? (el.name === 'result' ? 'pending' : ''); });
+  }
+  updateVisit();
+}
+function updateVisit(save = false) {
+  const data = Object.fromEntries(fields.map(el => [el.name, el.value]));
+  const {date, meter, follow, meter2, result} = data;
+  const invalid = fields.some(el => !el.validity.valid) || (result !== 'pending' && !date) ||
+    (follow && (!date || follow <= date)) || (meter2 && (!follow || meter === '' || +meter2 < +meter));
+  $('#usage').textContent = invalid ? t('invalid') : meter2 ? t('usage', {
+    v: new Intl.NumberFormat(lang, {maximumFractionDigits: 6}).format(+meter2 - +meter)
+  }) : '';
+  $('#report').disabled = !!invalid;
+  if (save) {
+    drafts.set(visitKey, data);
+    try { localStorage.setItem(visitKey, JSON.stringify(data)); storageOK = true; }
+    catch { storageOK = false; }
+  }
+  $('#privacy').textContent = t(storageOK ? 'privateNote' : 'localFail');
+}
+function startVisit() {
+  setPanel('card', true);
+  visit.open = true;
+  visit.querySelector('summary').focus({preventScroll: true});
+  visit.querySelector('summary').scrollIntoView({block: 'start'});
+}
+$('#visitJump').onclick = startVisit;
+visit.oninput = () => updateVisit(true);
+visit.ontoggle = () => { fitCard(); if (visit.open) visit.querySelector('summary').scrollIntoView({block: 'start'}); };
+$('#clearVisit').onclick = () => {
+  if (!confirm(t('confirmClear'))) return;
+  fields.forEach(el => { el.value = el.name === 'result' ? 'pending' : ''; });
+  updateVisit(true);
+  try { localStorage.removeItem(visitKey); } catch { /* storage warning already shown */ }
+};
+
+// Self-contained north-up field sketch. Text nodes keep typed notes inert in the downloaded HTML.
+$('#report').onclick = () => {
+  const f = S.farms[S.selected], doc = document.implementation.createHTMLDocument(t('visit'));
+  doc.documentElement.lang = lang;
+  doc.documentElement.dir = document.documentElement.dir;
+  const add = (tag, text) => {
+    const el = doc.createElement(tag);
+    el.textContent = text;
+    doc.body.append(el);
+    return el;
+  };
+  const charset = doc.createElement('meta');
+  charset.setAttribute('charset', 'utf-8');
+  doc.head.prepend(charset);
+  add('style', 'body{margin:2rem auto;padding:0 1rem;max-width:42rem;color:#12202a;font:1rem/1.4 system-ui;overflow-wrap:anywhere}p{white-space:pre-wrap}svg{width:100%;max-height:16rem}dt{font-weight:bold}dd{margin:0;white-space:pre-wrap}');
+  add('h1', t('visit') + ' · ' + $('#cName').textContent);
+  add('p', $('#cSub').textContent + ' · ' + $('#cCoord').textContent);
+  const [west, south, east, north] = f.bbox, k = 111320 * Math.cos(f.center[1] * Math.PI / 180);
+  const point = (x, y) => [((x - west) * k).toFixed(1), ((north - y) * 110574).toFixed(1)];
+  const [w, h] = point(east, south);
+  const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', `-5 -5 ${+w+10} ${+h+10}`);
+  let dots = '';
+  for (let i = 0; i < S.n; i++) if (S.farm[i] === S.selected) {
+    const [x, y] = point(S.lon[i], S.lat[i]);
+    dots += `<circle cx="${x}" cy="${y}" r="2"/>`;
+  }
+  svg.innerHTML = `<polygon points="${f.outline.map(p => point(...p)).join(' ')}" fill="#12202a"/><g fill="#f5cf5f">${dots}</g>`;
+  doc.body.append(svg);
+  add('p', t('sourceLine', {years: [...new Set([S.meta.image_years?.[0], S.meta.image_years?.at(-1)])].join('–'), year: S.meta.eta_year || '—'}));
+  if (!$('#cLook').hidden) add('h2', $('#cLookT').textContent);
+  add('p', t('checkSite'));
+  if (f.depth != null) {
+    add('p', [$('#qMmV').textContent, $('#qConfT').textContent, $('#qRankV').hidden ? '' : $('#qRankV').textContent].filter(Boolean).join(' · '));
+    add('p', t('aboveWhat') + ' ' + t('aboveIncl'));
+  }
+  const list = add('dl', '');
+  fields.forEach(el => {
+    const dt = doc.createElement('dt'), dd = doc.createElement('dd');
+    dt.textContent = t(el.name);
+    dd.textContent = (el.name === 'result' ? t(el.value) : el.value) || '—';
+    list.append(dt, dd);
+  });
+  add('p', $('#usage').textContent);
+  add('a', t('openMap')).href = location.href.split('#')[0] + '#farm=' + f.id + '&lang=' + lang;
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob(['<!doctype html>', doc.documentElement.outerHTML], {type:'text/html;charset=utf-8'}));
+  link.download = `liwa-${f.id}-${lang}.html`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+};
+
 /* The label never stops halfway through a line: when it is taller than the window allows, its body ends
    after the last line that fits whole, and "More below" (under it) says there is more and scrolls a page on.
    Measured from the lines of text themselves, so it holds in any language and at any window size. */
@@ -996,7 +1105,7 @@ $('#compass').onclick = () => fly({bearing: 0}, 900);
 const ranked = () => S.farms.map((f, i) => [f.beyond_m3 ?? -1, i]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]).map(([, i]) => i);
 const confMark = c => `<span class="conf" data-level="${c}" aria-hidden="true"><i></i><i></i><i></i></span>`;
 function renderTop() {
-  const all = ranked().slice(0, 5), r = all.slice(0, S.rankAll ? 5 : 3), water = wet() && S.stage === 'ledger';
+  const all = ranked().slice(0, CONFIG.top), r = all.slice(0, S.rankAll ? CONFIG.top : 3), water = wet() && S.stage === 'ledger';
   $('#rank').hidden = !water || !r.length;
   $('#worst').hidden = water || !r.length;
   renderWhatIf(); renderSide();
@@ -1099,7 +1208,7 @@ $('#rank').onclick = e => {
   const b = e.target.closest('button[data-k]'); if (b) showRank(+b.dataset.k);
 };
 function showRank(k) {
-  const r = ranked(); if (!r.length) return;
+  const r = S.showTop ? [...topSet()] : ranked(); if (!r.length) return;
   const fi = r[(k % r.length + r.length) % r.length], f = S.farms[fi];
   if (!wet()) setMode('water');
   select(fi);
@@ -1128,25 +1237,32 @@ function renderCount(shown) { $('#count').textContent = fmt(shown); }
 function renderLead() {
   if (!S.n) { $('#lead').innerHTML = ''; return; }
   const N = NOUNS[lang], measured = S.farms.filter(f => f.beyond_m3 != null);
-  const v = {palmsN: N.palms(S.n), farms: fmt(S.farms.length), farmsN: N.farms(S.farms.length)};
+  const v = {inside: fmt(S.meta.palms_in_farms ?? S.farms.reduce((n, f) => n + f.palms, 0)), palmsN: N.palms(S.n), farms: fmt(S.farms.length), farmsN: N.farms(S.farms.length)};
   if (!measured.length) { $('#lead').innerHTML = t('leadDry', v); return; }
   const beyond = measured.reduce((s, f) => s + Math.max(0, f.beyond_m3), 0), pools = approx(beyond / CONFIG.pool);
   renderWeek();
   $('#lead').innerHTML = `${t('lead', {...v, need: CONFIG.needPerPalm, beyond: beyond >= 1e6 ? t('million', {v: (beyond / 1e6).toFixed(1)}) : fmt(beyond) + NB + t('m3'),
     pools: fmt(pools), poolsN: N.pools(pools)})} ${t('aboveIncl')}`;
   // first: how concentrated it is, the farms that lose the most and their share of the estimated total, and the way to them
-  const top = topShare(S.farms);
-  $('#topLine').hidden = $('#showTop').hidden = !top;
+  const top = S.plan;
+  $('#topLine').hidden = $('#showTop').hidden = $('#planResult').hidden = !top;
   if (top) {
-    $('#topLine').innerHTML = `${t('topShare', {n: fmt(top.n), farmsN: N.farms(top.n), p: top.p, share: top.share})} <a href="about.html#how&lang=${lang}">${t('topHow')}</a>`;
-    $('#showTop').textContent = S.showTop ? t('showAll') : t('showTop', {n: fmt(top.n)});
+    $('#topLine').innerHTML = t(top.n === 1 ? 'compareOne' : 'compare', {n: fmt(top.n), share: top.share});
+    $('#planMatch').innerHTML = t(top.count === top.n ? 'sameVisits' : 'equalVisits', {count: `<b>${top.count}</b>`});
+    $('#showTop').textContent = S.showTop ? t('showAll') : t(top.n === 1 ? 'showOne' : 'showTop', {n: fmt(top.n)});
   }
+}
+function renderIntro() {
+  const plan = S.plan;
+  if (plan) $('#subline').textContent = t(plan.n === 1 ? 'planOne' : 'planIntro', {n: plan.n, all: fmt(plan.of)});
+  const href = `about.html#planner&lang=${lang}&visits=${plan?.n || RULES.top}`;
+  for (const id of ['#planOpen', '#planLink', '#visitReturn', '#nav [data-to="act"]']) $(id).href = href;
 }
 /* Show the 10 farms: the depth view, framed on the farms that lose the most, the others stepped back */
 $('#showTop').onclick = () => {
-  if (S.showTop) { S.showTop = false; renderLead(); schedule(); return; }
+  if (S.showTop) { S.showTop = false; remember(); renderLead(); schedule(); return; }
   if (S.selected >= 0) select(-1);
-  S.showTop = true;
+  S.showTop = true; remember();
   if (S.mode !== 'depth') setMode('depth', true); else { renderLead(); schedule(); }
   const fs = [...topSet()].map(i => S.farms[i]), b = fs.reduce((a, f) => [Math.min(a[0], f.bbox[0]), Math.min(a[1], f.bbox[1]), Math.max(a[2], f.bbox[2]), Math.max(a[3], f.bbox[3])], [180, 90, -180, -90]);
   // the zoom that holds them all in the part of the screen the paper leaves clear, eased back for the tilt
@@ -1236,7 +1352,7 @@ function renderText() {
   $('#more').textContent = t($('#card').classList.contains('open') ? 'less' : 'more');
   $('#worst').textContent = t('worst'); $('#modes').setAttribute('aria-label', t('view')); renderTop();
   $('#story').textContent = t('story'); $('#stop').textContent = t('stop');
-  renderNav();
+  renderNav(); renderIntro();
   if (noticeKey) notice(noticeKey);
   if (S.stage === 'flight') $('#altitude').textContent = t('alt', {v: altitudeKm()});
   if (S.stage === 'ledger') { renderCount(S.n * S.palmsAlpha); renderLead(); }
@@ -1348,10 +1464,10 @@ function openTop() {
   $('#showTop').onclick();
 }
 addEventListener('keydown', e => {
-  if (e.target.closest && e.target.closest('input, textarea')) return;
+  if (e.target.closest && e.target.closest('input, textarea, select')) return;
   if (S.story) { endStory(); return; }                          // any key hands control back
   if (e.key === 'p' || e.key === 'P') { story(); return; }
-  if (e.key === 'Enter' && !S.entered) { e.preventDefault(); enter(); }
+  if (e.key === 'Enter' && !S.entered && !e.target.closest?.('button, a, summary')) { e.preventDefault(); enter(); }
   else if (e.key === '1') setMode('palms');
   else if (e.key === '2') setMode('water');
   else if (e.key === '3') setMode('depth');
@@ -1369,7 +1485,7 @@ new ResizeObserver(measureBoxes).observe($('#card'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(ok, ms) { const t0 = performance.now(); while (!ok() && performance.now() - t0 < ms) await sleep(100); }
 async function story() {
-  if (S.story || !webgl) return;
+  if (S.story) return;
   const run = S.story = performance.now(), on = () => S.story === run;
   $('#stop').hidden = false;
   const steps = [
@@ -1424,10 +1540,12 @@ window.twin = {map, S, CONFIG, select, setMode, schedule, flyTo};   // handy in 
 placeSide(); renderText();
 schedule();
 const fontsIn = Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 1500))]);
-if (!webgl) { notice('noWebgl'); $('#enter').hidden = true; }
 Promise.all([loadData(), fontsIn]).then(() => {
   placeStart(); measureBoxes(); forecast();
-  const id = HASH.get('farm'), fi = id && webgl ? S.farms.findIndex(f => String(f.id) === id) : -1;
-  if (fi >= 0) openLinked(fi);
-  else if (webgl && HASH.get('show') === 'top' && topShare(S.farms)) openTop();
+  const id = HASH.get('farm'), fi = id ? S.farms.findIndex(f => String(f.id) === id) : -1;
+  if (fi >= 0) {
+    openLinked(fi);
+    if (HASH.get('record') === '1') startVisit();
+  }
+  else if (HASH.get('show') === 'top' && S.plan) openTop();
 });

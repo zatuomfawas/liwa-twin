@@ -8,6 +8,7 @@ import tempfile
 
 import numpy as np
 import rasterio
+from shapely import Polygon, contains_xy
 from rasterio.transform import from_origin
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "pipeline"))
@@ -72,6 +73,19 @@ check(len(outlines) == 3, f"farm finding: {len(outlines)} farms (expected 3)")
 check((farm[-4:] == -1).all(), "farm finding: stray trees are not farms")
 area_ha = sorted(round(a / 1e4, 1) for _, a in outlines)
 check(all(4.5 < a < 7.5 for a in area_ha), f"farm areas about 5 ha each plus a margin: {area_ha}")
+
+# 3b. Two rows of 30 each. Endpoints are five cells across and one down,
+# so the dilated rows touch only at a corner. Losing either polygon drops half the detections.
+x = np.r_[-8 * np.arange(30), 20 + 8 * np.arange(30)]
+y = np.repeat([0, -4], 30)
+lng, latitude = lon0 + x / kx, lat0 + y / ky
+joined, rings = find_farms(lng, latitude)
+split, pieces = find_farms(lng, latitude, diagonal=False)
+check(len(rings) == 1 and (joined == 0).all() and
+      contains_xy(Polygon(rings[0][0]), lng.astype("f4"), latitude.astype("f4")).all(),
+      "diagonal contact retains every assigned detection in one valid outline")
+check(len(pieces) == 2 and sorted(np.bincount(split)) == [30, 30],
+      "edge-only sensitivity test separates the two rows")
 
 # 4. water: a made-up yearly water map of 1,000 mm everywhere, with one no-data pixel
 with tempfile.TemporaryDirectory() as tmp:

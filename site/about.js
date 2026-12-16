@@ -46,6 +46,8 @@ function render() {
   $('#go').href = mapLink('&find=1');
   $('#coverDemo').href = mapLink('&demo=1');
   $('#coverOverview').href = '#overview&lang=' + lang;
+  $('#coverImpact').href = $('#proofImpact').href = '#impact&lang=' + lang;
+  $('#coverVoices').href = '#feedback&lang=' + lang;
   $('#hero img').alt = t('abPicAlt');
   $('#picCap').innerHTML = `${t('keyHeight', {n: RULES.depthScale})} ${t('picCredit')}`;   // the picture is our render on EOX imagery: its credit stands beside it
   const need = RULES.needPerPalm, y = years();
@@ -142,7 +144,18 @@ function render() {
   }
   $('#otherChecks').innerHTML = proof;
   renderNeed(need, nt);
-  $('#heard').innerHTML = TX[lang].heard.map(([q, who, changed]) => `<li><blockquote><p>${q}</p><footer>${who}</footer></blockquote><p class="changed"><b>${t('changedL')}</b> ${changed}</p></li>`).join('');
+  const actions = [
+    ['tryCheck', share?.example && mapLink(`&farm=${share.example.id}&grower=1&shape=1`)],
+    ['tryFind', mapLink('&find=1')],
+    ['tryLimits', '#limits&lang=' + lang],
+    ['tryNumbers', !$('#calculation').hidden ? '#calculation&lang=' + lang : '#sources&lang=' + lang]
+  ];
+  $('#heard').innerHTML = TX[lang].heard.map(([q, who, changed], i) => {
+    const [label, href] = actions[i] || [];
+    return `<li><blockquote><p>${q}</p><footer>${who}</footer></blockquote>
+      <p class="changed"><b>${t('changedL')}</b> ${changed}</p>
+      ${href ? `<a class="link" href="${href}">${t(label)}</a>` : ''}</li>`;
+  }).join('');
 
   const stress = $('#stressBlock');
   stress.hidden = !(water && twin && hand && top.length && W.year === M?.eta_year);
@@ -165,6 +178,7 @@ function render() {
 
   D.median = median(D.farms.map(f => f.depth));
   const section = renderOverview(share);
+  renderImpact(share);
   renderProofCase(share, section);
   renderPlan(D.visits);
   renderWhatIf();
@@ -290,6 +304,71 @@ function renderOverview(plan) {
     <text x="530" y="36" text-anchor="middle">${t('overviewNorth')}</text>
     <path d="M530 76V46m-7 12 7-12 7 12" fill="none" stroke="currentColor" stroke-width="2"/>`;
   return section;
+}
+
+// These are the first places to check. Measure the highlighted polygons,
+// not the bounding boxes, and never convert their area into water savings.
+function renderImpact(plan) {
+  const result = plan && D.meta?.eta_year && !D.meta.sample && inspectionFootprint(D.farms, D.cells);
+  $('#firstPass').hidden = $('#focusRecord').hidden = !result;
+  if (!result) return;
+  const {sites, first, whole, share} = result;
+  const options = $('#focusSite'), grid = $('#focusSites');
+  const current = Number(options.value) || plan.example?.id;
+  $('#areaComparison').innerHTML = t('scopeCoverage', {n:sites.length, of:plan.of, first:first.toFixed(1),
+    whole:whole.toFixed(1), share:Math.round(share)});
+  $('#scopeRule').textContent = t('scopeEligible', RULES.confidence.high) + ' ' + sectionMethod(t);
+  const buttons = sites.map(({farm:f, polygon}) => {
+    const [w,s,e,n] = f.bbox;
+    const k = Math.cos(f.center[1]*Math.PI/180);
+    const scale = Math.min(86/((e-w)*k), 48/(n-s));
+    const project = ring => ring.map(([x,y]) =>
+      [(50+(x-(w+e)/2)*k*scale).toFixed(2), (30-(y-(n+s)/2)*scale).toFixed(2)]).join(' ');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.value = f.id;
+    button.title = t('farm',{id:f.id});
+    button.setAttribute('aria-label',button.title);
+    button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 100 60">
+      <polygon class="plot" points="${project(f.outline)}"/>
+      <polygon class="first" points="${project(polygon)}"/></svg>`;
+    return button;
+  });
+  grid.replaceChildren(...buttons);
+  options.replaceChildren(...buttons.map(button => new Option(button.title,button.value)));
+  function choose(index) {
+    const {farm, section, ha} = sites[index];
+    const id = farm.id;
+    options.selectedIndex = index;
+    buttons.forEach((button,i) => {
+      button.setAttribute('aria-pressed',String(index===i));
+      button.tabIndex = index===i ? 0 : -1;
+    });
+    $('#focusNote').textContent = t('focusNote',{id,side:t(section.side), p:section.p,
+      first:ha.toFixed(2), whole:farm.area_ha.toFixed(2), year:D.meta.eta_year});
+    const link = mapLink(`&farm=${id}&grower=1`);
+    $('#focusOpen').href = link + '&shape=1';
+    $('#focusOpen').textContent = t('proofInspect', {id});
+    $('#focusRecord').href = link + '&record=1';
+    $('#focusRecord').textContent = t('recordFarm',{id});
+  }
+  options.onchange = () => choose(options.selectedIndex);
+  grid.onclick = e => {
+    const index = buttons.indexOf(e.target.closest('button'));
+    if (index >= 0) choose(index);
+  };
+  grid.onkeydown = e => {
+    const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const right = lang === 'ar' ? -1 : 1;
+    const delta = {ArrowRight:right,ArrowLeft:-right,ArrowUp:-cols,ArrowDown:cols}[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    const index = options.selectedIndex + delta;
+    if (!buttons[index]) return;
+    choose(index);
+    buttons[index].focus();
+  };
+  choose(Math.max(0,sites.findIndex(x => x.farm.id === current)));
 }
 
 // Use the default survey budget throughout Proof, including the sensitivity tests.
@@ -540,6 +619,20 @@ function renderOutcomes() {
   const wells = document.createElement('p');
   wells.textContent = wellPaired ? t('fieldWells', {done: wellPaired, lower: wellLower}) : t('fieldNoWells');
   el.append(wells);
+  const heading = document.createElement('h4');
+  heading.textContent = t('repairH');
+  el.append(heading);
+  for (const row of results.repairs) {
+    const p = document.createElement('p');
+    const site = document.createElement('a');
+    site.href = siteLink(row, true);
+    site.textContent = t('farm', {id:row.id});
+    p.append(site, ' · ', t(row.prompt), ' · ', repairText(lang, row));
+    el.append(p);
+  }
+  const note = document.createElement('p');
+  note.textContent = t(results.repairs.length ? 'repairLimit' : 'repairEmpty');
+  el.append(note);
 }
 $('#field').ontoggle = renderOutcomes;
 addEventListener('pageshow', renderOutcomes);
@@ -694,7 +787,7 @@ function renderWhatIf() {
 const spy = new IntersectionObserver(es => {
   for (const e of es) if (e.isIntersecting) document.querySelectorAll('#nav [data-to]').forEach(a => a.setAttribute('aria-current', String(a.dataset.to === e.target.id)));
 }, {rootMargin: '-35% 0px -60% 0px'});
-['hero', 'overview', 'how', 'proof', 'act', 'limits'].forEach(id => spy.observe(document.getElementById(id)));
+['hero', 'overview', 'impact', 'how', 'proof', 'act', 'limits'].forEach(id => spy.observe(document.getElementById(id)));
 
 function jump(smooth) {
   const p = part(), el = p && document.getElementById(p);

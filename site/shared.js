@@ -88,17 +88,17 @@ const TX = {
     compareNote: 'Ranking by this gap maximizes its coverage by design. A visit can reveal another crop, a counting error or a real irrigation issue. Only follow-up measurements can show water savings.',
     byModel: 'Liwa Twin', byArea: 'Largest farms first', byChance: 'Random selection, on average',
     shareLabel: 'Share of the total modeled water gap', switchMap: 'Compare inspection lists',
-    planIntro: 'Liwa Twin uses satellite data to help Liwa’s date farms pump less groundwater. Growers see where to check irrigation. Field teams see which of {all} sites to visit first.',
+    planIntro: 'Excess pumping can make wells saltier. Liwa Twin turns satellite data into a 3D map of Al Dhafra’s date farms. Plan visits across {all} sites, find where to check irrigation and track pumping after repairs.',
     reach: 'Share of estimated water loss above palm needs covered in <b>{visits}</b>',
     planAction: 'Plan inspections', exploreMap: 'Explore the 3D map',
-    findIntro: 'Compare your farm with similar sites, see where to look and track your meter readings.',
+    findIntro: 'Search by map ID, place or location. Compare similar farms, check your irrigation lines and record how much you pump.',
     findExample: 'Try Farm {id}', findBack: 'Back', locate: 'Use my location',
     findAgain: 'Find another farm', farmPlan: 'Plan inspections across Liwa',
     examplePair: 'Farm {first} covers {small} ha with a modeled gap of {high} m³. Farm {second} covers {large} ha with {low} m³. Only the second is on the size-based list.',
     areaLink: 'Compare Farm {id}',
     fieldPrint: 'Print both lists as one checklist', fieldTitle: 'Liwa Twin · Field comparison',
-    fieldCheck: 'Confirm the outline and crops. Check equipment and ask about salt flushing. Record the date, meter source and reading, and whether the grower confirms an issue.',
-    fieldPrompt: 'Outline matches? Issue confirmed? Meter source, m³ and date',
+    fieldCheck: 'Check boundaries, crops, irrigation and salt flushing. Record the issue and any fix on the visit date. Use one well meter per plot. Take dated readings before, on and after the visit. Compare weather, crops, irrigated area and salinity.',
+    fieldPrompt: 'Boundary, issue, action, meter source, dates and m³, conditions',
     gapPlan: 'Take the shortlist into the field', caseStart: 'First check for Farm {id}.',
     visitCount: '{n} visits', visitSingle: '1 visit',
     prioritize: 'Why Farm {id}?',
@@ -108,12 +108,12 @@ const TX = {
     retained: 'Of the {n} sites on your list, {kept} stay on it under all {tests} assumptions about palm water use.',
     testOne: 'This site stays first in {kept} of the {tests} scenarios we tested.',
     checkAssumptions: 'See how we tested this',
-    tourStart: 'Where could a repair protect groundwater?',
-    tourSites: 'You have {visits} for {all} farm sites in Liwa. Each light marks a possible palm. Which sites should you check first?',
+    tourStart: 'Which farms should we visit first?',
+    tourSites: 'Excess pumping can make wells saltier. You have {visits} for {all} sites in Liwa. Use this satellite map to plan irrigation checks. Each light marks a possible palm.',
     tourPlan: 'Check {share}% of the estimated water gap',
     tourGap: 'Going by size covers {area}%. Liwa Twin prioritizes loss to air above an assumed {need} m³ per palm per year.',
     tourFarm: 'Why visit Farm {id}?',
-    tourCase: 'Farm {id} ranks {size} by size and {rank} by water gap. Its modeled gap is {volume} m³ a year.',
+    tourCase: 'Farm {id} ranks {size} by area and {rank} by water gap. The estimate is {volume} m³ a year above palm needs.',
     tourStable: 'It stays on the list in {kept} of {tests} palm-use scenarios.',
     tourDepth: '{depth} cm across Farm {id}',
     tourScale: 'That’s the annual gap spread across the site. Other crops, wet soil or a leak could explain it. A field check comes next.',
@@ -150,6 +150,16 @@ const TX = {
     observation: 'What did you see where you checked?', unknown: 'Still to check', wetSoil: 'Wet bare soil', growth: 'Weeds or other crops', equipment: 'Leak or equipment issue', other: 'Other or nothing unusual',
     track: 'Track meter readings', baseline: 'Earlier date (optional)', meter0: 'Earlier reading (m³)',
     saltFlush: 'Grower reports flushing salts',
+    promptSource: 'What prompted this check?', noSource: 'Reason not recorded',
+    mapPrompt: 'Liwa Twin suggestion', otherPrompt: 'Routine check or known issue',
+    repair: 'Action on visit date', unreported: 'No action recorded', fixedLine: 'Repaired a leak or equipment', fixedSchedule: 'Corrected the irrigation schedule',
+    conditions: 'Similar weather, crops, irrigated area and salinity?', notChecked: 'Still to check', comparable: 'Yes, similar in both periods', changedConditions: 'No, conditions changed',
+    repairH: 'Pumping after a recorded action',
+    repairEmpty: 'To compare an action, confirm the boundary, issue, action and similar conditions. Add three dated readings from a well serving only this plot.',
+    pumpedLess: 'Over {period} after the action, the well pumped {v} m³ less than expected at the earlier rate.',
+    pumpedMore: 'Over {period} after the action, the well pumped {v} m³ more than expected at the earlier rate.',
+    pumpedSame: 'Over {period} after the action, pumping matched the earlier rate.',
+    repairLimit: 'This comparison uses your entries. It cannot establish what caused the change.',
     meterSource: 'What does this meter measure?', unconfirmed: 'Source unconfirmed',
     wellOnly: 'Well for this plot only', sharedWell: 'Well shared by several plots', otherWater: 'Other or mixed water supply',
     trackHelp: 'Use the same cumulative meter. Record a reading before, during and after the visit to compare daily use.',
@@ -193,17 +203,32 @@ const TX = {
     omanSrc: 'Sources: Al Wahaibi et al. 2018, Oman, subsurface drip irrigation on date palm; ICARDA.',
     navLabel: 'Pages', navMap: 'Map', navOverview: 'What it is', navHow: 'How it works', navProof: 'Proof', navAct: 'Plan visits',
     overviewH: 'What is Liwa Twin?',
-    overviewLead: 'Liwa Twin is a 3D map of date farms in Al Dhafra. It shows where an irrigation repair could reduce groundwater pumping.',
+    overviewLead: 'Liwa Twin is a 3D map and inspection planner for Liwa’s date farms. Growers get a place to start checking irrigation. Field teams get a ranked list of farms and a printable checklist.',
     overviewProblem: 'We compare the water that plants and soil release into the air with the amount palms are expected to use. A large difference tells a field team where to look first.',
-    overviewUse: 'Fresh groundwater beneath the Liwa Crescent supports date farming. Wildlife in remote parts of the emirate also relies on groundwater. Excess pumping can increase salinity.',
-    groundwaterH: 'Why protect the aquifer?',
+    navImpact: 'Impact', impactLink: 'Water impact',
+    impactH: 'Protecting Al Dhafra’s water and nature.',
+    managerLink: 'How the map could help with routine checks',
+    managerQuote: '“this would help speed up routine checks and show where I actually am losing water”',
+    managerAttribution: 'A farm manager on how the prototype could help',
+    scopeH: 'How much ground should a grower check first?',
+    scopeCoverage: 'Liwa Twin suggests a starting area on <b>{n} of {of} sites</b> with full water data. Those first checks cover <b>{share}%</b> of the land on those sites, <b>{first} of {whole} hectares</b>.',
+    scopeHint: 'Choose a farm. Blue marks where to start. North is up. Each outline has its own scale.',
+    chooseFocus: 'Choose a farm',
+    focusNote: 'Start in the {side}, on {first} of {whole} hectares. In {year}, estimated water loss to air there was {p}% above Farm {id}’s average.',
+    scopeEligible: 'We look for a positive modeled gap, full water coverage, at least {ha} hectares and at least {pixels} cells.',
+    scopeMethod: 'How we measure the starting area',
+    scopeLimits: 'We count only the part of the suggested quarter inside the mapped farm. The rest may still need checking. This percentage measures land area. Time and water savings remain unmeasured.',
+    impactStatus: 'Our first field test is still ahead. No grower has acted on a suggestion yet, so water savings remain unverified.',
+    recordFarm: 'Record a visit to Farm {id}',
+    overviewUse: 'Fresh groundwater beneath the Liwa Crescent sustains date farms. Wildlife in remote parts of Abu Dhabi also depends on groundwater. Excess pumping can make that water saltier.',
+    groundwaterH: 'What’s at risk?',
     groundwaterSource: 'Environment Agency – Abu Dhabi, 2024, pp. 94–95',
-    soilH: 'Could the extra water be needed?',
-    soilReason: 'Growers sometimes use extra water to flush salts away from roots. Check soil and salinity before changing irrigation.',
+    soilH: 'What can a grower do?',
+    soilReason: 'Start where the map highlights unusually high water loss to air. Look for a leaking line or wet bare soil. Confirm the cause before adjusting irrigation. Some extra water may be flushing salts away from roots.',
     soilSource: 'FAO guidance on salt management',
-    pumpingH: 'Did pumping fall?',
-    pumpingReason: 'After a repair, compare daily pumping under similar conditions. Three dated readings from the same well meter show the change before and after the visit.',
-    pumpingLink: 'See how to test the results',
+    pumpingH: 'How will we know if pumping fell?',
+    pumpingReason: 'Take three readings from the same well meter serving one plot. Record one before the repair, one on the day and one afterward. Liwa Twin compares daily pumping across the two periods. Check that weather, crops, irrigated area and salinity are comparable.',
+    pumpingLink: 'Test the visit lists',
     overviewFinding: 'Start in the <b>{side} of Farm {id}</b>. In {year}, estimated water loss there was <b>{p}% above the farm average</b>.',
     overviewVerify: 'Inspect the irrigation lines before assuming there’s a leak.',
     overviewKey: 'Lighter squares show higher estimated loss to air. Grid spacing is 30 m. Heat readings cover about 100 m.',
@@ -218,8 +243,16 @@ const TX = {
     /* the about page (about.html) */
     abTitle: 'Liwa Twin: how it works, proof and what to do',
     picCredit: 'Map imagery from <a href="https://s2maps.eu">Sentinel-2 cloudless 2024</a> by EOX IT Services, containing modified Copernicus Sentinel data.',
-    claim: 'Protect Al Dhafra’s water and nature.', openMap: 'Open the map',
-    openSub: 'Liwa Twin uses satellite data to help date growers check irrigation and field teams plan visits that could reduce groundwater pumping.',
+    splitOpen: 'Open Farm {id}', splitControl: 'Compare possible palms and estimated water loss on Farm {id}',
+    splitPosition: '{left}% of the view shows palms, {right}% shows estimated loss to air',
+    splitPalms: '{palms} possible palms', splitWater: 'Estimated loss · {year}',
+    splitHint: 'Drag to compare palms and water loss',
+    splitFinding: 'Check the {side} first. Estimated water loss to air was <b>{p}% above the farm average</b>.',
+    splitDetail: 'Higher columns show greater estimated loss. Check this area on site before changing irrigation.',
+    tryCheck: 'Try the first check', tryFind: 'Try the search', tryNumbers: 'Test the calculation', tryLimits: 'Review the limits',
+    userLink: 'See what users told us',
+    claim: 'Protect Liwa’s groundwater.', openMap: 'Open the map',
+    openSub: 'Liwa Twin is a 3D map of date farms in Al Dhafra. Use satellite estimates to guide irrigation checks and well readings to see if a repair reduced pumping.',
     showOne: 'Show the first site',
     showTop: 'Show the {n} farms', showAll: 'Show all the farms',
     // find my farm: by the device's location (asked for only when pressed), by farm number, or by place name
@@ -250,7 +283,7 @@ const TX = {
     nw: 'northwest', ne: 'northeast', sw: 'southwest', se: 'southeast',
     startSection: 'Start in the {side}.', sectionWhy: 'In {year}, estimated loss to the air here was {p}% above this site’s average. Heat is measured over about 100 m. Check the area on foot.',
     sectionMap: 'Show the area on the boundary map', sectionKey: 'Light blue marks the {side} section to check.',
-    sectionRule: 'We compare four quarters of the outline’s bounding box on well-covered sites. A suggested quarter needs at least {cells} cells, {share}% of the site’s cells and an average at least {diff}% above the site mean.',
+    sectionRule: 'We divide the box around the farm into quarters. At least two quarters must each contain {cells} or more cells and at least {share}% of all cells on the site. We suggest the one with the highest average loss to air only if it leads outright and exceeds the site average by at least {diff}%.',
     qRankR: ': {r} agreement with FAO WaPOR on which areas are wetter',
     // inside the farm: its 30 m squares against its own average
     inL: 'Inside the farm', inKey: `Lighter squares lose more water than the rest of this farm, darker ones less. Heat is read in 100${NB}m squares, so this is a rough guide, not block by block.`,
@@ -261,7 +294,7 @@ const TX = {
     depthOver: 'Spread over its {ha} ha, that is {cm} of water a year above need.',
     backMap: 'Back to the map',
     // the about page, read in order: what it does, where the numbers come from, why believe them, what to do, the limits
-    abLead: 'How many visits would it take to investigate <b><bdi>{share}%</bdi></b> of the estimated water loss above palm needs?',
+    abLead: 'How many inspections cover <b><bdi>{share}%</bdi></b> of the estimated water loss above palm needs?',
     targetNote: 'Each block represents one inspection. Confirming water savings takes well meter readings.',
     effortLink: 'See why choosing by size takes {visits}',
     seeProof: 'See the evidence',
@@ -291,7 +324,7 @@ const TX = {
     needMostly: 'Changing the assumption from {ours} to {need} m³ per palm cuts the modeled gap from {base} to {v}.',
     needRow: `{need}${NB}m³ a palm`, needOurs: 'our assumption', needKept: '{k} of the top {n} stay', needTotal: '{v} a year above need',
     needKey: 'Each square represents a site on the original list at {need} m³. A filled square means it stays in the top {n}.',
-    heardH: 'What people told us, and what we changed', heardNote: 'Quoted in their own words, by role only.', changedL: 'What we changed:',
+    heardH: 'How feedback changed the map', heardNote: 'Feedback from a farm manager and an agricultural reviewer, quoted by role. Verifying water savings still takes field measurements.', changedL: 'What we changed:',
     heard: [['Give me something I can actually act on.', 'A date-palm farm manager in Al Dhafra', 'Each farm label now opens with the one thing to check first.'],
       ['Let me search my farm number or drop a pin.', 'A date-palm farm manager in Al Dhafra', '“Find my farm” now finds a farm by its map ID, a place name or your location.'],
       ['I’d be cautious about interpreting all evapotranspiration as wasted water.', 'An agricultural reviewer', 'The map now says what “lost to the air” includes, beside every figure.'],
@@ -343,9 +376,9 @@ const TX = {
     needStable: 'All <b>{n} sites</b> stay on the list across {tests} assumptions, from {lo} to {hi} m³ per palm per year.',
     needTake: 'Across {lo} to {hi} m³ per palm per year, at least <b>{k} of {n}</b> sites stay on the list.',
     moreDetail: 'More detail', waterOurs: 'Ours', waterTheirs: 'FAO WaPOR', waterUnit: 'mm a year on the same farmland, {year}',
-    actLead: 'Choose how many visits your team can make. Compare sites by farm size and by water gap, then take a checklist into the field.',
+    actLead: 'Set a visit budget. Compare farms by size and water gap, then print your field sheet or open a farm to record a visit.',
     shareOf: '{p}% of the gap', shareCap: 'Each bar compares a site’s annual gap with the first site on the list. Percentages refer to the total modeled gap across Liwa.',
-    limitsLead: 'The map guides an inspection. A grower confirms the problem. Well readings show whether pumping changed.',
+    limitsLead: 'The map points to a farm. A grower checks the cause. A well meter shows whether daily pumping changed after a repair.',
     abWhatIf: `A <b class="num">{x}%</b> share of the modeled difference equals`,
     limitList: ['Verify a suspected leak on site. Satellite estimates alone cannot establish water savings.',
       'Check palm age and size. The model assigns every palm the same annual water need.',
@@ -386,7 +419,7 @@ const TX = {
     noteClose: `The water is that deep, to scale: it reaches the {part} of the person standing in it, 1.75${NB}m tall.`,
     noteOver: `The water is that deep, to scale: over the head of the person standing in it, 1.75${NB}m tall.`,
     body: ['ankles', 'knees', 'waist', 'chest', 'shoulders', 'chin'],
-    story: 'Watch demo', stop: 'Stop',
+    film: 'Watch the 42-second video', story: 'Watch the 3D demo', stop: 'Stop',
     checkFarm: 'On the original outline, the {pic} hand count was {n} palms. The original model counted {ours}.',
     checkPalms: 'On {k} earlier outlines, palm detections differed from hand counts by {p}% on average.',
     checkWater: `Compared with FAO WaPOR on the same farmland in {year}: {ours}${NB}mm a year here, {theirs}${NB}mm in WaPOR.`,
@@ -453,17 +486,17 @@ const TX = {
     compareNote: 'الترتيب حسب الفجوة يغطّي أكبر حصة منها بحكم طريقة الحساب. قد تكشف الزيارة محصولاً آخر أو خطأ في العدّ أو مشكلة فعلية في الري. إثبات التوفير يتطلب قياسات متابعة.',
     byModel: 'توأم ليوا', byArea: 'المزارع الأكبر أولاً', byChance: 'متوسط الاختيار العشوائي',
     shareLabel: 'الحصة من إجمالي فجوة المياه المقدّرة', switchMap: 'مقارنة قوائم الزيارات',
-    planIntro: 'يستخدم توأم ليوا بيانات الأقمار الصناعية لمساعدة مزارع النخيل على تقليل ضخّ المياه الجوفية. يعرف المزارع أين يفحص الري، وتختار الفرق الميدانية أولى زياراتها من بين {all} موقعاً في ليوا.',
+    planIntro: 'قد يرفع الضخّ المفرط ملوحة مياه الآبار. يحوّل توأم ليوا بيانات الأقمار الصناعية إلى خريطة ثلاثية الأبعاد لمزارع النخيل في الظفرة. خطّط لزياراتك بين {all} موقعاً وحدّد أين تفحص الري وقارن الضخّ قبل الإصلاح وبعده.',
     reach: 'حصّة الفقد المقدّر فوق حاجة النخيل التي تغطّيها <b>{visits}</b>',
     planAction: 'خطّط للزيارات', exploreMap: 'استكشف الخريطة',
-    findIntro: 'قارن مزرعتك بمزارع مشابهة، واعرف أين تبدأ الفحص وتابع قراءات العدّاد.',
+    findIntro: 'ابحث برقم الموقع على الخريطة أو باسم المكان أو بموقعك. قارن مزرعتك بغيرها وافحص خطوط الري وسجّل كمّية المياه التي تضخّها.',
     findExample: 'جرّب المزرعة {id}', findBack: 'رجوع', locate: 'استخدم موقعي',
     findAgain: 'ابحث عن مزرعة أخرى', farmPlan: 'خطّط لزيارات في أنحاء ليوا',
     examplePair: 'مساحة المزرعة {first} هي {small} هكتار وفجوتها المقدّرة {high} م³. مساحة المزرعة {second} هي {large} هكتار وفجوتها {low} م³. تظهر الثانية فقط في قائمة المساحة.',
     areaLink: 'قارن بالمزرعة {id}',
     fieldPrint: 'اطبع القائمتين في استمارة واحدة', fieldTitle: 'توأم ليوا · المقارنة الميدانية',
-    fieldCheck: 'تأكّد من الحدود والمحاصيل وافحص المعدّات واسأل عن غسل الأملاح. سجّل التاريخ ومصدر المياه وقراءة العدّاد وما إذا كان المزارع يؤكّد وجود مشكلة.',
-    fieldPrompt: 'هل تتطابق الحدود؟ هل تأكّدت المشكلة؟ مصدر المياه والقراءة (م³) والتاريخ',
+    fieldCheck: 'تحقّق من الحدود والمحاصيل والري وغسل الأملاح. دوّن المشكلة وأي إصلاح يوم الزيارة. استخدم عدّاد بئر لكل قطعة وسجّل قراءات مؤرّخة قبل الزيارة ويومها وبعدها. قارن الطقس والمحاصيل والمساحة المرويّة والملوحة.',
+    fieldPrompt: 'الحدود والمشكلة والإجراء ومصدر المياه والتواريخ والقراءات (م³) والظروف',
     gapPlan: 'خذ قائمة الأولويات إلى الميدان', caseStart: 'الفحص الأول للمزرعة {id}.',
     visitCount: '{n} {unit}', visitSingle: 'زيارة واحدة',
     prioritize: 'لماذا المزرعة {id}؟',
@@ -473,12 +506,12 @@ const TX = {
     retained: 'المواقع التي تبقى في القائمة في جميع سيناريوهات استهلاك النخيل ({tests}) · {kept} من أصل {n}',
     testOne: 'يحتفظ هذا الموقع بالمرتبة الأولى في {kept} من أصل {tests} سيناريوهات.',
     checkAssumptions: 'اطّلع على الافتراضات الخمسة',
-    tourStart: 'أين قد يحافظ إصلاح الري على المياه الجوفية؟',
-    tourSites: 'لديك {visits} لفحص {all} موقعاً زراعياً في ليوا. يمثّل كل ضوء نخلة محتملة. بأيّ موقع تبدأ؟',
+    tourStart: 'أيّ المزارع نزور أولاً؟',
+    tourSites: 'قد يرفع الضخّ المفرط ملوحة مياه الآبار. أمامك {visits} لتفحّص {all} موقعاً في ليوا. خطّط لفحص الري على خريطة الأقمار الصناعية. كل ضوء يمثّل نخلة محتملة.',
     tourPlan: 'افحص مواقع تمثّل {share}٪ من الفجوة المقدّرة',
     tourGap: 'تغطّي أكبر المزارع {area}٪. يرتّب توأم ليوا المواقع حسب الفقد في الهواء فوق حاجة مفترضة تبلغ {need} م³ للنخلة سنوياً.',
     tourFarm: 'لماذا نزور المزرعة {id}؟',
-    tourCase: 'تأتي المزرعة {id} في المرتبة {size} حسب المساحة و{rank} حسب الفجوة. وتبلغ فجوتها المقدّرة {volume} م³ سنوياً.',
+    tourCase: 'تأتي المزرعة {id} في المرتبة {size} بالمساحة و{rank} بفجوة المياه. يُقدّر الفقد فوق حاجة النخيل بنحو {volume} م³ سنوياً.',
     tourStable: 'تبقى المزرعة في القائمة في {kept} من أصل {tests} افتراضات لاستهلاك النخيل.',
     tourDepth: 'عمق {depth} سم في المزرعة {id}',
     tourScale: 'هذا عمق الفجوة السنوية لو وُزّعت على الموقع. قد يكون السبب محاصيل أخرى أو تربة مبلّلة أو تسرّباً. الخطوة التالية هي الفحص الميداني.',
@@ -515,6 +548,16 @@ const TX = {
     observation: 'ماذا لاحظت في منطقة الفحص؟', unknown: 'لم أفحص بعد', wetSoil: 'تربة مكشوفة مبلّلة', growth: 'أعشاب أو محاصيل أخرى', equipment: 'تسرّب أو عطل في المعدات', other: 'شيء آخر أو لا شيء غير عادي',
     track: 'تابع قراءات العدّاد', baseline: 'تاريخ سابق (اختياري)', meter0: 'القراءة السابقة (م³)',
     saltFlush: 'أفاد المزارع بأنه يغسل الأملاح',
+    promptSource: 'ما الذي دفعك إلى الفحص؟', noSource: 'لم يُسجّل السبب',
+    mapPrompt: 'اقتراح من توأم ليوا', otherPrompt: 'فحص دوري أو مشكلة معروفة',
+    repair: 'الإجراء يوم الزيارة', unreported: 'لم يُسجّل إجراء', fixedLine: 'إصلاح تسرّب أو عطل في المعدّات', fixedSchedule: 'تصحيح جدول الري',
+    conditions: 'هل تشابه الطقس والمحاصيل والمساحة المرويّة والملوحة؟', notChecked: 'لم أتحقّق بعد', comparable: 'نعم، تشابهت في الفترتين', changedConditions: 'لا، تغيّرت الظروف',
+    repairH: 'الضخّ بعد الإجراء المسجّل',
+    repairEmpty: 'لتقييم الإجراء، أكّد الحدود والمشكلة والإجراء وتشابه الظروف وسجّل ثلاث قراءات مؤرّخة لعدّاد بئر يخدم هذه القطعة فقط.',
+    pumpedLess: 'خلال {period} بعد الإجراء، كان حجم الضخّ أقلّ بمقدار {v} م³ ممّا كان سيُضخّ بالمعدّل السابق.',
+    pumpedMore: 'خلال {period} بعد الإجراء، كان حجم الضخّ أكبر بمقدار {v} م³ ممّا كان سيُضخّ بالمعدّل السابق.',
+    pumpedSame: 'على مدى {period} بعد الإجراء، بقي الضخّ بالمعدّل السابق.',
+    repairLimit: 'تستند المقارنة إلى بياناتك ولا تثبت سبب التغيّر.',
     meterSource: 'ماذا يقيس هذا العدّاد؟', unconfirmed: 'مصدر المياه غير مؤكّد',
     wellOnly: 'بئر لهذه القطعة فقط', sharedWell: 'بئر مشتركة بين عدة قطع', otherWater: 'مصدر آخر أو مصادر متعدّدة',
     trackHelp: 'استخدم العدّاد التراكمي نفسه. سجّل قراءة قبل الزيارة وأخرى أثناءها وثالثة بعدها لمقارنة الاستهلاك اليومي.',
@@ -557,17 +600,32 @@ const TX = {
     omanSrc: 'المصادر: <bdi>Al Wahaibi et al. 2018</bdi>، عُمان، الري بالتنقيط تحت السطحي للنخيل؛ <bdi>ICARDA</bdi>.',
     navLabel: 'الصفحات', navMap: 'الخريطة', navOverview: 'ما هو؟', navHow: 'كيف يعمل', navProof: 'الإثبات', navAct: 'خطّة الزيارات',
     overviewH: 'ما هو توأم ليوا؟',
-    overviewLead: 'توأم ليوا خريطة ثلاثية الأبعاد لمزارع النخيل في الظفرة. تساعد المزارعين والمفتّشين على تحديد مواقع الخلل المحتمل في الري للحدّ من ضخّ المياه الجوفية.',
+    overviewLead: 'توأم ليوا خريطة ثلاثية الأبعاد وأداة لتخطيط الزيارات إلى مزارع نخيل ليوا. يعرف المزارع أين يبدأ فحص الري، وتحصل الفرق الميدانية على قائمة أولويات واستمارة فحص قابلة للطباعة.',
     overviewProblem: 'نقارن ما تفقده النباتات والتربة من مياه في الهواء باحتياجات النخيل المتوقّعة. تدلّ الفجوة الكبيرة الفريق على مكان يبدأ فيه الفحص.',
-    overviewUse: 'تروي مياه هلال ليوا الجوفية العذبة مزارع النخيل. وتعتمد الحياة الفطرية في المناطق النائية من الإمارة على المياه الجوفية أيضاً. قد يرفع الضخّ المفرط ملوحتها.',
-    groundwaterH: 'لماذا نحمي مخزون المياه الجوفية؟',
+    navImpact: 'الأثر', impactLink: 'أثرنا على المياه',
+    impactH: 'حماية مياه الظفرة وطبيعتها',
+    managerLink: 'كيف تساعد الخريطة في الفحوصات الدورية؟',
+    managerQuote: '«سيساعدني هذا على تسريع الفحوصات الدورية ومعرفة أين أفقد المياه فعلاً»',
+    managerAttribution: 'مدير مزرعة يصف الفائدة المتوقعة من النموذج الأوّلي (ترجمة عن الإنجليزية)',
+    scopeH: 'ما مساحة الأرض التي يبدأ المزارع بفحصها؟',
+    scopeCoverage: 'يحدّد توأم ليوا من أين يبدأ الفحص في <b>{n} من أصل {of} موقعاً</b> مكتمل البيانات. تبلغ مساحة مناطق الفحص الأولى <b>{first} من أصل {whole} هكتاراً</b>، أي <b>{share}٪</b> من المساحة المرسومة لهذه المواقع الـ{n}.',
+    scopeHint: 'اختر مزرعة. يبيّن اللون الأزرق أين تبدأ الفحص. الشمال إلى الأعلى ولكل مزرعة مقياس رسم خاص.',
+    chooseFocus: 'اختر مزرعة',
+    focusNote: 'ابدأ في {side} بفحص {first} من أصل {whole} هكتاراً. في عام {year} تجاوز فقد المياه المقدّر في الهواء هناك متوسط المزرعة {id} بنسبة {p}٪.',
+    scopeEligible: 'نشترط فجوة مياه موجبة في النموذج وتغطية كاملة للمياه ومساحة لا تقلّ عن {ha} هكتارات و{pixels} خلية على الأقل.',
+    scopeMethod: 'كيف نحسب مساحة الفحص الأولى؟',
+    scopeLimits: 'نحسب فقط مساحة الجزء من الربع المقترح الذي يقع داخل حدود المزرعة المرسومة. قد تحتاج بقية المزرعة إلى الفحص أيضاً. تقيس النسبة مساحة الأرض، ولم نقس بعد مقدار التوفير في الوقت أو المياه.',
+    impactStatus: 'الاختبار الميداني الأول هو الخطوة التالية. لم يتّخذ أيّ مزارع إجراءً بناءً على اقتراح من توأم ليوا بعد، لذا لم نتحقّق من أيّ توفير في المياه.',
+    recordFarm: 'سجّل زيارة للمزرعة {id}',
+    overviewUse: 'تروي المياه الجوفية العذبة تحت هلال ليوا مزارع النخيل. وتعتمد الحياة الفطرية في المناطق النائية من إمارة أبوظبي على المياه الجوفية أيضاً. وقد يرفع الضخّ المفرط ملوحتها.',
+    groundwaterH: 'ما الذي يتهدّده الخطر؟',
     groundwaterSource: 'هيئة البيئة – أبوظبي، 2024، ص 94–95',
-    soilH: 'هل تحتاج المزرعة إلى المياه الإضافية؟',
-    soilReason: 'قد يحتاج المزارع إلى مياه إضافية لغسل الأملاح وإبعادها عن الجذور. افحص التربة والملوحة قبل تغيير الري.',
+    soilH: 'ماذا يمكن للمزارع أن يفعل؟',
+    soilReason: 'ابدأ حيث تُظهر الخريطة ارتفاعاً في فقد المياه في الهواء. ابحث عن تسرّب في الأنابيب أو تربة مكشوفة مبلّلة. تأكّد من السبب قبل تعديل الري، فقد تكون المياه الإضافية ضرورية لغسل الأملاح وإبعادها عن الجذور.',
     soilSource: 'إرشادات منظمة الأغذية والزراعة بشأن الملوحة',
-    pumpingH: 'هل انخفض الضخّ؟',
-    pumpingReason: 'بعد الإصلاح، قارن متوسّط الضخّ اليومي في ظروف متشابهة. تكفي ثلاث قراءات مؤرّخة لعدّاد البئر نفسه لحساب التغيّر قبل الزيارة وبعدها.',
-    pumpingLink: 'كيف نختبر النتائج؟',
+    pumpingH: 'كيف نعرف إن انخفض الضخّ؟',
+    pumpingReason: 'سجّل ثلاث قراءات لعدّاد بئر يخدم قطعة واحدة، قبل الإصلاح ويومه وبعده. يقارن توأم ليوا متوسّط الضخّ اليومي بين الفترتين. تأكّد من تشابه الطقس والمحاصيل والمساحة المرويّة والملوحة.',
+    pumpingLink: 'اختبر قائمتي الزيارات',
     overviewFinding: 'ابدأ في <b>جهة {side} من المزرعة {id}</b>. في عام {year} تجاوز الفقد المقدّر هناك <b>متوسّط المزرعة بنسبة <bdi>{p}٪</bdi></b>.',
     overviewVerify: 'افحص خطوط الري ميدانياً للتأكّد من وجود تسرّب.',
     overviewKey: 'المربّعات الأفتح تدلّ على فقد أعلى للمياه في الهواء. عرض المربّع 30 متراً وتغطّي قراءات الحرارة نحو 100 متر.',
@@ -581,8 +639,16 @@ const TX = {
     whatIfOpen: 'استكشف حصة من التقدير', whatIfClose: 'أخفِ الافتراض',
     abTitle: 'توأم ليوا: كيف يعمل، والإثبات، وماذا نفعل',
     picCredit: 'الصورة: رسمنا للتوأم على <a href="https://s2maps.eu"><bdi>Sentinel-2 cloudless 2024</bdi></a> من <bdi>EOX IT Services</bdi>، وتتضمن بيانات معدّلة من <bdi>Copernicus Sentinel</bdi>.',
-    claim: 'لنحمِ مياه الظفرة وطبيعتها', openMap: 'افتح الخريطة',
-    openSub: 'يستخدم توأم ليوا صور الأقمار الصناعية لمساعدة مزارعي النخيل على فحص الري والفرق الميدانية على تخطيط زيارات قد تقلّل ضخّ المياه الجوفية.',
+    splitOpen: 'افتح المزرعة {id}', splitControl: 'قارن النخيل المحتمل بفقد المياه المقدّر في المزرعة {id}',
+    splitPosition: '{left}٪ من العرض للنخيل و{right}٪ للفقد المقدّر في الهواء',
+    splitPalms: '{palms} نخلة محتملة', splitWater: 'الفقد المقدّر · {year}',
+    splitHint: 'اسحب للمقارنة بين النخيل وفقد المياه',
+    splitFinding: 'ابدأ من جهة {side}. تجاوز فقد المياه المقدّر في الهواء <b>متوسّط المزرعة بنسبة {p}٪</b>.',
+    splitDetail: 'تشير الأعمدة الأعلى إلى فقد مقدّر أكبر. افحص المنطقة ميدانياً قبل تعديل الري.',
+    tryCheck: 'جرّب الفحص الأول', tryFind: 'جرّب البحث', tryNumbers: 'جرّب الحساب', tryLimits: 'راجع حدود التقديرات',
+    userLink: 'اقرأ ملاحظات المستخدمين',
+    claim: 'لنحمِ مياه ليوا الجوفية', openMap: 'افتح الخريطة',
+    openSub: 'توأم ليوا خريطة ثلاثية الأبعاد لمزارع النخيل في الظفرة. استعن بتقديرات الأقمار الصناعية لفحص الري وبقراءات عدّاد البئر للتحقّق من انخفاض الضخّ بعد الإصلاح.',
     showOne: 'اعرض الموقع الأول',
     showTop: 'اعرض القائمة ({n})', showAll: 'اعرض كل المزارع',
     findBtn: 'اعثر على مزرعتي', findWhy: 'يستخدم موقعك مرة واحدة، على هذا الجهاز فقط، ليجد مزرعتك. لا يُرسَل ولا يُحفظ.',
@@ -609,7 +675,7 @@ const TX = {
     nw: 'الشمال الغربي', ne: 'الشمال الشرقي', sw: 'الجنوب الغربي', se: 'الجنوب الشرقي',
     startSection: 'ابدأ في جهة {side}.', sectionWhy: 'في {year} تجاوز الفقد المقدّر للمياه في الهواء هنا متوسط الموقع بنسبة {p}٪. تُقاس الحرارة على نطاق يقارب 100 متر. افحص المنطقة ميدانياً.',
     sectionMap: 'شاهد المنطقة على خريطة الحدود', sectionKey: 'يشير الأزرق الفاتح إلى منطقة الفحص في جهة {side}.',
-    sectionRule: 'نقسّم المستطيل المحيط بالموقع ذي التغطية الجيدة إلى أربعة أرباع. نختار ربعاً يضم {cells} خلية على الأقل و{share}٪ من خلايا الموقع على الأقل ويتجاوز متوسط الموقع بنسبة {diff}٪ على الأقل.',
+    sectionRule: 'نقسّم المستطيل المحيط بالموقع إلى أربعة أرباع. يجب أن يضمّ كلّ من ربعين على الأقل {cells} خلية على الأقل و{share}٪ على الأقل من خلايا الموقع. نختار الربع الأعلى في متوسط الفقد في الهواء إذا انفرد بالصدارة وتجاوز متوسط الموقع بنسبة {diff}٪ على الأقل.',
     inL: 'داخل المزرعة', inKey: `المربعات الأفتح تفقد مياهاً أكثر من بقية هذه المزرعة، والأغمق أقل. تُقرأ الحرارة في مربعات عرضها 100${NB}م، فهذا دليل تقريبي، لا قراءة لكل قطعة.`,
     inDrier: 'أجفّ', inAvg: 'قرب المتوسط', inWetter: 'أرطب', inRule: 'بقاعدة: المربع الذي يقع ضمن 20% من متوسط المزرعة يُعدّ قرب المتوسط.',
     inDepth: 'انتقل إلى المياه أو النخيل لترى أي أجزاء المزرعة تفقد أكثر.',
@@ -618,9 +684,9 @@ const TX = {
     share: 'شارك هذه المزرعة', copied: 'نُسخ الرابط', copyFail: 'انسخ هذا الرابط: {url}',
     depthOver: 'موزعةً على مساحتها البالغة {ha} هكتار، يساوي ذلك {cm} من المياه سنوياً فوق الحاجة.',
     backMap: 'العودة إلى الخريطة',
-    abLead: 'كم زيارة نحتاج لتغطية <b><bdi>{share}٪</bdi></b> من فقد المياه المقدّر فوق حاجة النخيل؟',
+    abLead: 'كم زيارة تغطّي <b><bdi>{share}٪</bdi></b> من فقد المياه المقدّر فوق حاجة النخيل؟',
     targetNote: 'كل مستطيل يمثّل زيارة ميدانية. إثبات التوفير يتطلّب قراءات عدّادات الآبار.',
-    effortLink: 'لماذا يتطلّب الوصول إلى النسبة نفسها {visits} حسب المساحة؟',
+    effortLink: 'لماذا يتطلّب الاختيار حسب المساحة {visits}؟',
     seeProof: 'اطّلع على الأدلة',
     qHow: 'كيف نرتّب المزارع؟', qProof: 'ما الذي يتغيّر في الميدان؟', qAct: 'أين نبدأ الفحص؟', qLimits: 'ما الذي يحتاج إلى فحص ميداني؟',
     navLimits: 'الحدود', skip: 'انتقل إلى النص',
@@ -648,7 +714,7 @@ const TX = {
     needMostly: 'عند رفع الاستهلاك المفترض للنخلة من {ours} إلى {need} م³ تنخفض الفجوة المقدّرة من {base} إلى {v}.',
     needRow: `{need}${NB}م³ للنخلة`, needOurs: 'افتراضنا', needKept: 'يبقى {k} من أعلى {n}', needTotal: '{v} سنوياً فوق الحاجة',
     needKey: 'يمثّل كل مربّع موقعاً في القائمة الأصلية عند {need} م³. والمربّع الممتلئ يعني بقاء الموقع ضمن أول {n} مواقع.',
-    heardH: 'ما قاله لنا الناس، وما غيّرناه', heardNote: 'مترجمة عن كلماتهم بالإنجليزية، ويُذكر الدور فقط.', changedL: 'ما غيّرناه:',
+    heardH: 'كيف غيّرت الملاحظات الخريطة؟', heardNote: 'ملاحظات شخصين، مترجمة عن الإنجليزية مع ذكر الصفة فقط. أسهمت في تطوير النموذج، ويبقى إثبات التوفير مرهوناً بالقياس الميداني.', changedL: 'ما غيّرناه:',
     heard: [['أعطني شيئاً أستطيع أن أعمل به فعلاً.', 'مدير مزرعة نخيل في الظفرة (مترجم)', 'صارت بطاقة كل مزرعة تبدأ بأول ما يُفحص فيها.'],
       ['دعني أبحث برقم مزرعتي أو أضع دبوساً على الخريطة.', 'مدير مزرعة نخيل في الظفرة (مترجم)', 'صار «اعثر على مزرعتي» يجد المزرعة برقمها على الخريطة أو باسم المكان أو بموقعك.'],
       ['سأكون حذراً من تفسير كل التبخر والنتح على أنه ماء مهدور.', 'مراجِع زراعي (مترجم)', 'تشرح الخريطة الآن، بجانب كل رقم، ما يشمله «المفقود في الهواء».'],
@@ -699,9 +765,9 @@ const TX = {
     needStable: 'بقيت <b>المواقع الـ{n} كلّها</b> في القائمة في {tests} اختبارات تراوح فيها استهلاك النخلة بين {lo} و{hi} م³ سنوياً.',
     needTake: 'عند افتراض استهلاك بين {lo} و{hi} م³ للنخلة سنوياً، يبقى في القائمة ما لا يقلّ عن <b>{k} من أصل {n}</b> مواقع.',
     moreDetail: 'مزيد من التفاصيل', waterOurs: 'تقديرنا', waterTheirs: '<bdi>FAO WaPOR</bdi>', waterUnit: 'مم سنوياً على الأراضي الزراعية نفسها، {year}',
-    actLead: 'حدّد عدد الزيارات المتاحة لفريقك. قارن بين المواقع المختارة حسب المساحة وحسب فجوة المياه، ثم خذ قائمة الفحص معك إلى الميدان.',
+    actLead: 'حدّد عدد الزيارات وقارن بين طريقتي اختيار المزارع. اطبع استمارة الفحص أو افتح مزرعة لتسجيل الزيارة.',
     shareOf: '{p}٪ من الفجوة', shareCap: 'يقارن طول الشريط الفجوة السنوية في كل موقع بفجوة الموقع الأول. تبيّن النسبة حصة الموقع من إجمالي الفجوة المقدّرة في ليوا.',
-    limitsLead: 'اختر ما تفحصه على الخريطة. تأكيد خلل الري يتطلّب زيارة ميدانية، والتحقّق من انخفاض الضخّ يتطلّب قراءات عدّاد البئر.',
+    limitsLead: 'تحدّد الخريطة المزرعة ويفحص المزارع السبب. تكشف قراءات عدّاد البئر ما إذا تغيّر الضخّ اليومي بعد الإصلاح.',
     abWhatIf: `حصة <b class="num">{x}%</b> من الفرق المقدّر تعادل`,
     limitList: ['تحقّق من أي تسرّب محتمل في الموقع. لا تكفي تقديرات الأقمار الصناعية لإثبات توفير المياه.',
       'تحقّق من عمر النخيل وحجمه. يفترض النموذج احتياجاً سنوياً واحداً لكل نخلة.',
@@ -740,7 +806,7 @@ const TX = {
     noteClose: `الماء بهذا العمق، بمقياس حقيقي: يبلغ مستوى {part} لشخص يقف فيه طوله 1.75${NB}م.`,
     noteOver: `الماء بهذا العمق، بمقياس حقيقي: يغمر رأس شخص يقف فيه طوله 1.75${NB}م.`,
     body: ['الكاحلين', 'الركبتين', 'الخصر', 'الصدر', 'الكتفين', 'الذقن'],
-    story: 'شاهد العرض', stop: 'إيقاف',
+    film: 'شاهد الفيديو بالإنجليزية (42 ثانية)', story: 'شاهد العرض ثلاثي الأبعاد', stop: 'إيقاف',
     checkFarm: 'عدّ يدوي ضمن الحدود السابقة على صورة {pic}: {n} {palmsN} (عدّنا: {ours}).',
     checkPalms: 'اختلف عدّنا عن العدّ اليدوي بنسبة {p}% في المتوسط ضمن الحدود السابقة لـ {k} {farmsN}.',
     checkWater: `قارنّاها بـ<bdi>FAO WaPOR</bdi> على الأراضي الزراعية نفسها في {year}: {ours}${NB}مم سنوياً هنا، و{theirs}${NB}مم في <bdi>WaPOR</bdi>.`,
@@ -898,7 +964,28 @@ function meterPeriods(record, today = liwaToday()) {
   return {elapsed, volume, before, after: volume / elapsed};
 }
 
-function meterText(lang, periods, source) {
+// Estimate the difference from continuing at the pre-visit rate, only
+// over the recorded follow-up interval. Never extrapolate to a year.
+function repairComparison(record, periods) {
+  if (periods?.before == null || record.boundary !== 'matches' || record.result !== 'issue' ||
+      record.meterSource !== 'wellOnly' || record.conditions !== 'comparable' ||
+      !['fixedLine', 'fixedSchedule'].includes(record.repair)) return null;
+  const difference = periods.before * periods.elapsed - periods.volume;
+  if (!Number.isFinite(difference)) return null;
+  return {days:periods.elapsed, difference:+difference.toFixed(6)};
+}
+
+function repairText(lang, comparison) {
+  const {days, difference} = comparison;
+  const num = new Intl.NumberFormat(lang, {maximumFractionDigits: 6});
+  const period = lang === 'ar'
+    ? days === 1 ? 'يوم واحد' : days === 2 ? 'يومين' : num.format(days) + ' ' + arN(days, ['يوم','يومين','أيام','يوماً'])
+    : num.format(days) + (days === 1 ? ' day' : ' days');
+  return words(lang)(difference > 0 ? 'pumpedLess' : difference < 0 ? 'pumpedMore' : 'pumpedSame',
+    {period, v:num.format(Math.abs(difference))});
+}
+
+function meterText(lang, periods, source, comparison) {
   const t = words(lang);
   if (!periods) return t('invalid');
   const {elapsed, volume, before, after} = periods;
@@ -910,12 +997,14 @@ function meterText(lang, periods, source) {
   const percent = before > 0 ? +(100 * Math.abs(after - before) / before).toFixed(1) : null;
   const change = before === after ? t('equalRate') : percent && Number.isFinite(percent)
     ? t(before > after ? 'lowerRate' : 'higherRate', {p: percent}) : '';
+  if (comparison) return [rates, change, repairText(lang, comparison), t('repairLimit')].filter(Boolean).join(' ');
   return [rates, change, source === 'sharedWell' && t('sharedLimit'), t('rateLimit')].filter(Boolean).join(' ');
 }
 
 // A site shared by the strategies contributes to both tallies but only one metered comparison.
 function fieldResults(plan, read, today = liwaToday()) {
   const results = new Map();
+  const repairs = [];
   let flagged = 0, paired = 0, lower = 0, wellPaired = 0, wellLower = 0;
   for (const f of [...plan.top, ...plan.extra]) {
     const record = read(f);
@@ -935,12 +1024,17 @@ function fieldResults(plan, read, today = liwaToday()) {
       if (record.meterSource === 'wellOnly') {
         wellPaired++;
         if (periods.after < periods.before) wellLower++;
+        const comparison = repairComparison(record, periods);
+        if (comparison) {
+          const prompt = ['mapPrompt', 'otherPrompt'].includes(record.promptSource) ? record.promptSource : 'noSource';
+          repairs.push({id:f.id, prompt, ...comparison});
+        }
       }
     }
   }
   const tally = sites => ({n: sites.length, done: sites.filter(f => results.has(f)).length,
     issues: sites.filter(f => results.get(f) === 'issue').length});
-  return {model: tally(plan.top), area: tally(plan.largest), flagged, paired, lower, wellPaired, wellLower};
+  return {model: tally(plan.top), area: tally(plan.largest), flagged, paired, lower, wellPaired, wellLower, repairs};
 }
 
 /* Where a farm stands among the RULES.similar farms closest to it in palms a hectare, by water lost above need
@@ -1023,6 +1117,53 @@ function checkSection(f, cells) {
   const {side, box, mean} = qualified[0];
   if (mean - avg < avg * minExcess) return null;
   return {side, box, p: Math.round(100 * (mean - avg) / avg)};
+}
+
+// the part of a ring inside one box (Sutherland–Hodgman; the box is convex, the ring needn't be)
+function clipRing(ring, ax, ay, bx, by) {
+  const edges = [[p => p[0] >= ax, (p, q) => [ax, p[1] + (q[1] - p[1]) * (ax - p[0]) / (q[0] - p[0])]],
+    [p => p[0] <= bx, (p, q) => [bx, p[1] + (q[1] - p[1]) * (bx - p[0]) / (q[0] - p[0])]],
+    [p => p[1] >= ay, (p, q) => [p[0] + (q[0] - p[0]) * (ay - p[1]) / (q[1] - p[1]), ay]],
+    [p => p[1] <= by, (p, q) => [p[0] + (q[0] - p[0]) * (by - p[1]) / (q[1] - p[1]), by]]];
+  let out = ring;
+  for (const [inside, cut] of edges) {
+    const src = out; out = [];
+    for (let k = 0; k < src.length; k++) {
+      const p = src[k], q = src[(k + 1) % src.length];
+      if (inside(q)) { if (!inside(p)) out.push(cut(p, q)); out.push(q); } else if (inside(p)) out.push(cut(p, q));
+    }
+    if (!out.length) break;
+  }
+  return out;
+}
+
+// Measure only the portion of the proposed search box inside the actual
+// outline. A quarter of the bounding box can contain much more or less
+// than a quarter of an irregular site. The local metre factors cancel
+// in the area ratio. Shift to the first vertex to avoid cancellation.
+function firstCheckArea(farm, cells) {
+  const section = checkSection(farm, cells);
+  if (!section || !farm.outline?.length || !(farm.area_ha > 0)) return null;
+  const polygon = clipRing(farm.outline, ...section.box);
+  function area(ring) {
+    if (ring.length < 3) return 0;
+    const [x0,y0] = ring[0];
+    return Math.abs(ring.reduce((sum, [x,y], i) => {
+      const [a,b] = ring[(i+1) % ring.length];
+      return sum + (x-x0)*(b-y0) - (y-y0)*(a-x0);
+    }, 0)) / 2;
+  }
+  const fraction = area(polygon) / area(farm.outline);
+  if (!(fraction > 0 && fraction <= 1)) return null;
+  return {farm, section, polygon, ha:farm.area_ha * fraction};
+}
+
+function inspectionFootprint(farms, cells) {
+  const sites = farms.map(f => firstCheckArea(f, cells)).filter(Boolean);
+  if (!sites.length) return null;
+  const whole = sites.reduce((total, row) => total + row.farm.area_ha, 0);
+  const first = sites.reduce((total, row) => total + row.ha, 0);
+  return {sites, whole, first, share:100 * first / whole};
 }
 
 function inspectionCheck(f, cells, med, t) {

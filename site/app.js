@@ -193,9 +193,9 @@ async function loadData() {
   try {
     const [[meta, farms], bin, checks, cells, context] = await Promise.all([
       mapData,
-      fetch('data/palms.bin').then(r => r.ok ? r.arrayBuffer() : null),
+      palmFile,
       fetch('data/checks.json').then(r => r.ok ? r.json() : null).catch(() => null),   // hand counts: optional
-      fetch('data/cells.json').then(r => r.ok ? r.json() : null).catch(() => null),
+      cellFile,
       fetch('data/palm-context.json').then(r => r.ok ? r.json() : null).catch(() => null)]);
     if (!meta || !farms || !bin) throw new Error('missing');
     const f = new Float32Array(bin), n = f.length / 4;
@@ -427,24 +427,6 @@ function waterCells(f) {
   f.line = f.shore.map(([x, y]) => [x, y, H]);
   return f.cells;
 }
-// the part of a ring inside one box (Sutherland–Hodgman; the box is convex, the ring needn't be)
-function clipRing(ring, ax, ay, bx, by) {
-  const edges = [[p => p[0] >= ax, (p, q) => [ax, p[1] + (q[1] - p[1]) * (ax - p[0]) / (q[0] - p[0])]],
-    [p => p[0] <= bx, (p, q) => [bx, p[1] + (q[1] - p[1]) * (bx - p[0]) / (q[0] - p[0])]],
-    [p => p[1] >= ay, (p, q) => [p[0] + (q[0] - p[0]) * (ay - p[1]) / (q[1] - p[1]), ay]],
-    [p => p[1] <= by, (p, q) => [p[0] + (q[0] - p[0]) * (by - p[1]) / (q[1] - p[1]), by]]];
-  let out = ring;
-  for (const [inside, cut] of edges) {
-    const src = out; out = [];
-    for (let k = 0; k < src.length; k++) {
-      const p = src[k], q = src[(k + 1) % src.length];
-      if (inside(q)) { if (!inside(p)) out.push(cut(p, q)); out.push(q); } else if (inside(p)) out.push(cut(p, q));
-    }
-    if (!out.length) break;
-  }
-  return out;
-}
-
 /* ---------- the map ---------- */
 let frame = 0;
 const VIEW_LIMITS = {maxPitch: 80, minZoom: 4, maxZoom: 22};
@@ -1170,7 +1152,8 @@ $('#shapeRecord').onclick = () => {
 // Drafts never leave the browser. Include coordinates so a re-numbered site cannot inherit a visit.
 const visit = $('#visit'), fields = [...visit.querySelectorAll('[name]')], drafts = new Map();
 let visitKey, storageOK = true;
-const defaults = {result: 'pending', boundary: 'unchecked', observation: 'unknown', meterSource: 'unconfirmed'};
+const defaults = {result: 'pending', boundary: 'unchecked', observation: 'unknown', meterSource: 'unconfirmed',
+  promptSource: 'noSource', repair: 'unreported', conditions: 'notChecked'};
 function fillVisit(data) {
   for (const el of fields) el.value = data?.[el.name] ?? defaults[el.name] ?? '';
 }
@@ -1195,7 +1178,7 @@ function updateVisit(save = false) {
   const today = liwaToday();
   for (const el of fields) if (el.type === 'date') el.max = today;
   const periods = fields.every(el => el.validity.valid) ? meterPeriods(data, today) : null;
-  $('#usage').textContent = meterText(lang, periods, data.meterSource);
+  $('#usage').textContent = meterText(lang, periods, data.meterSource, repairComparison(data, periods));
   $('#usage').classList.toggle('error', !periods);
   $('#usageSummary').hidden = visit.open || !periods?.elapsed;
   $('#usageSummary').textContent = periods?.elapsed ? $('#usage').textContent : '';
@@ -1759,7 +1742,7 @@ function ledgerReady() {
   renderTop();
 }
 /* a link to a farm (#farm=63) skips the opening and flies straight to it, label open */
-function openLinked(fi, palm = -1, grower = HASH.get('grower') === '1') {
+function openLinked(fi, palm = -1, grower = HASH.get('grower') === '1', shape = HASH.get('shape') === '1') {
   if (S.finding) showFinder(false);
   S.grower = grower;
   document.documentElement.classList.toggle('grower', grower);
@@ -1769,7 +1752,7 @@ function openLinked(fi, palm = -1, grower = HASH.get('grower') === '1') {
   if (['water', 'depth'].includes(HASH.get('mode'))) setMode(HASH.get('mode'));
   select(fi, palm);
   if (grower) $('#cardFold').focus({preventScroll: true});
-  if (fi >= 0 && HASH.get('shape') === '1') {
+  if (fi >= 0 && shape) {
     setPanel('card', true);
     shapePanel.open = true;
   }
@@ -1941,7 +1924,7 @@ async function forecast() {
 }
 
 /* ---------- start ---------- */
-window.twin = {map, S, CONFIG, select, setMode, schedule, flyTo};   // handy in the browser console while you build
+window.twin = {map, S, CONFIG, select, setMode, schedule, flyTo, openExample: fi => openLinked(fi, -1, true, true)};   // handy in the browser console while you build
 placeSide(); renderText();
 schedule();
 const fontsIn = Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 1500))]);

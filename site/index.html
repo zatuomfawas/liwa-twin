@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Liwa Twin | توأم ليوا</title>
-<meta name="description" content="Protect Al Dhafra’s groundwater. Liwa Twin uses satellite data to guide irrigation checks on date farms and well readings to track pumping after repairs.">
+<title>Liwa Twin | 3D irrigation map of Liwa · توأم ليوا</title>
+<meta name="description" content="Liwa Twin is a 3D map of date farms in Al Dhafra. Find where to check irrigation, plan field visits and compare well readings after a repair.">
 <meta name="theme-color" content="#12202a">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Liwa Twin">
 <meta property="og:title" content="Liwa Twin | توأم ليوا">
-<meta property="og:description" content="Protect Al Dhafra’s groundwater. Liwa Twin uses satellite data to guide irrigation checks on date farms and well readings to track pumping after repairs.">
-<meta property="og:image" content="og.png">
+<meta property="og:description" content="Liwa Twin is a 3D map of date farms in Al Dhafra. Find where to check irrigation, plan field visits and compare well readings after a repair.">
+<meta property="og:image" content="https://zatuomfawas.github.io/liwa-twin/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="توأم ليوا | Liwa Twin">
+<meta property="og:image:alt" content="Liwa Twin compares possible palms and estimated water loss on Farm 53 in Al Dhafra.">
 <meta property="og:locale" content="en_AE">
 <meta property="og:locale:alternate" content="ar_AE">
 <meta name="twitter:card" content="summary_large_image">
@@ -111,6 +111,7 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 #startFind #findQ{background:var(--night)}
 #startFind #findGo{background:var(--on-map);color:var(--night)}
 #exampleFarm{margin-inline-end:var(--s5);color:var(--palm)}
+html:not(.mapPending) #videoFallback{display:none}
 .mapPending :is(#enter,#findOpen,#story,#compass,#lang,#srcOpen){display:none}
 .introLinks{display:flex;flex-wrap:wrap;column-gap:var(--s4);margin-top:var(--s1)}
 .introLinks .link{color:var(--on-map)}
@@ -134,6 +135,13 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 @media (max-width:760px){.touring #nav,.touring #compass{display:none}}
 @media (max-width:360px){.introLinks{column-gap:var(--s3)}#effort dl{column-gap:var(--s2)}}
 html:not(.entered) #compass{display:none}
+@media (max-width:760px){
+  html:not(.entered) #nav a[data-to="impact"]{display:inline-flex}
+  html:not(.entered) #nav{gap:var(--s3);margin-inline:var(--s3) auto;white-space:nowrap}
+}
+@media (max-width:350px){
+  html:not(.entered) #nav{gap:var(--s1);margin-inline:var(--s1) auto}
+}
 #tourNext:disabled{opacity:.65;cursor:default}
 @media (max-width:360px){
   #mark{gap:var(--s2);white-space:nowrap}
@@ -483,10 +491,12 @@ html:not(.entered) #compass{display:none}
   .fold-x::before{transition:none}
 }
 </style>
+<link rel="stylesheet" href="compare.css">
 </head>
 <body>
 <div id="sky"></div>
 <div id="map"></div>
+<div id="survey" aria-hidden="true"><canvas class="terrain"></canvas></div>
 <div id="veil" aria-hidden="true"></div>
 <svg id="marks" aria-hidden="true"></svg>
 
@@ -495,6 +505,7 @@ html:not(.entered) #compass{display:none}
   <nav id="nav" aria-label="Pages">
     <a data-nav="navMap" aria-current="page">Map</a>
     <a data-nav="navOverview" data-to="overview" href="about.html#overview">What it is</a>
+    <a data-nav="navImpact" data-to="impact" href="about.html#impact">Impact</a>
     <a data-nav="navHow" data-to="how" href="about.html#how">How it works</a>
     <a data-nav="navProof" data-to="proof" href="about.html#proof">Proof</a>
     <a data-nav="navAct" data-to="act" href="about.html#act">Act</a>
@@ -511,7 +522,24 @@ html:not(.entered) #compass{display:none}
   <button id="sheetFold" class="fold-x" type="button" aria-expanded="true" aria-controls="p-ledger" hidden></button>
   <div class="page" id="p-intro">
     <div id="opening">
-      <h1 id="title" data-t="claim">Protect Al Dhafra’s water and nature.</h1>
+      <h1 id="title" data-t="claim">Protect Liwa’s groundwater.</h1>
+      <figure id="comparison" hidden>
+        <div class="model">
+          <canvas class="crowns" aria-hidden="true"></canvas>
+          <canvas class="water" aria-hidden="true"></canvas>
+          <span class="riseLabel" aria-hidden="true"></span>
+          <input type="range" min="0" max="100" value="45" dir="ltr" aria-describedby="splitSummary splitDetail">
+          <span class="divider" aria-hidden="true"><svg class="grip" viewBox="0 0 44 44"><path d="M18 16l-6 6 6 6m8-12 6 6-6 6"/></svg></span>
+          <button type="button" data-at="100" data-compare="splitPalms" dir="auto"></button>
+          <button type="button" data-at="0" data-compare="splitWater" dir="auto"></button>
+          <span class="hint" data-compare="splitHint" aria-hidden="true" dir="auto"></span>
+        </div>
+        <figcaption>
+          <span id="splitDetail" hidden></span>
+          <p class="finding" id="splitSummary"></p>
+          <a class="link" href="about.html#overview"><span data-compare="splitOpen"></span><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M1 10h17m-7-7 7 7-7 7"/></svg></a>
+        </figcaption>
+      </figure>
       <p id="subline" data-t="openSub"></p>
       <div id="paths">
         <button id="findOpen" class="btn" type="button" data-t="findBtn" disabled>Find my farm</button>
@@ -519,6 +547,7 @@ html:not(.entered) #compass{display:none}
       </div>
       <div class="introLinks">
         <button id="enter" class="link" type="button" data-t="exploreMap"></button>
+        <a class="link" id="videoFallback" href="demo.mp4" data-t="film">Watch the 42-second video</a>
         <button id="story" class="link" type="button" aria-keyshortcuts="p" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 0 11 6 1 12Z"/></svg><span data-t="story"></span></button>
       </div>
       <figure id="effort" hidden>
@@ -651,6 +680,10 @@ html:not(.entered) #compass{display:none}
       <option value="shifted" data-t="shifted"></option>
     </select></label>
     <p id="warning" role="status" data-t="boundaryWarning" hidden></p>
+    <label><span data-t="promptSource"></span><select name="promptSource">
+      <option value="noSource" data-t="noSource"></option><option value="mapPrompt" data-t="mapPrompt"></option>
+      <option value="otherPrompt" data-t="otherPrompt"></option>
+    </select></label>
     <label><span data-t="observation"></span><select name="observation">
       <option value="unknown" data-t="unknown"></option><option value="wetSoil" data-t="wetSoil"></option>
       <option value="growth" data-t="growth"></option><option value="equipment" data-t="equipment"></option>
@@ -670,9 +703,17 @@ html:not(.entered) #compass{display:none}
     <label><span data-t="meter0"></span><input name="meter0" type="number" min="0" step="any" inputmode="decimal"></label>
     <label><span data-t="date"></span><input name="date" type="date"></label>
     <label><span data-t="meter"></span><input name="meter" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label><span data-t="repair"></span><select name="repair">
+      <option value="unreported" data-t="unreported"></option><option value="fixedLine" data-t="fixedLine"></option>
+      <option value="fixedSchedule" data-t="fixedSchedule"></option>
+    </select></label>
     <label><span data-t="notes"></span><textarea name="notes" rows="3" maxlength="3000"></textarea></label>
     <label><span data-t="follow"></span><input name="follow" type="date"></label>
     <label><span data-t="meter2"></span><input name="meter2" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label><span data-t="conditions"></span><select name="conditions">
+      <option value="notChecked" data-t="notChecked"></option><option value="comparable" data-t="comparable"></option>
+      <option value="changedConditions" data-t="changedConditions"></option>
+    </select></label>
     <p id="usage" role="status"></p>
     <button type="button" id="report" class="link" data-t="report"></button>
     <button type="button" id="clearVisit" class="link" data-t="resetVisit"></button>
@@ -719,9 +760,18 @@ html:not(.entered) #compass{display:none}
 </script>
 <script src="shared.js"></script>
 <script src="selection.js"></script>
+<script src="compare.js"></script>
 <script>
 const mapData = Promise.all(['meta','farms'].map(name =>
   fetch('data/' + name + '.json').then(r => r.ok ? r.json() : null).catch(() => null)));
+// Read the palms and water grid once, sharing them with the 3D map.
+const palmFile = fetch('data/palms.bin').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+const cellFile = fetch('data/cells.json').then(r => r.ok ? r.json() : null).catch(() => null);
+const entry = new URLSearchParams(location.hash.slice(1));
+if (!['farm','palm','show','demo'].some(key => entry.has(key))) {
+  Promise.all([mapData, palmFile, cellFile]).then(([[meta,farms],bin,cells]) =>
+    prepareComparison(meta,farms,bin,cells)).catch(() => { /* The map still works without the preview. */ });
+}
 function openingResult(lang, plan) {
   const figure = document.getElementById('effort');
   figure.hidden = !plan;
@@ -750,6 +800,7 @@ function openingResult(lang, plan) {
   root.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelector('#title').textContent = t('claim');
   document.querySelector('#subline').textContent = t('openSub');
+  document.getElementById('videoFallback').textContent = t('film');
   const link = document.querySelector('#planOpen');
   link.textContent = t('planAction');
   link.href = 'about.html#planner&lang=' + lang + '&visits=' + (Number(params.get('visits')) || RULES.top);
@@ -766,6 +817,10 @@ function openingResult(lang, plan) {
     const notice = document.getElementById('notice');
     notice.textContent = t('mapOffline');
     notice.hidden = false;
+    const credit = document.createElement('a');
+    credit.href = 'about.html#sources&lang=' + root.lang;
+    credit.textContent = 'Meta · WRI (CC BY 4.0) · AWS · ' + t('sourcesBtn');
+    document.getElementById('creditShort').replaceChildren(credit);
   };
   function load(url, ready) {
     const script = document.createElement('script');

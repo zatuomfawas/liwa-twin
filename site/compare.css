@@ -1,0 +1,140 @@
+/* The opening and the working map share a viewport. Only the opening uses
+   this two-column layout. The search panel and 3D controls keep their size. */
+#survey{position:fixed;inset:0;overflow:hidden;background:var(--night);pointer-events:none}
+#survey::before{content:"";position:absolute;inset:0;background:url("pics/dunes.svg") center/cover;opacity:.115}
+.entered #survey,html:not(.entered) #marks{display:none}
+html:not(.entered) #sheet:has(#opening:not([hidden])){
+  inset-inline:var(--edge-x);width:auto;bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(--s2));
+  top:calc(var(--edge-t) + var(--tap) + var(--s2));max-height:none;
+  display:flex;flex-direction:column;justify-content:safe center;overflow-x:hidden;scrollbar-width:thin}
+html:not(.entered) #sheet>*{flex:none}
+#opening{width:min(100%,var(--band-max));margin-inline:auto;display:grid;
+  grid-template-columns:minmax(0,45fr) minmax(0,55fr);column-gap:var(--s6);align-content:center}
+#opening>:not(#comparison){grid-column:1;position:relative;z-index:1}
+#opening #title{align-self:end;max-width:10em;font-size:clamp(42px,5.25vw,80px)}
+#opening #subline{max-width:29em;font:400 clamp(18px,1.49vw,22px)/1.47 var(--text)}
+:lang(ar) #opening #subline{line-height:1.6}
+#effort{border-top:1px solid rgba(243,245,244,.3);padding-top:var(--s4)}
+#effort figcaption{max-width:33em}
+#effortLink{margin-top:var(--s1)}
+#story{color:var(--water-on-night)}
+#comparison{--split:45%;grid-row:1 / span 5;grid-column:2;min-width:0;position:relative;
+  margin:0;align-self:center;width:100%;max-width:min(100%,84vh);justify-self:center}
+#comparison .model{aspect-ratio:1000/660;position:relative;direction:ltr;isolation:isolate}
+#comparison canvas{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+#survey .terrain{position:absolute;opacity:.86;mask-image:radial-gradient(ellipse closest-side,#000 25%,transparent)}
+#comparison .riseLabel{position:absolute;top:4%;left:var(--x);height:calc(var(--y) - 4%);transform:translateX(-50%);pointer-events:none;
+  color:var(--water-on-night);font:400 clamp(21px,2.1vw,32px)/1 var(--display);font-variant-numeric:tabular-nums}
+#comparison .riseLabel::after{content:"";position:absolute;inset:1.18em 0 0 50%;width:1px;background:var(--on-map)}
+#comparison .riseLabel::before{content:"";position:absolute;bottom:0;width:100%;height:5px;left:0;
+  border:1px solid var(--on-map);border-bottom:0;box-shadow:0 -1px 1px var(--night)}
+#comparison .crowns{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#comparison .water{clip-path:inset(0 0 0 var(--split))}
+#comparison .divider{position:absolute;width:2px;top:7%;bottom:8%;left:clamp(22px,var(--split),calc(100% - 22px));background:var(--on-map);
+  transform:translateX(-1px);box-shadow:1px 0 2px #10202b;pointer-events:none}
+#comparison .grip{display:block;position:absolute;width:var(--tap);height:var(--tap);background:var(--on-map);border-radius:50%;
+  top:52%;left:1px;transform:translate(-50%,-50%);stroke:var(--night);stroke-width:1.8;fill:none}
+#comparison input{position:absolute;left:0;top:4%;width:100%;height:92%;
+  margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y;appearance:none}
+#comparison input::-webkit-slider-thumb{appearance:none;width:1px;height:var(--tap)}
+#comparison input::-moz-range-thumb{width:1px;height:var(--tap);border:none}
+#comparison input:focus-visible+.divider .grip{outline:3px solid var(--palm);outline-offset:4px}
+#comparison input:hover+.divider .grip{background:var(--water-on-night)}
+#comparison .model button{position:absolute;min-height:var(--tap);font:400 var(--t-read)/1.25 var(--text);
+  text-underline-offset:5px;text-shadow:0 1px 3px var(--night)}
+#comparison .model button:focus-visible{outline-color:var(--palm)}
+#comparison .model button:hover{text-decoration:underline}
+#comparison [data-at="100"]{left:3%;top:10%;color:var(--palm)}
+#comparison [data-at="0"]{right:3%;bottom:10%;color:var(--water-on-night)}
+#comparison .model button::before{content:"";display:inline-block;vertical-align:middle;margin-inline-end:var(--s2);height:9px;width:9px;background:currentColor}
+#comparison [data-at="100"]::before{border-radius:50%}
+#comparison figcaption{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;
+  column-gap:var(--s4);border-top:1px solid rgba(243,245,244,.32);padding-top:var(--s3)}
+#comparison .finding{flex:1 1 15em;font-size:var(--t-read);line-height:var(--l-read);text-wrap:pretty}
+#comparison .finding b{color:var(--water-on-night)}
+#comparison a{display:inline-flex;align-items:center;gap:var(--s2);color:var(--on-map);font-size:var(--t-body)}
+#comparison a svg{height:18px;width:18px;fill:none;stroke:currentColor;stroke-width:1.5}
+[dir=rtl] #comparison a svg{transform:scaleX(-1)}
+#comparison .hint{position:absolute;bottom:1.5%;width:100%;text-align:center;font-size:var(--t-label);color:var(--on-map-2);pointer-events:none}
+#comparison :is(input:focus,button:focus)~.hint{visibility:hidden}
+#comparison input:active+.divider .grip{background:var(--palm)}
+@media(min-width:761px){
+  #opening{align-items:start}
+  #opening #paths{width:100%}
+  #opening #effort{width:100%}
+  #opening #subline{margin-top:var(--s4)}
+  html:not(.entered) #about{max-width:100%!important}
+}
+@media(min-width:761px) and (max-width:1060px){
+  #opening{gap:0 var(--s5)}
+  #opening #title{font-size:clamp(38px,5vw,52px)}
+  #opening #subline{font-size:var(--t-read)}
+  #comparison .model button{font-size:var(--t-body)}
+  #comparison .finding{font-size:var(--t-body);line-height:var(--l-body)}
+}
+@media(min-width:761px) and (max-height:790px){
+  #opening #title{font-size:min(5vw,56px)}
+  #opening #subline{font-size:var(--t-read);margin-top:var(--s3)}
+  #opening #effort{margin-top:var(--s2);padding-top:var(--s3)}
+  #comparison{max-width:78vh}
+  #comparison .finding{font-size:var(--t-body);line-height:var(--l-body)}
+}
+@media(max-width:760px){
+  #opening{display:flex;flex-direction:column;max-width:32em}
+  #opening #title{order:-2;align-self:start;font-size:min(10vw,44px);max-width:100%;line-height:1.08}
+  #opening #subline{font-size:var(--t-body);line-height:var(--l-body);margin-top:var(--s2)}
+  #opening #paths{margin-top:var(--s3)}
+  #comparison{max-width:420px;order:-1;margin-block:var(--s2) 0}
+  #comparison .model{max-width:min(100%,47svh);margin:auto}
+  #comparison .model button{font-size:var(--t-body);line-height:var(--l-body);max-width:43%;text-wrap:balance}
+  #comparison .model [data-at="100"]{top:0;left:0;text-align:left}
+  #comparison .model [data-at="0"]{bottom:0;right:0;text-align:right}
+  #comparison .finding{font-size:var(--t-body);line-height:var(--l-body);margin:0}
+  #comparison .hint{display:none}
+  #comparison .grip{width:34px;height:34px}
+  #comparison figcaption{padding-top:var(--s1);column-gap:var(--s2);flex-wrap:nowrap;border:0}
+  #comparison a{white-space:nowrap;gap:var(--s1);line-height:1.25}
+  #comparison a svg{width:14px}
+  #comparison .model button::before{width:7px;height:7px;margin-inline-end:var(--s1)}
+  #opening #effort{margin-top:var(--s1);padding-top:var(--s2)}
+  html:not(.entered) #about{display:none}
+  html:not(.entered) #sheet:has(#opening:not([hidden])){top:calc(var(--edge-t) + var(--tap) + var(--s1))}
+}
+@media(max-height:640px){
+  #opening #title{font-size:var(--t-head)}
+  #opening #subline{font-size:var(--t-body)}
+  #comparison .model{max-width:min(100%,54svh)}
+  #comparison .hint{display:none}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #opening{display:grid;grid-template-columns:55fr 45fr;gap:0 var(--s4)}
+  #opening #title{font-size:var(--t-name)}
+  #comparison{order:0;max-width:100%}
+  #comparison .model{margin-inline:auto}
+  #comparison .model button{display:none}
+}
+
+#p-intro :focus-visible{outline-color:var(--palm)}
+#comparison [aria-pressed=true]{font-weight:700;text-decoration:underline}
+#opening:has(#comparison[hidden]){display:block}
+#opening:has(#comparison[hidden]) #subline{max-width:29em}
+
+@media(max-width:760px) and (max-height:790px){
+  #opening #title{font-size:var(--t-head)}
+  #comparison .model{max-width:min(100%,43svh)}
+  #opening #effort dl{margin-top:var(--s2);row-gap:var(--s1)}
+  #opening #effortLink{margin-top:0}
+}
+@media(max-width:760px) and (max-height:700px){
+  #opening #effort dl,#opening #effort figcaption{display:none}
+  #opening #briefEffort{display:block}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #opening #effort{display:none}
+  #comparison figcaption{flex-wrap:nowrap}
+  #comparison .grip{width:30px;height:30px}
+}
+@media(min-width:761px) and (max-height:700px){
+  #opening #effort dl,#opening #effort figcaption{display:none}
+  #opening #briefEffort{display:block}
+}

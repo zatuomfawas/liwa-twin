@@ -10,8 +10,8 @@ Use the published challenge and submission requirements to decide what to show.
 
 - The [Environment brief](https://tatweerhackathon.com/hackathon) asks teams to show what is at risk,
   why it matters and evidence of reduced harm. Show one local problem through both users.
-  Open **What it is** for the [local groundwater evidence](https://www.ead.gov.ae/-/media/Project/EAD/EAD/Biodiversity/ADSOE-2024.pdf#page=48)
-  and switch between **For growers** and **For field teams**. Show why the northeast of
+  Open **Impact** for the [local groundwater evidence](https://www.ead.gov.ae/-/media/Project/EAD/EAD/Biodiversity/ADSOE-2024.pdf#page=48)
+  and switch between **For growers** and **For field teams** in **What it is**. Show why the northeast of
   Farm 53 stands out and why a team choosing the ten largest farms would miss it.
   Explain how a grower might distinguish a leak from
   [irrigation to flush salts](https://www.fao.org/4/T0667E/t0667e0b.htm). Keep the modeled comparison
@@ -28,6 +28,14 @@ Use the published challenge and submission requirements to decide what to show.
   Al Dhafra could use the twin (farm owners, and agencies such as EAD or ADAFSA) and what they could do
   with it. Never say or imply that any agency uses, supports or endorses it.
 
+## The first 20 seconds
+
+Start with the [working map](https://zatuomfawas.github.io/liwa-twin/#lang=en) and move the divider across Farm 53.
+
+> If you had ten visits for 303 farm sites, would you pick the ten largest? You’d miss this farm. Liwa Twin shows a grower where to check the irrigation lines and helps a team decide which farms to visit. Only the well meter can tell us whether pumping fell.
+
+The [English submission](submission.md) and [reviewer feedback](feedback.md) cover the written entry.
+
 ## The 3-minute script
 
 The twin does the showing. Talk over it and keep your hands off the keyboard except where it says.
@@ -37,14 +45,14 @@ The words are a guide: say them in your own way.
 | --- | --- | --- |
 | 0:00 | Opening | “Groundwater sustains Liwa’s date farms and wildlife in remote parts of Abu Dhabi. Overpumping can make it saltier. Liwa Twin helps growers find where a repair could keep more water underground.” |
 | 0:15 | Find my farm → Try Farm 53 | “We compare annual water loss to air with an assumed 50 cubic metres per detected palm. Here the gap per hectare is higher than at all 40 sites with the closest palm densities.” |
-| 0:35 | Show the area on the boundary map | “The northeast stands out. Estimated water loss there was 19% above this site’s average in 2025. Other crops or wet soil could explain it. The grower can check this area and confirm whether the outline matches the irrigated plot.” |
+| 0:35 | Show the area on the boundary map | “The northeast showed 19% higher estimated loss to air in 2025. That gives the grower 3.78 hectares to check first on a 13.91 hectare farm. Wet soil or other crops could explain it.” |
 | 1:00 | Track meter readings | “Extra irrigation can flush salts away from roots. We ask the grower before making changes. If they fix a leak, three readings on a well meter serving just this plot can show whether daily pumping fell. Weather and crops matter too. We have yet to verify savings.” |
 | 1:25 | Plan inspections across Liwa → By farm size → By water gap | “With ten visits, choosing by size covers 33% of the modeled gap. Liwa Twin covers 38.9%. Farm 53 moves from seventeenth by size to sixth by gap. Farm 146 is nearly four times larger but has a smaller gap.” |
 | 1:55 | Proof | “Of 397 mapped sites, 303 have full water coverage. Our detections differ from eight earlier hand counts by 31% on average. Our regional water estimates are 69% higher than WaPOR’s. We show these uncertainties because the satellite can only suggest where to investigate.” |
 | 2:25 | Plan visits → Test the shortlist in the field | “Ranking by the gap naturally maximizes coverage. The real test is whether each visit finds more irrigation issues. Five farms appear on both lists, so 15 visits test both strategies. Give inspectors the same questions, without the rankings. Count only checks with confirmed outlines and completed outcomes.” |
 | 2:50 | Switch to Arabic | “Growers can do this in Arabic or English on a phone. Our test of success is whether a confirmed repair leads to less pumping under comparable conditions.” |
 
-For a short slot, choose **Watch demo** or open `index.html#demo=1&lang=en`. Pause on Farm 53, then show the team how to print a field sheet. The model ranks sites by its own metric. The field test is whether the new list finds more actionable issues per visit.
+For a short slot, [play the 42-second video](https://zatuomfawas.github.io/liwa-twin/demo.mp4), choose **Watch the 3D demo** or open `index.html#demo=1&lang=en`. Pause on Farm 53, then show the team how to print a field sheet. The model ranks sites by its own metric. The field test is whether the new list finds more actionable issues per visit.
 
 ## Questions to expect, and honest answers
 
@@ -53,6 +61,10 @@ Invite the judges to test a claim on screen.
 - **“Does your ranking depend on one assumption?”** Open **How it works** and change 50 to
   140 m³ per palm per year. Farm 53 moves from sixth to fifth. Show how all five assumptions
   affect the shortlist. The exact ranks change, but the same ten sites stay on the list.
+- **“Has anyone reduced pumping?”** No grower has acted on a recommendation yet.
+  Open [Impact](https://zatuomfawas.github.io/liwa-twin/about.html#impact&lang=en) and show the manager’s comment
+  about faster routine checks. The suggested areas span 28% of the mapped land on the 49 qualifying
+  sites. We still need to time the checks and compare well readings after a confirmed repair.
 - **“Have you saved six visits?”** The model takes ten visits to cover 38.9% of the gap.
   Starting with the largest farms takes sixteen to reach that share. To learn whether this
   leads to more confirmed issues per visit, print the combined field checklist and test both

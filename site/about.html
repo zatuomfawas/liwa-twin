@@ -65,7 +65,7 @@
 .coverActions .btn{flex:1;justify-content:center;min-height:calc(var(--tap) + var(--s1));text-decoration:none;text-align:center;font:400 var(--t-body)/1.3 var(--text);text-shadow:none;padding-inline:var(--s2)}
 #coverPlan{color:var(--on-map);background:rgba(11,20,27,.62);box-shadow:inset 0 0 0 1px currentColor}
 #go{background:var(--on-map);color:var(--night)}
-.coverMore{display:flex;gap:var(--s5);align-items:center}
+.coverMore{display:flex;gap:0 var(--s5);align-items:center;flex-wrap:wrap}
 .coverMore a{color:var(--on-map)}
 @media (hover:hover) and (pointer:fine){#go:hover,#coverPlan:hover{box-shadow:inset 0 -3px 0 var(--palm)}}
 #picCap{max-width:64em;margin-inline-start:auto;margin-top:var(--s5);font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--on-map-2);text-align:end;text-wrap:pretty}
@@ -190,17 +190,53 @@
 .overviewActions .btn{width:auto;background:var(--night);color:var(--on-map);text-decoration:none}
 .overviewActions .btn:hover{box-shadow:inset 0 -2px 0 var(--palm)}
 .overviewActions a{font-size:var(--t-body)}
-.overviewImpact{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5) calc(var(--s6)*1.5);
-  margin-top:var(--s3);border-top:1px solid var(--rule);padding-top:var(--s6)}
-.overviewImpact>div{display:flex;flex-direction:column}
-.overviewImpact p{margin-top:var(--s2);max-width:30em}
-.overviewImpact p.cap{margin-top:auto;padding-top:var(--s2)}
-.overviewImpact a{display:inline-flex;align-items:center;min-height:var(--tap)}
-#field{scroll-margin-top:calc(var(--tap) * 2 + var(--s3))}
+/* First inspection areas. The outlines are north up in either interface.
+   Each outline is fitted to its own space. Only the highlights compare area within a site. */
+#impact{background-image:url("pics/dunes.svg");background-size:1440px auto;background-blend-mode:soft-light}
+#impact .bin,#impactResult{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s6) calc(var(--s6)*2)}
+#impact .bin{padding-block:calc(var(--s6)*2)}
+#impact h2{max-width:14em;font-size:clamp(40px,4.25vw,64px)}
+#impact .protect h3{margin-top:var(--s5)}
+#impact h3+p,#focusNote{margin-top:var(--s2);max-width:32em}
+#impact .protect .cap{margin-top:var(--s1)}
+#impact :is(b,#verified){color:var(--water-on-night)}
+#manager{margin:var(--s5) 0 0;padding-top:var(--s5);border-top:1px solid var(--rule)}
+#manager blockquote{margin:0;font:300 var(--t-name)/1.4 var(--display);text-wrap:balance}
+:lang(ar) #manager blockquote{font:400 var(--t-read)/var(--l-read) var(--text)}
+#impact #manager figcaption{margin-top:var(--s2)}
+#impact #areaComparison{margin-top:var(--s2)}
+#focusSites{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:var(--s3)}
+#focusSites button{display:grid;place-items:center;scroll-margin-block:calc(var(--tap)*2 + var(--s4));min-height:var(--tap);aspect-ratio:1.45;width:100%;border:1px solid transparent}
+#focusSites button[aria-pressed=true]{background:rgba(146,230,242,.09);border-color:var(--water-on-night)}
+#focusSites button:hover{border-color:var(--on-map)}
+#focusSites svg{display:block;width:96%;max-height:58px;pointer-events:none;direction:ltr}
+#focusSites .plot{fill:#354a54;stroke:#a9b4bb;stroke-width:1;vector-effect:non-scaling-stroke}
+#focusSites .first{fill:var(--water-on-night)}
+.focusFooter,.impactActions{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s5)}
+.focusFooter{margin-top:var(--s4);justify-content:space-between;column-gap:var(--s2)}
+#focusSite{font:400 var(--t-read)/1.3 var(--text);color:var(--on-map);background:var(--night);border:1px solid var(--on-map-2);
+  min-height:var(--tap);border-radius:0;padding-inline:var(--s3);max-width:100%}
+#focusNote{font:400 var(--t-body)/var(--l-body) var(--text)}
+#impact .more,#impact .link{font-size:var(--t-body)}
+#impact .more{margin-top:0}
+#impact .more p{max-width:36em}
+#impactResult{grid-column:1 / -1;border-top:1px solid var(--rule);padding-top:var(--s5)}
+#impact .bin:has(#firstPass[hidden]) #impactResult{grid-column:auto;display:block;padding:0;border:0}
+#firstPass[hidden]+#impactResult #verified{margin-top:var(--s5)}
+.impactActions{margin-top:var(--s1)}
+@media(max-width:950px){
+  #impact .bin,#impactResult{grid-template-columns:minmax(0,1fr);row-gap:var(--s5)}
+  #impact .bin{max-width:calc(32em + var(--band-x)*2);padding-block:var(--s6)}
+  #firstPass{border-top:1px solid var(--rule);padding-top:var(--s5)}
+  #impactResult{row-gap:var(--s3)}
+}
+@media(max-width:350px){
+  #focusSites{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+#field,#feedback,#calculation{scroll-margin-top:calc(var(--tap) * 2 + var(--s3))}
 @media (max-width:950px){
   #overview .bin{grid-template-columns:minmax(0,1fr);max-width:calc(32em + var(--band-x) * 2);row-gap:var(--s4)}
   #overviewVisual{grid-column:auto;grid-row:auto}
-  .overviewImpact{grid-template-columns:minmax(0,1fr);gap:var(--s4);padding-top:var(--s5)}
   #overviewSwitch{margin-top:var(--s3)}
   .mapHeading,.mapFoot{padding:var(--s3) var(--s4)}
   .mapHeading{font-size:var(--t-read)}
@@ -416,6 +452,7 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 :lang(ar) #heard blockquote p{font:400 var(--t-name)/1.7 var(--text)}
 #heard footer{margin-top:var(--s2);font:400 var(--t-body)/var(--l-body) var(--text);color:var(--ink-2)}
 #heard .changed{margin-top:var(--s3);font:400 var(--t-body)/var(--l-body) var(--text)}
+#heard .link{color:var(--water-on-night);font-size:var(--t-body)}
 
 /* The planner uses the same survey paper, water ink and site boundaries as the map. */
 #planner{scroll-margin-top:calc(var(--tap) * 2 + var(--s5))}
@@ -467,6 +504,8 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 #caseLink,#areaLink,#extraSites a{display:inline-flex;align-items:center;min-height:var(--tap);margin-inline-end:var(--s4)}
 #caseLink{font-weight:700}
 #outcomes{padding-block:var(--s3);border-block:1px solid var(--rule)}
+#outcomes h4{margin:var(--s4) 0 var(--s2);font:700 var(--t-body)/var(--l-body) var(--text)}
+#outcomes a{color:var(--water-ink);text-underline-offset:3px}
 #outcomes div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:var(--s2)}
 #fieldSheet{display:none}
 @media(max-width:900px){
@@ -596,6 +635,7 @@ html{scroll-behavior:smooth}
   <nav id="nav" aria-label="Pages">
     <a data-nav="navMap" data-to="map" href="index.html">Map</a>
     <a data-nav="navOverview" data-to="overview" href="#overview">What it is</a>
+    <a data-nav="navImpact" data-to="impact" href="#impact">Impact</a>
     <a data-nav="navHow" data-to="how" href="#how">How it works</a>
     <a data-nav="navProof" data-to="proof" href="#proof">Proof</a>
     <a data-nav="navAct" data-to="act" href="#act">Act</a>
@@ -616,8 +656,11 @@ html{scroll-behavior:smooth}
         <a class="btn" id="coverPlan" href="#planner" data-t="planAction"></a>
       </div>
       <div class="coverMore">
+        <a class="link" href="demo.mp4" data-t="film"></a>
         <a class="link" id="coverDemo" href="index.html#demo=1" data-t="story"></a>
         <a class="link" id="coverOverview" href="#overview" data-t="navOverview"></a>
+        <a class="link" id="coverImpact" href="#impact" data-t="impactLink"></a>
+        <a class="link" id="coverVoices" href="#feedback" data-t="userLink"></a>
       </div>
     </div>
     <div class="wrap"><figure id="strip" hidden></figure><p id="picCap"></p></div>
@@ -667,21 +710,52 @@ html{scroll-behavior:smooth}
           <a class="link" id="overviewProof" href="#proof" data-t="seeProof"></a>
         </div>
       </div>
-      <div class="overviewImpact">
-        <div>
-          <h3 data-t="groundwaterH"></h3>
-          <p data-t="overviewUse"></p>
-          <p class="cap"><a data-t="groundwaterSource" href="https://www.ead.gov.ae/-/media/Project/EAD/EAD/Biodiversity/ADSOE-2024.pdf#page=48"></a></p>
+    </div>
+  </section>
+
+  <section id="impact" class="band night" aria-labelledby="impactH">
+    <div class="bin wrap">
+      <div class="protect">
+        <h2 id="impactH" data-t="impactH" tabindex="-1"></h2>
+        <h3 data-t="groundwaterH"></h3>
+        <p data-t="overviewUse"></p>
+        <p class="cap"><a data-t="groundwaterSource" href="https://www.ead.gov.ae/-/media/Project/EAD/EAD/Biodiversity/ADSOE-2024.pdf#page=48"></a></p>
+        <h3 data-t="soilH"></h3>
+        <p data-t="soilReason"></p>
+        <p class="cap"><a data-t="soilSource" href="https://www.fao.org/4/T0667E/t0667e0b.htm"></a></p>
+        <figure id="manager">
+          <blockquote data-t="managerQuote"></blockquote>
+          <figcaption class="cap" data-t="managerAttribution"></figcaption>
+        </figure>
+      </div>
+      <div id="firstPass" hidden>
+        <h3 id="scopeHLabel" data-t="scopeH"></h3>
+        <p id="areaComparison" class="take"></p>
+        <p id="scopeHint" class="cap" data-t="scopeHint"></p>
+        <div id="focusSites" role="group" aria-labelledby="scopeHLabel" aria-describedby="scopeHint"></div>
+        <div class="focusFooter">
+          <label for="focusSite" class="vh" data-t="chooseFocus"></label>
+          <select id="focusSite"></select>
+          <a class="link" id="focusOpen" href="index.html"></a>
         </div>
-        <div>
-          <h3 data-t="soilH"></h3>
-          <p data-t="soilReason"></p>
-          <p class="cap"><a data-t="soilSource" href="https://www.fao.org/4/T0667E/t0667e0b.htm"></a></p>
-        </div>
+        <p id="focusNote" aria-live="polite"></p>
+        <details class="more">
+          <summary data-t="scopeMethod"></summary>
+          <p id="scopeRule"></p>
+          <p data-t="scopeLimits"></p>
+        </details>
+      </div>
+      <div id="impactResult">
         <div>
           <h3 data-t="pumpingH"></h3>
           <p data-t="pumpingReason"></p>
-          <p class="cap"><a id="pumpingLink" href="#field" data-t="pumpingLink"></a></p>
+        </div>
+        <div>
+          <p id="verified" data-t="impactStatus"></p>
+          <div class="impactActions">
+            <a class="link" id="focusRecord" href="index.html" hidden></a>
+            <a class="link" id="pumpingLink" href="#field" data-t="pumpingLink"></a>
+          </div>
         </div>
       </div>
     </div>
@@ -747,7 +821,9 @@ html{scroll-behavior:smooth}
           </div>
         </div>
       </div>
-      <div class="block"><h3 data-t="heardH"></h3><ul id="heard"></ul><p class="cap" data-t="heardNote"></p></div>
+      <div class="block" id="feedback"><h3 data-t="heardH"></h3><ul id="heard"></ul><p class="cap" data-t="heardNote"></p>
+        <a class="link" id="proofImpact" href="#impact" data-t="managerLink"></a>
+      </div>
     </div>
   </section>
 

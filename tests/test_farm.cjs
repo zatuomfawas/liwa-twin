@@ -6,8 +6,8 @@ const farms = require('../site/data/farms.json');
 const cells = require('../site/data/cells.json');
 const source = fs.readFileSync(require.resolve('../site/shared.js'), 'utf8');
 const {depthMmOf, similarRank, inspectionPlan, median, inspectionCheck, checkSection, confidence,
-  meterPeriods, meterText, fieldResults, words, TX} = vm.runInNewContext(source +
-  '\n({depthMmOf, similarRank, inspectionPlan, median, inspectionCheck, checkSection, confidence, meterPeriods, meterText, fieldResults, words, TX})');
+  firstCheckArea, inspectionFootprint, meterPeriods, meterText, repairComparison, repairText, fieldResults, words, TX} = vm.runInNewContext(source +
+  '\n({depthMmOf, similarRank, inspectionPlan, median, inspectionCheck, checkSection, confidence, firstCheckArea, inspectionFootprint, meterPeriods, meterText, repairComparison, repairText, fieldResults, words, TX})');
 
 farms.forEach(f => { f.depth = depthMmOf(f); });
 const med = median(farms.map(f => f.depth));
@@ -29,6 +29,8 @@ for (const lang of ['en', 'ar']) {
   const t = words(lang), check = inspectionCheck(f, cells, med, t);
   for (const key of ['navOverview', 'overviewH', 'overviewLead', 'overviewProblem', 'overviewUse',
     'groundwaterH', 'groundwaterSource', 'soilH', 'soilReason', 'soilSource', 'pumpingH', 'pumpingReason', 'pumpingLink',
+    'navImpact','impactLink','impactH','scopeH','scopeCoverage','scopeHint','chooseFocus','focusNote','scopeMethod',
+    'scopeEligible','scopeLimits','managerLink','managerQuote','managerAttribution','impactStatus','recordFarm',
     'overviewFinding', 'overviewVerify', 'overviewKey', 'overviewOpen', 'overviewNorth']) assert.ok(TX[lang][key]);
   const finding = t('overviewFinding', {year: 2025, id: f.id, side: t(check.section.side), p: check.section.p});
   assert.ok(finding.includes(t('ne')) && finding.includes('19') && finding.includes('53'));
@@ -41,6 +43,27 @@ assert.equal(checkSection({...f, beyond_m3: 0}, cells), null);
 assert.equal(checkSection({...f, valid_pixels: f.valid_pixels - 1}, cells), null);
 const constant = {...cells, farms: {[f.id]: cells.farms[f.id].map(([x,y]) => [x,y,100])}};
 assert.equal(checkSection(f, constant), null);
+
+// Irregular sites can have substantially more or less than a quarter of
+// their area inside a suggested quadrant. A rectangular outline is exact.
+const [w,s,e,n] = f.bbox;
+const box = [[w,s],[w,n],[e,n],[e,s]];
+assert.ok(Math.abs(firstCheckArea({...f,outline:box},cells).ha - f.area_ha/4) < 1e-8);
+assert.equal(firstCheckArea({...f,outline:[]},cells),null);
+assert.equal(firstCheckArea({...f,outline:box.slice(0,2)},cells),null);
+assert.equal(firstCheckArea(f,constant),null);
+assert.equal(inspectionFootprint(farms,null),null);
+const footprint = inspectionFootprint(farms,cells);
+assert.equal(footprint.sites.length,49);
+assert.equal(firstCheckArea(f,cells).ha.toFixed(2),'3.78');
+assert.equal(footprint.first.toFixed(1),'184.7');
+assert.equal(footprint.whole.toFixed(1),'659.9');
+assert.equal(Math.round(footprint.share),28);
+for (const {farm,section,polygon,ha} of footprint.sites) {
+  assert.ok(ha > 0 && ha <= farm.area_ha && farm.eta_m3 != null);
+  const [w,s,e,n] = section.box;
+  assert.ok(polygon.every(([x,y]) => x>=w && x<=e && y>=s && y<=n));
+}
 
 for (const site of farms) {
   const sector = checkSection(site, cells);
@@ -124,4 +147,42 @@ assert.equal(wells.paired, 3);
 assert.equal(wells.lower, 2);
 assert.equal(wells.wellPaired, 2);
 assert.equal(wells.wellLower, 1);
-console.log('Checked bilingual farm prompts, map sections, meter periods and overlapping inspection lists.');
+assert.equal(wells.repairs.length, 0);
+const repaired = {...well,promptSource:'mapPrompt',repair:'fixedLine',conditions:'comparable',notes:'private'};
+const comparison = record => repairComparison(record, meterPeriods(record,today));
+assert.equal(comparison(repaired).days,5);
+assert.equal(comparison(repaired).difference,10); // 50 m³ at the earlier rate, 40 m³ metered.
+assert.equal(comparison({...repaired,repair:'fixedSchedule',meter2:'660'}).difference,-10);
+assert.equal(comparison({...repaired,meter2:'650'}).difference,0);
+for (const change of [{boundary:'merged'},{boundary:'unchecked'},{result:'clear'},{result:'revisit'},
+  {meterSource:'sharedWell'},{meterSource:'otherWater'},{meterSource:'unconfirmed'},{repair:'unreported'},
+  {conditions:'notChecked'},{conditions:'changedConditions'},{baseline:'',meter0:''},{meter2:''},{meter2:'590'}]) {
+  assert.equal(comparison({...repaired,...change}),null);
+}
+records.set(common,repaired);
+records.set(plan.example,{...repaired,meterSource:'sharedWell'});
+const after = fieldResults(plan,site => records.get(site),today);
+assert.equal(after.repairs.length,1);
+assert.equal(after.repairs[0].id,common.id);
+assert.equal(after.repairs[0].difference,10);
+assert.equal(after.repairs[0].prompt,'mapPrompt');
+for (const promptSource of [undefined,'otherPrompt','unrecognized']) {
+  const result = fieldResults(plan,site => site === common && {...repaired,promptSource},today);
+  assert.equal(result.repairs[0].prompt,promptSource === 'otherPrompt' ? 'otherPrompt' : 'noSource');
+}
+assert.ok(!('notes' in after.repairs[0]));
+for (const lang of ['en','ar']) {
+  const t = words(lang);
+  for (const key of ['promptSource','mapPrompt','otherPrompt','noSource','repair','unreported','fixedLine','fixedSchedule','conditions','notChecked','comparable',
+    'changedConditions','repairH','repairEmpty','pumpedLess','pumpedMore','pumpedSame','repairLimit']) assert.ok(TX[lang][key]);
+  assert.match(repairText(lang,{days:1,difference:0}), lang === 'ar' ? /يوم واحد/ : /1 day after/);
+  assert.match(repairText(lang,{days:2,difference:0}), lang === 'ar' ? /يومين/ : /2 days after/);
+  for (const [meter2,key] of [['640','pumpedLess'],['650','pumpedSame'],['660','pumpedMore']]) {
+    const r = {...repaired,meter2}, effect = comparison(r), num = new Intl.NumberFormat(lang);
+    const summary = meterText(lang,meterPeriods(r,today),'wellOnly',effect);
+    assert.equal(repairText(lang,effect), t(key,{period:num.format(5) + (lang==='ar' ? ' أيام' : ' days'),v:num.format(Math.abs(effect.difference))}));
+    assert.ok(summary.includes(repairText(lang,effect)) && summary.includes(t('repairLimit')));
+    assert.doesNotMatch(summary, /undefined|NaN|\{\w+\}/);
+  }
+}
+console.log('Checked bilingual farm prompts, 49 clipped inspection areas, meter periods, recorded actions and overlapping lists.');

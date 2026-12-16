@@ -1,24 +1,21 @@
 # Liwa Twin
 
-Liwa Twin helps protect Al Dhafra’s groundwater by showing date growers in Liwa where to check
-for irrigation problems. Satellite estimates guide the visit. A grower can record a leak or
-explain why extra water is needed, then use well readings to check whether pumping fell after a repair.
+**A 3D map for protecting groundwater on Liwa’s date farms.** Growers can find where to check irrigation and record how much they pump. Field teams can choose which farms to visit, print a checklist and compare results. The map runs in English and Arabic on phones and desktops.
 
-- **What it is** at `about.html#overview&lang=en` shows two decisions about Farm 53. **For growers**
-  highlights the northeast, where estimated loss to air was 19% above the farm average.
-  **For field teams** shows why the farm makes the first ten visits despite ranking 17th by area.
-- **How it works** at `about.html#how&lang=en` lets you change assumed water use per palm.
-  Watch the modeled gap and rank change while the inspection plan stays fixed.
-- **Find my farm** opens a search. Choose **Try Farm 53** to see a peer comparison, a suggested
-  area to inspect and the meter record. The example uses actual map data and leaves the form blank.
-- **Plan inspections** compares the same ten visits. Liwa Twin covers 38.9% of the modeled gap
-  between annual loss to air and assumed palm use. Choosing the largest sites covers 33.0%.
-  This measures coverage of a model. Groundwater withdrawals and savings still need field evidence.
-- **Watch demo** follows Farm 53 from the comparison to the field check. It ranks 17th by area
-  and sixth by modeled gap. It stays in the top ten under all five palm-use assumptions tested.
+[**Open the working MVP**](https://zatuomfawas.github.io/liwa-twin/#lang=en) · [**Watch the 42-second walkthrough**](https://zatuomfawas.github.io/liwa-twin/demo.mp4) · [**Explore water impact**](https://zatuomfawas.github.io/liwa-twin/about.html#impact&lang=en) · [**Read the submission**](docs/submission.md) · [**See user feedback**](docs/feedback.md)
 
-Tatweer Hackathon Edition 2, Track 1: Environment. The step-by-step build guide is the team doc
-"Liwa Twin: build guide"; this repo is the code it walks you through.
+[![Liwa Twin compares palms and annual water loss on Farm 53](site/og.png)](https://zatuomfawas.github.io/liwa-twin/#lang=en)
+
+## Try one decision in a minute
+
+1. **Find a place to check.** Drag the divider on the [opening map](https://zatuomfawas.github.io/liwa-twin/#lang=en) to compare 765 possible palms with 2025 water loss on Farm 53. The northeast was 19% above the farm average. [Open the farm](https://zatuomfawas.github.io/liwa-twin/#lang=en&farm=53&grower=1&shape=1) to see the area and record a visit.
+2. **Choose ten visits.** [Compare inspection lists](https://zatuomfawas.github.io/liwa-twin/about.html#planner&lang=en&visits=10). Farm 53 ranks 17th by size and sixth by modeled gap. Choosing by gap covers 38.9% of the total estimated gap in ten visits. Choosing by size covers 33%.
+3. **Challenge the assumption.** [Change water use per palm](https://zatuomfawas.github.io/liwa-twin/about.html#calculation&lang=en). The example reranks the sites while your visit plan stays fixed.
+4. **Check the outcome.** [Print a field comparison](https://zatuomfawas.github.io/liwa-twin/about.html#field&lang=en&visits=10). Both strategies together cover 15 distinct sites. Field visits confirm problems. Well readings before and after a repair can establish whether pumping fell.
+
+[Follow the guided 3D tour](https://zatuomfawas.github.io/liwa-twin/#demo=1&lang=en) · [افتح الخريطة بالعربية](https://zatuomfawas.github.io/liwa-twin/#lang=ar)
+
+Tatweer Hackathon Edition 2 · Track 1, Environment
 
 ## For the judges
 
@@ -39,6 +36,10 @@ resource at risk, explain the threat and provide evidence of reduced harm.
   of 50 m³ per detected palm per year. We sum only positive differences, totaling 8,204,311 m³.
   Soil evaporation and other plants contribute. Low counts can inflate the difference.
   A zero does not establish efficient irrigation.
+- **Where to start.** On Farm 53 the northeast signal gives the grower a first check of
+  3.78 ha within 13.91 ha. [Explore all 49 suggested areas](https://zatuomfawas.github.io/liwa-twin/about.html#impact&lang=en).
+  They cover 184.7 of the 659.9 mapped hectares on these sites (28%). The remainder may still
+  need inspection. We have no measured time savings or verified reductions in pumping.
 - **Comparison.** Ten visits cover 3,192,731 m³ of this modeled difference (38.9%).
   The ten largest sites cover 2,709,566 m³ (33.0%). A random ten average 3.3%.
   Starting with the largest sites takes 16 visits to reach the volume in our first ten.
@@ -61,7 +62,9 @@ resource at risk, explain the threat and provide evidence of reduced harm.
   `python tools/check_clusters.py work/liwa_eta_2025.tif`.
 - **User feedback.** A date-palm farm manager in Al Dhafra asked for practical actions and
   easier search. Each label opens with a suggested check. Look up sites by map ID, place
-  or device location. The About page records feedback from an agricultural reviewer too.
+  or device location. An agricultural reviewer asked us to distinguish evaporation from waste.
+  A farm manager described the potential to speed up routine checks. [Read their words](docs/feedback.md).
+  No grower has acted on a recommendation yet.
 
 ## Try the farmer workflow
 
@@ -78,6 +81,9 @@ gap, complete coverage, at least 5 ha and 50 cells. At least two quarters must e
 cells and 10% of the site's cells. The highest mean must be unique and at least 10% above the
 whole-site mean. These are screening rules. With roughly 100 m thermal observations, the 30 m
 grid cannot locate an individual leak. The shipped map gives 49 sites a directional prompt.
+For each site, we intersect the chosen quarter with the outline, compute its share of the
+polygon area and multiply by the site's published hectares. We divide the sum of these areas
+by the total area of the 49 eligible sites. Run `node tests/test_farm.cjs` to check the figures.
 
 **Track meter readings** takes readings from one cumulative meter. Two dated readings give
 volume and average daily use. Add an earlier reading to compare daily rates before and after
@@ -85,6 +91,13 @@ the visit, even when the periods differ in length. A single record per site stay
 Only wells marked as serving one plot count in the field summary of groundwater pumping.
 Shared wells, other supplies and records without a source still contribute to the general meter
 comparison. Weather, crop mix, area irrigated and salinity can all affect the result.
+
+Record whether the map prompted the check or the visit was already planned. For a confirmed
+boundary and issue, record an equipment repair or schedule correction on the
+visit date. When conditions were comparable and all three readings came from a well serving
+only that plot, the report compares the actual follow-up volume with the earlier daily rate
+multiplied by the number of follow-up days. The difference can go either way. It cannot establish
+causation. The private field comparison shows each qualifying site on the two lists once.
 
 ## Try the inspection workflow
 
@@ -162,6 +175,7 @@ before updating the published results. Do not reuse the comparison figures on a 
 ```
 python tests/test_pipeline.py
 python tests/test_exports.py
+node tests/test_compare.cjs
 node tests/test_plan.cjs
 node tests/test_farm.cjs
 node tests/test_selection.cjs
@@ -171,6 +185,10 @@ node tests/test_selection.cjs
 
 ```
 site/index.html, site/app.js   the twin (deck.gl from a CDN, no build step)
+site/compare.js, compare.css    draggable Farm 53 comparison, independent of WebGL
+site/demo.mp4                  42-second English walkthrough, captioned with no audio
+docs/submission.md             English project description and working links
+docs/feedback.md               reviewer comments, changes and test links
 site/selection.js              map selection, small groups and nearest boundary distances
 tools/preflight.py             checks every outside service the twin needs
 site/step1.html                Step 1 on its own: fly over the real dunes
@@ -265,7 +283,7 @@ number in it must be your own:
 
 ## Show it
 
-Choose **Watch demo**, press **P** or open `index.html#demo=1&lang=en` for the guided tour.
+Choose **Watch the 3D demo**, press **P** or open `index.html#demo=1&lang=en` for the guided tour.
 The opening compares the number of visits it takes to cover the same modeled volume. The tour
 then shows a farm the size-based list misses, illustrates the annual gap as depth and offers
 a first field check. Use **Pause**, **Next** or **Stop** to control it. P pauses or resumes,
@@ -304,6 +322,11 @@ python tools/type/icons.py          # the favicon, and (with Playwright) the app
 
 - Palms: CHMv2, 1 m canopy height map by Meta and the World Resources Institute (CC BY 4.0), made
   from pictures taken 2016 to 2019 over this box. Newer farms and young palms under 3 m are not counted.
+- The opening comparison and link preview use the same palm detections and water cells as the map.
+  The crowns are illustrative. Column heights are proportional to estimated annual loss to air, scaled
+  to make differences visible. The surrounding relief comes from a local copy of an
+  [AWS Terrarium elevation tile](https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/5320/3554.png).
+  The video uses captures from the working English site. It contains no user records.
 - Terrain: AWS Terrain Tiles (Terrarium). Imagery: Sentinel-2 cloudless 2024 by EOX IT Services,
   free for non-commercial use with credit. A commercial version would need EOX's commercial licence.
 - Water: Landsat 8/9 surface temperature and reflectance (USGS), FAO WaPOR v3 reference and actual evaporation.

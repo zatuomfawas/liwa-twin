@@ -1819,7 +1819,7 @@ function renderStory() {
   const slides = [
     [t('tourStart'), t('tourSites', {palms: fmt(S.n), all: fmt(plan.of), visits: visitCount(lang, plan.n)})],
     [t('tourPlan', {share: plan.share}), t('tourGap', {area: plan.area, need: CONFIG.needPerPalm})],
-    [t('tourFarm', info), t('tourCase', info) + ' ' + t(pos.stable ? 'consistent' : 'varying', info)],
+    [t('tourFarm', info), t('tourCase', info) + ' ' + t('tourStable', info)],
     [t('tourDepth', info), t('tourScale')],
     [t('tourField', info), check.text + ' ' + t('tourVerify')]
   ];
@@ -1956,4 +1956,5 @@ Promise.all([loadData(), fontsIn]).then(() => {
   }
   else if (HASH.get('show') === 'top' && S.plan) openTop();
   else if (HASH.get('demo') === '1') story();
+  else if (HASH.get('find') === '1' && S.n) showFinder(true);
 });

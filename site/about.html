@@ -45,9 +45,7 @@
   #nav{gap:var(--s1);justify-content:space-between}
 }
 
-/* the cover: the depth picture edge to edge, the claim and the short account set on it, and along its foot
-   the finding drawn: the 10 farms that lose the most against the other farms, as a share of the farms and
-   as a share of the water above need. The shade is there so the type reads on the scene, not for looks. */
+/* The cover shares its headline, introduction and primary actions with the map. */
 #hero{position:relative;margin:0;min-height:max(640px,min(100svh,960px));display:flex;overflow:hidden;background:var(--night);color:var(--on-map)}
 #hero>img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
 #hero::after{content:"";position:absolute;inset:0;pointer-events:none;
@@ -55,37 +53,39 @@
 #hero>.in{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;
   padding:calc(var(--edge-t) + var(--tap) + var(--s6)) 0 var(--s5);text-shadow:0 0 1px rgba(11,20,27,.9),0 0 4px rgba(11,20,27,.6)}
 #hero .title{flex:1;display:flex;flex-direction:column;justify-content:center;padding-block:var(--s6)}
-#hero h1{font:300 var(--t-depth)/1.06 var(--display);color:var(--on-map);text-wrap:balance;max-width:13em}
+#hero h1{font:300 var(--t-q)/1.06 var(--display);color:var(--on-map);text-wrap:balance;max-width:10em}
 :lang(ar) #hero h1{font-weight:400;line-height:1.3}
 #sub{margin-top:var(--s5);font:300 var(--t-name)/1.42 var(--display);color:var(--on-map);text-wrap:pretty;max-width:30em}
 #sub b{font-weight:400;color:var(--water-on-night)}
 :lang(ar) #sub{font:400 var(--t-name)/1.7 var(--text);max-width:25em}
 .coverActions{display:flex;align-items:center;flex-wrap:wrap;column-gap:var(--s5);margin-top:var(--s5)}
-#coverPlan{color:var(--on-map)}
-#go{width:auto;text-decoration:none;padding-inline:var(--s5);background:var(--on-map);color:var(--night);font-size:var(--t-body);text-shadow:none}
-@media (hover:hover) and (pointer:fine){#go:hover{background:var(--on-map);box-shadow:inset 0 -2px 0 var(--palm)}}
+#hero .wrap{width:100%}
+#hero>.in{min-width:0}
+.coverActions{max-width:34em;gap:var(--s3)}
+.coverActions .btn{flex:1;justify-content:center;min-height:calc(var(--tap) + var(--s1));text-decoration:none;text-align:center;font:400 var(--t-body)/1.3 var(--text);text-shadow:none;padding-inline:var(--s2)}
+#coverPlan{color:var(--on-map);background:rgba(11,20,27,.62);box-shadow:inset 0 0 0 1px currentColor}
+#go{background:var(--on-map);color:var(--night)}
+.coverMore{display:flex;gap:var(--s5);align-items:center}
+.coverMore a{color:var(--on-map)}
+@media (hover:hover) and (pointer:fine){#go:hover,#coverPlan:hover{box-shadow:inset 0 -3px 0 var(--palm)}}
 #picCap{max-width:64em;margin-inline-start:auto;margin-top:var(--s5);font:400 var(--t-micro)/var(--l-micro) var(--text);color:var(--on-map-2);text-align:end;text-wrap:pretty}
-#picCap a{color:inherit;text-decoration:underline;text-underline-offset:2px;padding-block:var(--s4)}   /* a taller place to press, the text unchanged */
+#picCap a{color:inherit;text-decoration:underline;text-underline-offset:2px;padding-block:var(--s4)}
 
-/* the finding, drawn: two bars on one width. The cyan part is the 10 farms, one slice each (in the water
-   bar each slice as wide as that farm's water above need); the grey part the other farms. The water bar's
-   cyan part grows once, from the farms' share to the water's: the page's one reveal. */
-#strip{margin:0;padding-top:var(--s5);border-top:1px solid rgba(243,245,244,.4)}
-.srow+.srow{margin-top:var(--s5)}
-.sl{font:400 var(--t-body)/var(--l-body) var(--text);color:var(--on-map-2)}
-.sbar{display:flex;gap:2px;margin-top:var(--s2);height:12px}
-.sbar.water{height:var(--s6)}
-.sbar .top{display:flex;gap:2px;flex:0 0 var(--w);min-width:0}
-.sbar .top i{flex-basis:0;min-width:1px;background:var(--water-on-night)}
-.sbar .rest{flex:1;background:rgba(243,245,244,.3)}
-.sbar.water .top{flex-basis:var(--to)}
-.snums{display:flex;justify-content:space-between;gap:var(--s4);margin-top:var(--s2);font:400 var(--t-body)/var(--l-body) var(--text);color:var(--on-map)}
-.sbar.water+.snums{font:300 var(--t-name)/1.2 var(--display)}
-:lang(ar) .sbar.water+.snums{font:400 var(--t-name)/1.4 var(--display)}
-.snums span:last-child{text-align:end;color:var(--on-map-2)}
-@media (prefers-reduced-motion:no-preference){
-  .js .sbar.water .top{flex-basis:var(--from);transition:flex-basis 1.6s var(--ease-out)}
-  .js #strip.grown .sbar.water .top{flex-basis:var(--to)}
+/* Each mark represents one site visit to reach the same modeled volume. */
+#strip{margin:0;padding-top:var(--s5);border-top:1px solid rgba(243,245,244,.4);display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:var(--s5) calc(var(--s6)*2)}
+#strip figcaption{font:300 var(--t-name)/1.35 var(--display);text-wrap:pretty;max-width:24em}
+#strip figcaption:lang(ar){font:400 var(--t-name)/1.55 var(--text)}
+#strip b,#strip dl>div:first-child{color:var(--water-on-night)}
+#strip dl>div{display:grid;grid-template-columns:1fr auto;gap:var(--s2)}
+#strip dl>div+div{margin-top:var(--s4)}
+#strip .visits{display:flex;gap:var(--s1);grid-column:1/-1;height:var(--s4)}
+#strip .visits i{flex:1;background:currentColor}
+#strip .visits i.empty{opacity:.13}
+#strip dd{font-weight:700}
+#strip .cap{display:block;margin-top:var(--s2);color:var(--on-map-2)}
+@media(max-width:900px){
+  #strip{grid-template-columns:minmax(0,1fr);gap:var(--s4)}
+  #strip figcaption,#strip figcaption:lang(ar){font:400 var(--t-read)/var(--l-read) var(--text);max-width:none}
 }
 
 /* the bands: the page is the map's panels carried on down, full width, night and paper in turn (how: paper,
@@ -105,15 +105,38 @@
 /* a band's head: its picture, shaded toward the foot so the question reads (the shade is for the type, not
    for looks), the question and one line under it. The picture drifts a few pixels as you scroll, not with
    reduced motion. Limits has no picture: its question stands on the band. */
-.bhead{position:relative;height:clamp(300px,40vh,520px);overflow:hidden;background:var(--night);color:var(--on-map);display:flex;align-items:flex-end}
+.bhead{position:relative;min-height:clamp(250px,32vh,400px);overflow:hidden;background:var(--night);color:var(--on-map);display:flex;align-items:flex-end}
 .bhead>img{position:absolute;inset-inline:0;top:-16px;display:block;width:100%;height:calc(100% + 32px);object-fit:cover;object-position:50% 45%;
   transform:translate3d(0,var(--py,0px),0)}
 .bhead::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(11,20,27,.1) 0,rgba(11,20,27,.3) 40%,rgba(11,20,27,.78) 78%,rgba(11,20,27,.9) 100%)}
+  background:linear-gradient(180deg,rgba(11,20,27,.3) 0,rgba(11,20,27,.58) 40%,rgba(11,20,27,.78) 78%,rgba(11,20,27,.9) 100%)}
 .bq{position:relative;z-index:1;width:100%;padding-block:var(--s6) var(--s5);text-shadow:0 0 1px rgba(11,20,27,.9),0 0 6px rgba(11,20,27,.6)}
-.bhead.plain{height:auto;padding-top:calc(var(--s6) * 3);background:none}
+.bhead.plain{min-height:0;padding-top:var(--s5);background:none}
 .bhead.plain::after{display:none}
-.bhead.plain .bq{text-shadow:none}
+.bhead.plain .bq{text-shadow:none;padding-bottom:0}
+#limits{background-image:url("pics/dunes.svg");background-size:max(1100px,100%) auto;background-position:center}
+#limits .bhead .bq{padding-top:var(--s6)}
+#page h3{margin:0}
+#act .block:not(:first-child){margin-top:calc(var(--s6)*1.5)}
+#act .bin{padding-bottom:var(--s6)}
+#act .planNotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4) calc(var(--s6)*2);margin-top:var(--s6)}
+#act .planNotes details{margin:0}
+#act .planNotes summary{font-size:var(--t-read)}
+#act .planNotes #lookRule,#act .planNotes #whatif{font:400 var(--t-body)/var(--l-body) var(--text)}
+#planner #field{display:block;margin-top:var(--s4);border-top:1px solid var(--rule);padding-top:var(--s2)}
+#field summary{font-weight:700}
+#planner #case{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:calc(var(--s6)*2)}
+#case h3{margin-bottom:var(--s3)}
+#case>div>p+p{margin-top:var(--s2)}
+#caseTest,#casePair{font:400 var(--t-body)/var(--l-body) var(--text)}
+#planner #startBtn{font:400 var(--t-read)/1.4 var(--text);min-height:calc(var(--tap) + var(--s1));padding-inline:var(--s5)}
+#fieldLink{display:inline-flex;align-items:center;min-height:var(--tap);margin-top:var(--s3);font-size:var(--t-read)}
+@media(max-width:900px){
+  #planner #case,#act .planNotes{grid-template-columns:minmax(0,1fr);gap:var(--s2)}
+  #act .bin{max-width:calc(36em + var(--band-x)*2)}
+  #act .block:not(:first-child){margin-top:var(--s5)}
+  #case h3{margin-bottom:var(--s2)}
+}
 .band h2{font:300 var(--t-q)/1.04 var(--display);text-wrap:balance;max-width:15em}
 :lang(ar) .band h2{font-weight:400;line-height:1.28}
 .blead{margin-top:var(--s3);font:300 var(--t-name)/1.4 var(--display);max-width:32em;text-wrap:pretty}
@@ -137,32 +160,50 @@
 .quiet{color:var(--ink-2)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* Read the example beside the explanation on wide screens and before its links on phones. */
-#overview .bin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:calc(var(--s6) * 2);row-gap:var(--s5);align-items:center}
-.overviewText{align-self:end}
-.overviewText p{margin-top:var(--s5);max-width:29em}
-.overviewText .blead{max-width:24em}
-.overviewText h3{margin-top:var(--s6)}
-.overviewText h3+p,.overviewText .cap,.overviewImpact p{margin-top:var(--s2)}
-.overviewImpact{grid-column:1/-1;display:grid;grid-template-columns:subgrid;row-gap:var(--s5);
-  margin-top:var(--s4);border-top:1px solid var(--rule);padding-top:var(--s6)}
-.overviewImpact p{max-width:29em}
-#field{scroll-margin-top:calc(var(--tap) * 2 + var(--s3))}
-#overviewFarm{grid-column:2;grid-row:1 / span 2;margin:0}
-#overviewMap{display:block;width:100%;background:var(--night);color:var(--on-map);direction:ltr}
-#overviewMap text{font:400 var(--t-name)/1 var(--text);fill:currentColor}
+/* One decision at two scales. The same survey is available without the WebGL map. */
+#overview .bin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:calc(var(--s6)*2);row-gap:var(--s5);align-items:center}
+.overviewIntro{align-self:end}
+.overviewIntro .blead{max-width:26em}
+#overviewSwitch{display:flex;flex-wrap:wrap;gap:var(--s5);margin-top:var(--s5);border-bottom:1px solid var(--rule)}
+#overviewSwitch button{min-height:var(--tap);color:var(--ink-2);border-bottom:3px solid transparent;margin-bottom:-1px}
+#overviewSwitch [aria-pressed=true]{color:var(--water-ink);border-color:currentColor;font-weight:700}
+#overviewVisual{grid-column:2;grid-row:1 / span 2;min-width:0;background:var(--night);color:var(--on-map)}
+#overviewVisual figure{margin:0}
+.mapHeading,.mapFoot{display:flex;align-items:center;gap:var(--s3);padding:var(--s4) var(--s5)}
+.mapHeading{justify-content:space-between;border-bottom:1px solid rgba(243,245,244,.18);font:400 var(--t-name)/1.35 var(--display)}
+.mapYear,.mapFoot{font:400 var(--t-body)/var(--l-body) var(--text);color:var(--on-map-2)}
+.mapFoot{border-top:1px solid rgba(243,245,244,.18)}
+.tones{display:flex;gap:2px;flex:none}
+.tones i,#regionKey::before{display:block;flex:none;width:var(--s3);height:var(--s3)}
+#regionKey::before{content:"";background:var(--water-on-night)}
+#overviewMap,#regionMap{display:block;width:100%;aspect-ratio:560/316;direction:ltr}
+#overviewMap text,#regionMap text{font:400 var(--t-name)/1 var(--text);fill:currentColor}
 #overviewMap .excess{font:400 var(--t-head)/1 var(--display);fill:var(--water-on-night)}
-#overviewFinding{margin-top:var(--s4)}
-#overviewFinding b{color:var(--water-ink)}
-#overviewCheck{margin-top:var(--s2)}
-.overviewActions{display:flex;align-self:start;align-items:center;flex-wrap:wrap;column-gap:var(--s5)}
-#overviewOpen{width:auto;background:var(--night);color:var(--on-map);text-decoration:none;font-size:var(--t-body)}
-#overviewOpen:hover{box-shadow:inset 0 -2px 0 var(--palm)}
-#overviewPlan{font-size:var(--t-body)}
+#regionMap path{fill:var(--on-map-2);opacity:.44}
+#regionMap path.chosen{fill:var(--water-on-night);stroke:var(--water-on-night);stroke-width:1.5;opacity:1}
+#regionMap .pointer{fill:none;stroke:currentColor;stroke-width:1.6}
+#regionMap text{paint-order:stroke;stroke:var(--night);stroke-width:5px;stroke-linejoin:round}
+#overviewDecision{align-self:start}
+#overviewDecision p{max-width:29em;margin-top:var(--s2)}
+#overviewDecision b{color:var(--water-ink)}
+.overviewActions{display:flex;align-items:center;flex-wrap:wrap;column-gap:var(--s5);margin-top:var(--s4)}
+.overviewActions .btn{width:auto;background:var(--night);color:var(--on-map);text-decoration:none}
+.overviewActions .btn:hover{box-shadow:inset 0 -2px 0 var(--palm)}
+.overviewActions a{font-size:var(--t-body)}
+.overviewImpact{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5) calc(var(--s6)*1.5);
+  margin-top:var(--s3);border-top:1px solid var(--rule);padding-top:var(--s6)}
+.overviewImpact>div{display:flex;flex-direction:column}
+.overviewImpact p{margin-top:var(--s2);max-width:30em}
+.overviewImpact p.cap{margin-top:auto;padding-top:var(--s2)}
+.overviewImpact a{display:inline-flex;align-items:center;min-height:var(--tap)}
+#field{scroll-margin-top:calc(var(--tap) * 2 + var(--s3))}
 @media (max-width:950px){
-  #overview .bin{grid-template-columns:minmax(0,1fr);max-width:calc(30em + var(--band-x) * 2)}
-  #overviewFarm{grid-column:auto;grid-row:auto}
-  .overviewText p{margin-top:var(--s4)}
+  #overview .bin{grid-template-columns:minmax(0,1fr);max-width:calc(32em + var(--band-x) * 2);row-gap:var(--s4)}
+  #overviewVisual{grid-column:auto;grid-row:auto}
+  .overviewImpact{grid-template-columns:minmax(0,1fr);gap:var(--s4);padding-top:var(--s5)}
+  #overviewSwitch{margin-top:var(--s3)}
+  .mapHeading,.mapFoot{padding:var(--s3) var(--s4)}
+  .mapHeading{font-size:var(--t-read)}
 }
 
 /* "More detail": the paragraphs behind a takeaway, closed until asked for */
@@ -176,16 +217,11 @@ details.more[open]>summary::after,details.methods[open]>summary::after{transform
 details.more>*+*{margin-top:var(--s3)}
 @media (hover:hover) and (pointer:fine){details.more>summary:hover,details.methods>summary:hover{text-decoration-thickness:2px}}
 
-/* how it works: the key to the three words, then the five steps. Along the top a transect in the map's own
-   colours, one drawing a step on one night strip: palms standing over 3 m, a group of them with its outline,
-   the ground's heat in 30 m squares (pale is hot), the water those squares lose, and the line of need with the
-   water above it. Under each drawing the step: its figure with its word, then what we do, why trust it, and
-   what it lets you do. Under 1200 px the strip turns down the start side; on a phone each drawing sits on its step. */
 .tagkey{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s6);font:400 var(--t-body)/var(--l-body) var(--text)}
 .tagkey span{display:inline-flex;align-items:baseline;gap:var(--s2)}
 .tagkey .tag{font-size:var(--t-body);color:var(--ink);font-weight:700}
 .tagkey .tag::before{align-self:center}
-#flow{margin:var(--s5) 0 0}
+#flow{margin:0}
 .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .steps>li{display:flex;flex-direction:column;min-width:0}
 .draw{height:140px;background:var(--night);overflow:hidden}
@@ -201,30 +237,59 @@ details.more>*+*{margin-top:var(--s3)}
 .draw .hot{fill:var(--on-map)}
 .draw .t0{fill:rgb(38,150,178)}.draw .t1{fill:rgb(52,182,206)}.draw .t2{fill:rgb(86,208,228)}.draw .t3{fill:rgb(146,230,242)}.draw .t4{fill:rgb(214,249,255)}
 .draw .below{opacity:.32}
-.stxt{flex:1;padding:var(--s4) var(--s5) 0 0;border-inline-start:1px solid var(--rule);padding-inline:var(--s4) var(--s5)}
+/* The five illustrated steps stay in view. Source notes and validation open together. */
+#how .bin,#act .bin,#limits .bin{padding-block:var(--s6) calc(var(--s6)*2)}
+.stxt{padding:var(--s4) var(--s4) 0;flex:1;border-inline-start:1px solid var(--rule)}
 .steps>li:first-child .stxt{border-inline-start:0;padding-inline-start:0}
-.stxt h3{display:flex;align-items:baseline;gap:var(--s3)}
-.stxt h3 .k{font:300 var(--t-name)/1 var(--display);color:var(--ink-2);font-variant-numeric:tabular-nums}
-.figs{margin-top:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
-.fig .v{display:block;font:300 var(--t-head)/1.1 var(--display);font-variant-numeric:tabular-nums}
-:lang(ar) .fig .v{font-weight:400}
-.fig .l{display:block;margin-top:var(--s1);font:400 var(--t-body)/var(--l-body) var(--text);color:var(--ink-2)}
-.fig .tag{margin-top:var(--s1)}
-.sdl{margin:var(--s4) 0 0;font:400 var(--t-body)/var(--l-body) var(--text)}
-.sdl div{padding-top:var(--s3);margin-top:var(--s3);border-top:1px solid var(--rule)}
-.sdl dt{font-weight:700}
-.sdl dd{margin:var(--s1) 0 0}
-.sdl .tag{margin-inline-start:var(--s2);vertical-align:baseline}
-@media (max-width:1199px){
+.steps>li:last-child .stxt{padding-inline-end:0}
+#page .stxt h3{margin:0;font-size:var(--t-read);line-height:var(--l-read);font-weight:700}
+.stxt p{margin-top:var(--s2);font:400 var(--t-body)/var(--l-body) var(--text)}
+.stxt .tag{margin-top:var(--s2)}
+.stxt .v{display:block;font:300 var(--t-head)/1.15 var(--display);font-variant-numeric:tabular-nums}
+.stxt .v:lang(ar){font-weight:400}
+.stxt .l{display:block;color:var(--ink-2);margin-top:var(--s1)}
+#stepChecks{padding-inline-start:var(--s5);margin:0;display:grid;row-gap:var(--s4)}
+#stepChecks li{padding-inline-start:var(--s1)}
+#stepChecks p{max-width:56em}
+#stepChecks p+p{color:var(--ink-2);margin-top:var(--s1)}
+#calculation{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--s5) calc(var(--s6)*2);
+  border-block:1px solid var(--rule);padding-block:var(--s6) var(--s5);margin-top:calc(var(--s6)*1.5)}
+#page #calcH{margin:0;font:400 var(--t-head)/1.3 var(--display)}
+#calculation p{margin-top:var(--s2);max-width:28em}
+#calculation label{display:block;margin-top:var(--s5);font-weight:700}
+.choice{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s1) var(--s4);margin-top:var(--s2)}
+#perPalm{border:1px solid var(--ink-2);border-radius:0;color:var(--ink);color-scheme:light;background:var(--paper);font:inherit;min-height:var(--tap);padding-inline:var(--s3);max-width:100%}
+#calculation .link{font-size:var(--t-body)}
+#calcReset:disabled{cursor:default;color:var(--ink-2);text-decoration:none}
+#equation>div{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2);padding-block:var(--s3);border-bottom:1px solid var(--rule)}
+#equation>div:first-child{padding-top:0}
+#equation small{display:block;color:var(--ink-2);font-size:var(--t-body)}
+#equation dd{font:400 var(--t-name)/1.35 var(--display);white-space:nowrap}
+#equation>div:last-child{color:var(--water-ink);font-weight:700;border-top:1px solid;border-bottom:0}
+#equation>div:last-child dd{font-size:var(--t-head)}
+#how .methods{margin-top:var(--s3);border:0}
+#how .methods>summary{min-height:var(--tap)}
+@media(max-width:1100px){
+  #how .bin{max-width:calc(42em + var(--band-x) * 2)}
   .steps{grid-template-columns:minmax(0,1fr)}
-  .steps>li{display:grid;grid-template-columns:220px minmax(0,1fr)}
-  .draw{height:auto;min-height:140px}
-  .draw svg{height:140px}
-  .stxt,.steps>li:first-child .stxt{border-inline-start:0;border-top:1px solid var(--rule);padding:var(--s5) 0 var(--s6);padding-inline-start:var(--s5)}
-  .steps>li:first-child .stxt{border-top:0}
-  .stxt>*{max-width:34em}
+  .steps>li{display:grid;grid-template-columns:minmax(100px,29%) minmax(0,1fr)}
+  .draw{height:auto;display:flex;align-items:center}
+  .draw svg{height:auto}
+  .stxt,.steps>li:first-child .stxt{border-inline-start:0;border-top:1px solid var(--rule);padding:var(--s4) 0;padding-inline-start:var(--s4)}
+  .stxt .v{font-size:var(--t-name)}
+  .stxt .l{display:inline}
+  .stxt .tag{margin:0;margin-inline-start:var(--s2)}
+  .stxt p{margin-top:var(--s1)}
+  #calculation{grid-template-columns:minmax(0,1fr)}
 }
-
+@media(max-width:760px){
+  #how .bin,#act .bin,#limits .bin{padding-block:var(--s5) var(--s6)}
+  #calculation{margin-top:var(--s5);padding-block:var(--s5) var(--s3)}
+  #equation dd{font-size:var(--t-read)}
+  #equation>div:last-child dd{font-size:var(--t-name)}
+  .steps>li{grid-template-columns:minmax(80px,27%) minmax(0,1fr)}
+  .stxt,.steps>li:first-child .stxt{padding-block:var(--s3);padding-inline-start:var(--s3)}
+}
 /* sources and methods: closed until asked for, at the end of how it works */
 details.methods{margin-top:calc(var(--s6) * 2);border-top:1px solid var(--rule);scroll-margin-top:calc(var(--tap) + var(--s3) * 2 + var(--s4))}
 details.methods>summary{min-height:calc(var(--tap) + var(--s3));font:400 var(--t-name)/1.3 var(--display);text-decoration:none}
@@ -376,7 +441,7 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 #mapSelect [aria-pressed=true]{border-color:var(--water-ink);color:var(--ink)}
 #siteMap{width:100%;display:block;background:var(--night);color:var(--on-map);direction:ltr}
 #siteMap path{fill:var(--on-map-2);opacity:.45;cursor:pointer;transition:opacity .15s ease}
-#pointer{pointer-events:none}
+.locator{pointer-events:none}
 #siteMap path.unranked{fill:transparent;stroke:var(--on-map-2);stroke-width:1;vector-effect:non-scaling-stroke}
 #siteMap path.active,#siteMap path:hover{stroke:var(--on-map);stroke-width:2;opacity:1;vector-effect:non-scaling-stroke}
 #mapFarm{color-scheme:light;border:1px solid var(--ink-2);border-radius:0;padding-inline:var(--s3);width:100%;min-height:var(--tap);
@@ -388,7 +453,7 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 #preview a{font-weight:700}
 #siteMap path.chosen{fill:var(--water-on-night);opacity:1;stroke:var(--water-on-night);stroke-width:1;vector-effect:non-scaling-stroke}
 #siteMap .pointer{stroke:currentColor;fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke}
-#siteMap text{fill:currentColor;font:400 var(--t-name)/1 var(--text);paint-order:stroke;stroke:var(--night);stroke-width:5;stroke-linejoin:round}
+#siteMap text{direction:ltr;fill:currentColor;font:400 var(--t-name)/1 var(--text);paint-order:stroke;stroke:var(--night);stroke-width:5;stroke-linejoin:round}
 #planner .gapPlan{margin-top:var(--s5)}
 .planActions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s5);margin-top:var(--s2)}
 .planActions .link,#planStatus,#extraSites{font:400 var(--t-body)/var(--l-body) var(--text);overflow-wrap:anywhere}
@@ -425,9 +490,10 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 }
 #topList{list-style:none;margin:var(--s4) 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(var(--s6) * 2);counter-reset:k}
 #topList li{counter-increment:k;border-top:1px solid var(--rule)}
-#topList a.farm{display:grid;grid-template-columns:var(--s6) minmax(0,1fr) auto;grid-template-areas:"k n v" ". b b";align-items:center;row-gap:var(--s1);
+#topList a.farm{display:grid;grid-template-columns:var(--s6) minmax(0,1fr) auto;grid-template-areas:"k n v" ". b b" ". first first";align-items:center;row-gap:var(--s1);
   padding-block:var(--s3);min-height:calc(var(--tap) + var(--s4));color:inherit;text-decoration:none}
 #topList a::before{content:counter(k);grid-area:k;color:var(--ink-2);font-variant-numeric:tabular-nums}
+#topList .first{grid-area:first;font:400 var(--t-body)/var(--l-body) var(--text);text-wrap:pretty}
 #topList .n{grid-area:n;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 #topList .v{grid-area:v;font-variant-numeric:tabular-nums}
 #topList .sh{grid-area:b;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--s3);font:400 var(--t-body)/var(--l-body) var(--text);color:var(--ink-2)}
@@ -455,7 +521,7 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 #limitList li{display:grid;grid-template-columns:var(--s6) minmax(0,1fr);padding-block:var(--s4);border-top:1px solid var(--rule);counter-increment:l}
 #limitList li::before{content:counter(l);color:var(--ink-2);font-variant-numeric:tabular-nums}
 
-#end{margin-top:calc(var(--s6) * 3);padding-block:var(--s5) calc(var(--s6) * 2);border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s4)}
+#end{margin-top:var(--s6);padding-block:var(--s5) 0;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s4)}
 #end p{max-width:34em;font:400 var(--t-body)/var(--l-body) var(--text);color:var(--ink-2)}
 #end a:not(.btn){padding-block:var(--s4)}
 #back{width:auto;display:inline-flex;text-decoration:none;padding-inline:var(--s5);font-size:var(--t-body);background:var(--on-map);color:var(--night)}
@@ -469,15 +535,14 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 @media (max-width:760px){
   #hero{min-height:100svh}
   #hero>.in{padding-top:calc(var(--edge-t) + var(--tap) * 2 + var(--s5))}
-  #hero h1{font-size:var(--t-count);line-height:1.1}
+  #hero h1{font-size:min(var(--t-count),11vw);line-height:1.1}
   :lang(ar) #hero h1{line-height:1.3}
   #sub,:lang(ar) #sub{font:400 var(--t-read)/var(--l-read) var(--text)}
-  .sbar.water{height:var(--s5)}
-  .sbar.water+.snums,:lang(ar) .sbar.water+.snums{font:400 var(--t-read)/var(--l-read) var(--text)}
+  #hero .title{padding-block:var(--s4)}
   #picCap{text-align:start}
   .band{scroll-margin-top:calc(var(--tap) * 2 + var(--s1) * 2)}
-  .bhead{height:max(220px,28vh)}
-  .bhead.plain{height:auto;padding-top:calc(var(--s6) * 2)}
+  .bhead{min-height:max(220px,28vh)}
+  .bhead.plain{padding-top:0}
   .band h2{font-size:var(--t-count);line-height:1.08}
   :lang(ar) .band h2{line-height:1.3}
   .blead,:lang(ar) .blead{font:400 var(--t-read)/var(--l-read) var(--text)}
@@ -487,10 +552,6 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
   #page .take{font:400 var(--t-name)/1.4 var(--display)}
   #page .take:lang(ar){line-height:1.65}
   .tagkey{flex-direction:column;gap:var(--s2)}
-  .steps>li{grid-template-columns:minmax(0,1fr)}
-  .draw{min-height:0;height:112px}
-  .draw svg{position:static;height:112px}
-  .stxt,.steps>li:first-child .stxt{border-top:0;padding:var(--s4) 0 var(--s6)}
   #basis{grid-template-columns:minmax(0,1fr)}
   .row,.axis{grid-template-columns:72px minmax(0,1fr) 52px;column-gap:var(--s3)}
   .axis-unit{padding-inline-start:calc(72px + var(--s3))}
@@ -547,7 +608,18 @@ html{scroll-behavior:smooth}
 <header id="hero">
   <img src="depth.jpg" width="1440" height="720" alt="" fetchpriority="high">
   <div class="in">
-    <div class="title wrap"><h1 data-t="claim"></h1><p id="sub"></p><div class="coverActions"><a id="go" class="btn" href="index.html"></a><a class="link" id="coverPlan" href="#planner" data-t="compareOpen"></a></div></div>
+    <div class="title wrap">
+      <h1 data-t="claim"></h1>
+      <p id="sub"></p>
+      <div class="coverActions">
+        <a id="go" class="btn" href="index.html#find=1" data-t="findBtn"></a>
+        <a class="btn" id="coverPlan" href="#planner" data-t="planAction"></a>
+      </div>
+      <div class="coverMore">
+        <a class="link" id="coverDemo" href="index.html#demo=1" data-t="story"></a>
+        <a class="link" id="coverOverview" href="#overview" data-t="navOverview"></a>
+      </div>
+    </div>
     <div class="wrap"><figure id="strip" hidden></figure><p id="picCap"></p></div>
   </div>
 </header>
@@ -555,27 +627,52 @@ html{scroll-behavior:smooth}
 <main id="page">
   <section id="overview" class="band paper" aria-labelledby="overviewH">
     <div class="wrap bin">
-      <div class="overviewText">
+      <div class="overviewIntro">
         <h2 id="overviewH" data-t="overviewH" tabindex="-1"></h2>
         <p class="blead" data-t="overviewLead"></p>
-        <p data-t="overviewProblem"></p>
-        <h3 data-t="groundwaterH"></h3>
-        <p data-t="overviewUse"></p>
-        <p class="cap"><a data-t="groundwaterSource" href="https://www.ead.gov.ae/-/media/Project/EAD/EAD/Biodiversity/ADSOE-2024.pdf#page=48"></a></p>
+        <div id="overviewSwitch" role="group" hidden>
+          <button type="button" data-view="farm" aria-pressed="true" data-t="oneFarm"></button>
+          <button type="button" data-view="liwa" aria-pressed="false" data-t="acrossLiwa"></button>
+        </div>
       </div>
-      <figure id="overviewFarm" hidden>
-        <svg id="overviewMap" viewBox="0 0 560 316" role="img" aria-labelledby="overviewFinding" xmlns="http://www.w3.org/2000/svg"></svg>
-        <figcaption>
-          <p id="overviewFinding"></p>
-          <p id="overviewCheck"></p>
-          <p class="cap" data-t="overviewKey"></p>
-        </figcaption>
-      </figure>
-      <div class="overviewActions">
-        <a class="btn" id="overviewOpen" href="index.html" hidden></a>
-        <a class="link" id="overviewPlan" href="#planner" data-t="planAction"></a>
+      <div id="overviewVisual" hidden>
+        <figure id="overviewFarm" hidden>
+          <p class="mapHeading"><span id="siteTitle"></span><span class="mapYear"></span></p>
+          <svg id="overviewMap" viewBox="0 0 560 316" role="img" aria-labelledby="siteTitle overviewFinding" xmlns="http://www.w3.org/2000/svg"></svg>
+          <figcaption class="mapFoot"><span class="tones" aria-hidden="true"></span><span data-t="overviewKey"></span></figcaption>
+        </figure>
+        <figure id="overviewRegion" hidden>
+          <p class="mapHeading"><span data-t="regionTitle"></span><span class="mapYear"></span></p>
+          <svg id="regionMap" role="img" aria-labelledby="regionKey regionFinding" xmlns="http://www.w3.org/2000/svg"></svg>
+          <figcaption class="mapFoot" id="regionKey"></figcaption>
+        </figure>
+      </div>
+      <div id="overviewDecision">
+        <div aria-live="polite" aria-atomic="true">
+          <div id="growerDecision" hidden>
+            <h3 data-t="growerQuestion"></h3>
+            <p id="overviewFinding"></p>
+            <p id="overviewCheck"></p>
+          </div>
+          <div id="teamDecision" hidden>
+            <h3 data-t="teamQuestion"></h3>
+            <p id="regionFinding"></p>
+            <p id="regionCheck"></p>
+          </div>
+          <p id="overviewFallback" data-t="overviewProblem"></p>
+        </div>
+        <div class="overviewActions">
+          <a class="btn" id="overviewOpen" href="index.html" hidden></a>
+          <a class="link" id="overviewPlan" href="#planner" data-t="planAction"></a>
+          <a class="link" id="overviewProof" href="#proof" data-t="seeProof"></a>
+        </div>
       </div>
       <div class="overviewImpact">
+        <div>
+          <h3 data-t="groundwaterH"></h3>
+          <p data-t="overviewUse"></p>
+          <p class="cap"><a data-t="groundwaterSource" href="https://www.ead.gov.ae/-/media/Project/EAD/EAD/Biodiversity/ADSOE-2024.pdf#page=48"></a></p>
+        </div>
         <div>
           <h3 data-t="soilH"></h3>
           <p data-t="soilReason"></p>
@@ -595,8 +692,32 @@ html{scroll-behavior:smooth}
       <div class="bq wrap"><h2 id="howH" data-t="qHow" tabindex="-1"></h2><p class="blead" data-t="howLead"></p></div></div>
     <p class="pcap wrap"><span class="pc"><span data-t="capHow"></span> <span data-t="picCredit"></span></span></p>
     <div class="bin wrap">
-      <p class="tagkey" id="tagKey"></p>
       <figure id="flow"><figcaption class="vh" data-t="flowAlt"></figcaption><ol id="steps" class="steps"></ol></figure>
+      <div id="calculation" hidden>
+        <div>
+          <h3 id="calcH"></h3>
+          <p id="calcSub"></p>
+          <label for="perPalm" data-t="calcControl"></label>
+          <div class="choice">
+            <select id="perPalm"></select>
+            <button id="calcReset" class="link" type="button" data-t="resetChoice"></button>
+          </div>
+        </div>
+        <div>
+          <dl id="equation" class="num" aria-live="polite" aria-atomic="true">
+            <div><dt data-t="calcLoss"></dt><dd id="lossValue"></dd></div>
+            <div><dt><span data-t="calcNeed"></span><small id="palmMath"></small></dt><dd id="needValue"></dd></div>
+            <div><dt data-t="calcGap"></dt><dd id="gapValue"></dd></div>
+          </dl>
+          <p id="calcResult" aria-live="polite"></p>
+          <a class="link" id="calcProof" href="#needBlock" data-t="testRanking"></a>
+        </div>
+      </div>
+      <details class="methods" id="checks">
+        <summary data-t="methodCheck"></summary>
+        <p class="tagkey" id="tagKey"></p>
+        <ol id="stepChecks"></ol>
+      </details>
       <details id="sources" class="methods">
         <summary data-t="methodsH"></summary>
         <ul id="basis"></ul>
@@ -685,10 +806,12 @@ html{scroll-behavior:smooth}
           <span id="planStatus" role="status"></span>
         </div>
         <div class="case" id="case">
-          <h3 class="take" data-t="changeH"></h3>
           <div>
-            <p id="change"></p><p id="casePair" hidden></p>
-            <p id="caseTest" hidden></p><p id="caseCheck"></p>
+            <h3 class="take" data-t="changeH"></h3>
+            <p id="change"></p><p id="casePair" class="quiet" hidden></p>
+          </div>
+          <div>
+            <p id="caseCheck"></p><p id="caseTest" hidden></p>
             <a id="caseLink" href="index.html"></a>
             <a id="areaLink" href="index.html" hidden></a>
           </div>
@@ -710,21 +833,23 @@ html{scroll-behavior:smooth}
         <ol id="topList"></ol>
         <p class="cap" data-t="shareCap"></p>
       </div>
-      <div class="block">
-        <h3 data-t="lookRulesH" class="take"></h3>
+      <div class="planNotes">
+        <details class="methods" id="checkGuide">
+        <summary data-t="lookRulesH"></summary>
         <p id="lookRule"></p>
         <dl id="lookList"></dl>
-      </div>
-      <div class="block">
-        <h3 data-t="abWhatIfH" class="take"></h3>
+        </details>
+        <details class="methods" id="illustration">
+        <summary data-t="abWhatIfH"></summary>
         <div id="whatif">
           <label for="cut"><span id="cutL"></span>
           <input id="cut" type="range"></label>
           <p id="cutSaved" aria-live="polite"></p><p id="cutConf" class="quiet"></p><p id="oman" class="quiet"></p>
         </div>
         <p class="cap" data-t="omanSrc"></p>
+        </details>
       </div>
-      <p id="roles" class="block" data-t="roles"></p>
+      <p id="roles" class="cap" data-t="roles"></p>
     </div>
   </section>
 
@@ -732,6 +857,7 @@ html{scroll-behavior:smooth}
     <div class="bhead plain"><div class="bq wrap"><h2 id="limitsH" data-t="qLimits"></h2><p class="blead" data-t="limitsLead"></p></div></div>
     <div class="bin wrap">
       <ol id="limitList"></ol>
+      <a id="fieldLink" href="#field" data-t="proofPilotLink"></a>
       <footer id="end"><p id="creditLine"></p><a id="back" class="btn" href="index.html"></a></footer>
     </div>
   </section>

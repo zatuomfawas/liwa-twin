@@ -11,7 +11,9 @@ Use the published challenge and submission requirements to decide what to show.
 - The [Environment brief](https://tatweerhackathon.com/hackathon) asks teams to show what is at risk,
   why it matters and evidence of reduced harm. Show one local problem through both users.
   Open **What it is** for the [local groundwater evidence](https://www.ead.gov.ae/-/media/Project/EAD/EAD/Biodiversity/ADSOE-2024.pdf#page=48)
-  and the Farm 53 example. Show how a grower might distinguish a leak from
+  and switch between **For growers** and **For field teams**. Show why the northeast of
+  Farm 53 stands out and why a team choosing the ten largest farms would miss it.
+  Explain how a grower might distinguish a leak from
   [irrigation to flush salts](https://www.fao.org/4/T0667E/t0667e0b.htm). Keep the modeled comparison
   separate from the field test.
 - The [schedule](https://tatweerhackathon.com/schedule) makes the 15 December milestone and
@@ -39,15 +41,22 @@ The words are a guide: say them in your own way.
 | 1:00 | Track meter readings | “Extra irrigation can flush salts away from roots. We ask the grower before making changes. If they fix a leak, three readings on a well meter serving just this plot can show whether daily pumping fell. Weather and crops matter too. We have yet to verify savings.” |
 | 1:25 | Plan inspections across Liwa → By farm size → By water gap | “With ten visits, choosing by size covers 33% of the modeled gap. Liwa Twin covers 38.9%. Farm 53 moves from seventeenth by size to sixth by gap. Farm 146 is nearly four times larger but has a smaller gap.” |
 | 1:55 | Proof | “Of 397 mapped sites, 303 have full water coverage. Our detections differ from eight earlier hand counts by 31% on average. Our regional water estimates are 69% higher than WaPOR’s. We show these uncertainties because the satellite can only suggest where to investigate.” |
-| 2:25 | Plan visits → Test the shortlist in the field | “Ranking by the gap naturally maximizes coverage. The real test is whether each visit finds more irrigation issues. The lists overlap, so we can test both with 15 sites. Give inspectors the same questions, without the rankings. Count only checks with confirmed outlines and completed outcomes.” |
+| 2:25 | Plan visits → Test the shortlist in the field | “Ranking by the gap naturally maximizes coverage. The real test is whether each visit finds more irrigation issues. Five farms appear on both lists, so 15 visits test both strategies. Give inspectors the same questions, without the rankings. Count only checks with confirmed outlines and completed outcomes.” |
 | 2:50 | Switch to Arabic | “Growers can do this in Arabic or English on a phone. Our test of success is whether a confirmed repair leads to less pumping under comparable conditions.” |
 
 For a short slot, choose **Watch demo** or open `index.html#demo=1&lang=en`. Pause on Farm 53, then show the team how to print a field sheet. The model ranks sites by its own metric. The field test is whether the new list finds more actionable issues per visit.
 
 ## Questions to expect, and honest answers
 
-Judges reward a team that knows its limits. Say the limit before they find it.
+Invite the judges to test a claim on screen.
 
+- **“Does your ranking depend on one assumption?”** Open **How it works** and change 50 to
+  140 m³ per palm per year. Farm 53 moves from sixth to fifth. Show how all five assumptions
+  affect the shortlist. The exact ranks change, but the same ten sites stay on the list.
+- **“Have you saved six visits?”** The model takes ten visits to cover 38.9% of the gap.
+  Starting with the largest farms takes sixteen to reach that share. To learn whether this
+  leads to more confirmed issues per visit, print the combined field checklist and test both
+  lists. Compare well readings before and after confirmed repairs to check for reduced pumping.
 - **"Isn't evapotranspiration just the palms drinking?"** Partly. What the palms need (50 m³ a palm a year,
   our assumption, not a measurement and not taken from one study) is taken away first. Some of the rest is soil, weeds and other
   crops, not waste, and the labels say so.

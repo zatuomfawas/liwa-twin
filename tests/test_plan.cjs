@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const farms = require('../site/data/farms.json');
 const source = fs.readFileSync(require.resolve('../site/shared.js'), 'utf8');
-const {inspectionPlan, shortlistTest, words, rankCopy, visitCount, siteGeoJSON, TX} = vm.runInNewContext(source + '\n({inspectionPlan, shortlistTest, words, rankCopy, visitCount, siteGeoJSON, TX})');
+const {inspectionPlan, shortlistTest, words, rankCopy, visitCount, siteGeoJSON, farmScenario, needWhatIf, RULES, TX} =
+  vm.runInNewContext(source + '\n({inspectionPlan, shortlistTest, words, rankCopy, visitCount, siteGeoJSON, farmScenario, needWhatIf, RULES, TX})');
 
 // Missing data are ineligible. Measured zeros are eligible for the two baselines.
 const site = (area_ha, beyond_m3) => ({area_ha, beyond_m3});
@@ -47,6 +48,28 @@ assert.ok(plan.example.area_ha < plan.extra[0].area_ha);
 assert.ok(plan.example.beyond_m3 > plan.extra[0].beyond_m3);
 assert.equal(plan.size, 17);
 assert.equal(plan.rank, 6);
+// The interactive example must agree with the sensitivity analysis without editing the plan.
+const original = JSON.stringify(farms);
+const worked = farmScenario(farms, plan.example, RULES.needPerPalm);
+assert.equal(worked.use, 38250);
+assert.equal(worked.gap, 247963);
+assert.equal(worked.rank, plan.rank);
+assert.equal(worked.of, plan.of);
+for (const need of RULES.needWhatIf) {
+  const scenario = farmScenario(farms, plan.example, need);
+  const ranking = needWhatIf(farms, need, plan.of);
+  assert.equal(scenario.rank, ranking.top.indexOf(plan.example.id) + 1);
+  assert.equal(scenario.gap, 286213 - 765 * need);
+}
+assert.equal(farmScenario(farms, plan.example, 140).rank, 5);
+const below = farmScenario(farms, plan.example, 400);
+assert.equal(below.gap, 0);
+assert.equal(below.rank, 0);
+assert.equal(farmScenario(farms, farms.find(f => f.eta_m3 === null), 50), null);
+assert.equal(farmScenario([], plan.example, 50), null);
+assert.equal(farmScenario(farms, null, 50), null);
+assert.equal(farmScenario(farms, plan.example, NaN), null);
+assert.equal(JSON.stringify(farms), original);
 const test = shortlistTest(farms, plan);
 const example = test.site(plan.example);
 assert.equal(test.tests, 5);
@@ -96,9 +119,12 @@ for (const lang of ['en','ar']) {
   for (const key of ['compare','compareOne','equalVisits','modelScope','markedIn','markedOut','fieldTally','change','frozen','mapOffline',
       'proofQuestion','proofCoverage','proofFarm','proofRank','proofGrower','proofField','proofArea','proofInspect',
       'proofPlan','proofScale','proofTable','proofPilotH','proofPilot','proofPilotLink','palmsTake','needStable',
+      'targetNote','effortLink','oneFarm','acrossLiwa','chooseView','growerQuestion','teamQuestion','regionTitle','regionKey','regionFinding','regionCheck',
+      'calcH','calcSub','calcControl','baseChoice','needChoice','calcLoss','calcNeed','calcGap','palmMath','calcResult','caseStart',
+      'testRanking','tourStable','methodCheck','noGap','resetChoice',
       'claim','planIntro','reach','priority','consistent','varying','retained','abLead','tourSites','tourPlan','tourGap','tourCase','tourDepth','tourField']) {
     assert.ok(TX[lang][key], key);
-    const message = t(key, {...plan, ...example, other: plan.extra[0].id, ha: plan.example.area_ha,
+    const message = t(key, {...plan, ...example, v: 50, other: plan.extra[0].id, ha: plan.example.area_ha,
       side: t('ne'), p: 19, union: plan.n + plan.extra.length, k: 8, found: 74, off: 31, lo: 35, hi: 140,
       visits: visitCount(lang, plan.n), all: plan.of, need: 50, depth: 178, palms: 97181, match: visitCount(lang, plan.count), common: 5, done: 2, issues: 1, year: 2025, model: 61.1});
     assert.doesNotMatch(message, /\{\w+\}|undefined|NaN/);

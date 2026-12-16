@@ -4,9 +4,11 @@ Liwa Twin helps protect Al Dhafra’s groundwater by showing date growers in Liw
 for irrigation problems. Satellite estimates guide the visit. A grower can record a leak or
 explain why extra water is needed, then use well readings to check whether pumping fell after a repair.
 
-- **What it is** opens a short introduction at `about.html#overview&lang=en`. Follow the example
-  from a satellite estimate on Farm 53 to the area a grower could inspect and the meter readings
-  that could help assess a repair.
+- **What it is** at `about.html#overview&lang=en` shows two decisions about Farm 53. **For growers**
+  highlights the northeast, where estimated loss to air was 19% above the farm average.
+  **For field teams** shows why the farm makes the first ten visits despite ranking 17th by area.
+- **How it works** at `about.html#how&lang=en` lets you change assumed water use per palm.
+  Watch the modeled gap and rank change while the inspection plan stays fixed.
 - **Find my farm** opens a search. Choose **Try Farm 53** to see a peer comparison, a suggested
   area to inspect and the meter record. The example uses actual map data and leaves the form blank.
 - **Plan inspections** compares the same ten visits. Liwa Twin covers 38.9% of the modeled gap

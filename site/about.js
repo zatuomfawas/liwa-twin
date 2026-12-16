@@ -43,16 +43,19 @@ function render() {
   });
   $('#back').textContent = t('backMap'); $('#back').href = mapLink();
   $('#skip').href = `#overview&lang=${lang}`;
-  $('#go').textContent = t('openMap'); $('#go').href = mapLink();
+  $('#go').href = mapLink('&find=1');
+  $('#coverDemo').href = mapLink('&demo=1');
+  $('#coverOverview').href = '#overview&lang=' + lang;
   $('#hero img').alt = t('abPicAlt');
   $('#picCap').innerHTML = `${t('keyHeight', {n: RULES.depthScale})} ${t('picCredit')}`;   // the picture is our render on EOX imagery: its credit stands beside it
   const need = RULES.needPerPalm, y = years();
   const measured = D.farms.filter(f => f.eta_m3 != null), M = D.meta, share = inspectionPlan(D.farms), top = share?.top || [];
   const beyondAll = measured.reduce((s, f) => s + Math.max(0, f.beyond_m3 ?? 0), 0);
 
-  // the cover: what is lost, the 10 farms, and that it is an estimate; then the finding drawn
-  $('#sub').innerHTML = beyondAll && share ? t('abLead', {visits: visitCount(lang, share.n), match: visitCount(lang, share.count), share: `<b><bdi>${share.share}%</bdi></b>`}) : '';
-  renderStrip(share, top, beyondAll);
+  $('#sub').textContent = share && M && !M.sample ? t('planIntro', {all: fmt(share.of)}) : t('openSub');
+  $('#coverDemo').hidden = !share;
+  $('#coverPlan').hidden = !share;
+  renderStrip(share);
 
   // the band pictures: what each shows, for a screen reader and in the caption under it
   $('#picHow').alt = t('picHowAlt');
@@ -70,27 +73,32 @@ function render() {
 
   // how it works: the key to the three words, then the five steps along the transect
   $('#tagKey').innerHTML = ['C', 'E', 'A'].map(x => `<span>${tag(x)}<span>${TX[lang].tagKeys[x].split('{need}').join(need)}</span></span>`).join('');
-  const vals = !M || !D.farms.length ? null : {palms: fmt(M.palms), palmsN: N.palms(M.palms), farms: fmt(D.farms.length), farmsN: N.farms(D.farms.length),
-    measured: fmt(measured.length), inFarms: fmt(M.palms_in_farms ?? D.farms.reduce((s, f) => s + f.palms, 0)),
-    eta: measured.length ? m3(measured.reduce((s, f) => s + f.eta_m3, 0)) : null, beyond: measured.length ? m3(beyondAll) : null, need};
+  const vals = !M || !D.farms.length ? null : {palms: fmt(M.palms), farms: fmt(D.farms.length), measured: fmt(measured.length),
+    eta: measured.length ? m3(measured.reduce((s, f) => s + f.eta_m3, 0)) : null, beyond: measured.length ? m3(beyondAll) : null};
   // a figure from a howRes line: the value set large, the rest of the line under it
   const res = i => {
     const tpl = TX[lang].howRes[i], key = (tpl.match(/^\{(\w+)\}/) || [])[1];
     return !vals || vals[key] == null ? null : [vals[key], tpl.replace(`{${key}}`, '').trim().replace(/\{(\w+)\}/g, (_, x) => vals[x] ?? '')];
   };
-  const figs = [[[res(0), 'C']], [[res(1), 'C']], [[ck.r != null ? [String(ck.r), t('heatFig', {year: ck.year})] : null, 'E']],
-    [[res(2), 'E']], [[[`${need}${NB}${t('m3')}`, t('needFig')], 'A'], [res(3), 'E']]];
+  const figs = [[res(0), 'C'], [res(1), 'C'], [D.cells ? [t('cellSize'),t('heatFig')] : null, 'E'],
+    [res(2), 'E'], [res(3), 'E']];
   // why trust each step: its check, with the real figure, or nothing where the check is not in yet
   const trust = [ck.found && ck.off ? ['C', ck] : null, k ? ['C', {}] : null, ck.r != null ? ['E', ck] : null, water ? ['E', ck] : null,
     nt ? ['A', {n: fmt(RULES.top), farmsN: N.farms(RULES.top), lo: nt.lo, hi: nt.hi, k: fmt(nt.minKept)}] : null];
-  const use = {n: fmt(RULES.top), farmsN: N.farms(RULES.top)}, L = TX[lang].flowL;
-  $('#steps').innerHTML = TX[lang].flow.map(([name, doing, why, lets], i) => {
-    const fs = figs[i].filter(([v]) => v).map(([[v, l], x]) => `<p class="fig"><span class="v">${v}</span><span class="l">${l}</span>${tag(x)}</p>`).join('');
-    const tr = trust[i] ? `<div><dt>${L[1]}</dt><dd>${fill(why, trust[i][1])} ${tag(trust[i][0])}</dd></div>` : '';
-    return `<li><div class="draw" aria-hidden="true">${DRAW[i]}</div><div class="stxt">
-      <h3><span class="k">${fmt(i + 1)}</span>${name}</h3>${fs ? `<div class="figs">${fs}</div>` : ''}
-      <dl class="sdl"><div><dt>${L[0]}</dt><dd>${fill(doing, {need})}</dd></div>${tr}<div><dt>${L[2]}</dt><dd>${fill(lets, use)}</dd></div></dl></div></li>`;
+  const use = {n: fmt(RULES.top), farmsN: N.farms(RULES.top)};
+  $('#steps').innerHTML = TX[lang].flow.map(([name, , , lets], i) => {
+    const [metric, type] = figs[i];
+    const value = metric ? `<p><span class="v">${metric[0]}</span><span class="l">${metric[1]}</span></p>` : '';
+    return `<li><div class="draw" aria-hidden="true">${DRAW[i]}</div>
+      <div class="stxt"><h3>${name}</h3>${value}
+      <p>${fill(lets, {...use, need})}</p>${metric ? tag(type) : ''}</div></li>`;
   }).join('');
+  $('#stepChecks').innerHTML = TX[lang].flow.map(([name, doing, why], i) => {
+    const tr = trust[i] ? `<p>${fill(why, trust[i][1])}</p>` : '';
+    return `<li><b>${name}</b><p>${fill(doing, {need})}</p>${tr}</li>`;
+  }).join('');
+  D.example = share?.example;
+  renderCalculation();
   const methodFill = s => s.split('{years}').join(y || '').split('{need}').join(need).split('{list}').join(needList(need));
   $('#basis').innerHTML = TX[lang].methods.map(([name, what, who]) => `<li><b>${name}</b><span>${methodFill(what)}</span><small>${who}</small></li>`).join('');
   $('#credits').innerHTML = TX[lang].credits.map((line, i) => i === 0 && !y ? TX[lang].creditsNoYears : line.split('{years}').join(y))
@@ -173,14 +181,82 @@ function render() {
   $('#limitList').innerHTML = TX[lang].limitList.map(s => `<li>${s}</li>`).join('');
 }
 
-// Follow the same example as the opening tour. The diagram works without WebGL.
+// Change one assumption for the worked example. The published ranking and field plan stay fixed.
+function renderCalculation() {
+  const f = D.example, select = $('#perPalm'), key = RULES.needPerPalm;
+  const block = $('#calculation');
+  block.hidden = !f || !D.meta?.eta_year || D.meta.sample || !Number.isFinite(f.eta_m3);
+  if (block.hidden) return;
+  const need = Number(select.value) || key;
+  if (select.lang !== lang) {
+    select.lang = lang;
+    select.replaceChildren(...RULES.needWhatIf.map(v =>
+      new Option(t(v === key ? 'baseChoice' : 'needChoice', {v}), String(v))));
+    select.value = need;
+  }
+  const result = farmScenario(D.farms, f, need);
+  if (!result) { block.hidden = true; return; }
+  $('#calcH').textContent = t('calcH', {id:f.id});
+  $('#calcSub').textContent = t('calcSub', {n:fmt(f.palms), year:D.meta.eta_year});
+  const amount = v => fmt(v) + NB + t('m3');
+  $('#lossValue').textContent = amount(f.eta_m3);
+  $('#needValue').textContent = amount(result.use);
+  $('#gapValue').textContent = amount(result.gap);
+  $('#palmMath').textContent = t('palmMath', {n:fmt(f.palms), need});
+  $('#calcResult').textContent = result.rank ? t('calcResult', {rank:rankLabel(lang, result.rank), id:f.id, all:result.of}) : t('noGap');
+  $('#calcReset').disabled = need === key;
+  $('#calcProof').href = '#needBlock&lang=' + lang;
+}
+$('#perPalm').onchange = renderCalculation;
+$('#calcReset').onclick = () => {
+  $('#perPalm').value = RULES.needPerPalm;
+  renderCalculation();
+  $('#perPalm').focus({preventScroll:true});
+};
+
+// Both views use the same example and default visit budget as Proof. No WebGL required.
+let overviewMode = 'farm';
+function switchOverview(view) {
+  const region = view === 'liwa', empty = !view;
+  $('#overviewFallback').hidden = !empty;
+  $('#overviewVisual').hidden = empty;
+  $('#overviewRegion').hidden = $('#teamDecision').hidden = !region;
+  $('#overviewFarm').hidden = $('#growerDecision').hidden = $('#overviewOpen').hidden = view !== 'farm';
+  $('#overviewPlan').className = view === 'farm' ? 'link' : 'btn';
+  $('#overviewProof').hidden = view === 'farm';
+  for (const button of $('#overviewSwitch').children) {
+    button.setAttribute('aria-pressed', String(button.dataset.view === view));
+  }
+}
+$('#overviewSwitch').onclick = e => {
+  if (!e.target.dataset.view) return;
+  overviewMode = e.target.dataset.view;
+  switchOverview(overviewMode);
+};
+
 function renderOverview(plan) {
   const f = plan?.example, year = D.meta?.eta_year;
-  const check = f && year && !D.meta.sample && inspectionCheck(f, D.cells, D.median, t);
+  const ready = plan && year && !D.meta.sample;
+  const check = ready && f && inspectionCheck(f, D.cells, D.median, t);
   const section = check?.section;
   $('#overviewPlan').hidden = $('#pumpingLink').hidden = !plan;
-  $('#overviewFarm').hidden = $('#overviewOpen').hidden = !section;
+  $('#overviewProof').href = '#proof&lang=' + lang;
+  $('#overviewSwitch').hidden = !section;
+  $('#overviewSwitch').setAttribute('aria-label', t('chooseView'));
+  switchOverview(ready ? (section ? overviewMode : 'liwa') : null);
+  if (!ready) return;
+  for (const el of document.querySelectorAll('.mapYear')) el.textContent = year;
+  const region = $('#regionMap');
+  if (!D.regionShapes) D.regionShapes = drawSites(region);
+  const highlighted = new Set(plan.top);
+  D.regionShapes.forEach((path, i) => path.classList.toggle('chosen', highlighted.has(D.farms[i])));
+  showPointer(region, f);
+  $('#regionKey').textContent = t('regionKey', {n: plan.n, all: plan.of});
+  $('#regionFinding').innerHTML = t('regionFinding', {visits:visitCount(lang, plan.n), share: plan.share, area: plan.area});
+  $('#regionCheck').textContent = f ? t('regionCheck', rankCopy(lang, {id:f.id, rank:plan.rank, size:plan.size})) : t('overviewProblem');
   if (!section) return;
+  $('#siteTitle').textContent = t('farm', {id:f.id});
+  $('.tones').innerHTML = TINTS.map(([,rgb]) => `<i style="background:rgb(${rgb.slice(0,3).join(',')})"></i>`).join('');
   $('#overviewOpen').href = mapLink(`&farm=${f.id}&grower=1&shape=1`);
   $('#overviewOpen').textContent = t('overviewOpen', {id: f.id});
   $('#overviewFinding').innerHTML = t('overviewFinding', {year, id: f.id, side: t(section.side), p: section.p});
@@ -282,7 +358,7 @@ function firstCheck(f) {
 
 function renderPlan(budget) {
   const plan = D.plan = inspectionPlan(D.farms, budget);
-  $('#planner').hidden = $('#itinerary').hidden = !plan;
+  $('#planner').hidden = $('#itinerary').hidden = $('#fieldLink').hidden = $('.planNotes').hidden = !plan;
   if (!plan) return;
   const {top, n, max, share, area, random, example, rank, size, extra, count, total} = plan;
   D.visits = n;
@@ -319,21 +395,23 @@ function renderPlan(budget) {
       small: example.area_ha, large: other.area_ha, high: fmt(example.beyond_m3), low: fmt(other.beyond_m3)});
     $('#areaLink').href = siteLink(other);
     $('#areaLink').textContent = t('areaLink', {id: other.id});
-    $('#caseCheck').textContent = firstCheck(example);
+    $('#caseCheck').textContent = t('caseStart', {id: example.id}) + ' ' + firstCheck(example);
     $('#caseLink').href = siteLink(example);
     $('#caseLink').textContent = t('caseLink', {id: example.id});
   }
   $('#planStatus').textContent = '';
   $('#startBtn').textContent = t(n === 1 ? 'showOne' : 'startBtn', {n});
   $('#startBtn').href = mapLink('&show=top&visits=' + n);
-  $('#coverPlan').href = $('#nav [data-to="act"]').href = planLink();
-  $('#overviewPlan').href = planLink();
-  $('#pumpingLink').href = planLink('field');
+  $('#coverPlan').href = planLink('planner', Math.min(RULES.top, plan.max));
+  $('#nav [data-to="act"]').href = planLink();
+  $('#overviewPlan').href = planLink('planner', Math.min(RULES.top, plan.max));
+  $('#pumpingLink').href = $('#fieldLink').href = planLink('field');
   $('#startH').textContent = t('startH', {n, farmsN: NOUNS[lang].farms(n)});
   $('#topList').innerHTML = top.map(f => {
     const p = (f.beyond_m3 / total * 100).toFixed(1);
     return `<li><a class="farm" href="${siteLink(f)}"><span class="n">${t('farm', {id: f.id})}</span><span class="v">${m3(f.beyond_m3)}</span>
-      <span class="sh"><i aria-hidden="true"><b style="width:${(f.beyond_m3 / top[0].beyond_m3 * 100).toFixed(1)}%"></b></i><span>${t('shareOf', {p: p === '0.0' ? '<0.1' : p})}</span></span></a></li>`;
+      <span class="sh"><i aria-hidden="true"><b style="width:${(f.beyond_m3 / top[0].beyond_m3 * 100).toFixed(1)}%"></b></i><span>${t('shareOf', {p: p === '0.0' ? '<0.1' : p})}</span></span>
+      <span class="first">${firstCheck(f)}</span></a></li>`;
   }).join('');
   $('#fieldSummary').textContent = t('fieldSummary', {union: n + extra.length});
   $('#extraSites').innerHTML = extra.length ? `<p>${t('otherSites')}</p>` + extra.map(f =>
@@ -343,38 +421,20 @@ function renderPlan(budget) {
 }
 
 // North stays up in both languages. Project the exported outlines into local metres once.
-function renderPlanMap() {
-  const map = $('#siteMap'), {largest, top} = D.plan;
-  const focus = D.preview || D.plan.example;
-  const area = D.strategy === 'area';
-  $('#mapSelect').setAttribute('aria-label', t('switchMap'));
-  for (const b of $('#mapSelect').children) b.setAttribute('aria-pressed', String(b.dataset.strategy === D.strategy));
-  if (!D.shapes) {
-    const [west, south, east, north] = D.meta?.box || [
-      Math.min(...D.farms.map(f => f.bbox[0])), Math.min(...D.farms.map(f => f.bbox[1])),
-      Math.max(...D.farms.map(f => f.bbox[2])), Math.max(...D.farms.map(f => f.bbox[3]))];
-    const xScale = 600 / (east - west), yScale = xScale * 110574 / (111320 * Math.cos((north + south) * Math.PI / 360));
-    D.xy = ([x, y]) => [Math.round((x - west) * xScale * 10) / 10, Math.round((north - y) * yScale * 10) / 10];
-    const height = D.xy([east, south])[1];
-    map.setAttribute('viewBox', `-14 -14 628 ${height + 28}`);
-    map.innerHTML = D.farms.map((f, i) => `<path data-index="${i}" d="M${f.outline.map(D.xy).join(' ')}Z"/>`).join('') +
-      '<g id="pointer"><circle class="pointer" r="18"/><line class="pointer"/><text/></g>';
-    D.shapes = [...map.querySelectorAll('path')];
-  }
-  const selected = new Set(area ? largest : top);
-  const picker = $('#mapFarm');
-  if (picker.lang !== lang) {
-    picker.lang = lang;
-    picker.setAttribute('aria-label', t('previewSearch'));
-    picker.replaceChildren(new Option(t('previewSearch'), ''), ...D.farms.map((f, i) => new Option(t('farm', {id: f.id}), i)));
-  }
-  picker.value = D.preview ? String(D.farms.indexOf(D.preview)) : '';
-  D.shapes.forEach((path, i) => {
-    path.classList.toggle('chosen', selected.has(D.farms[i]));
-    path.classList.toggle('unranked', D.farms[i].beyond_m3 == null);
-    path.classList.toggle('active', D.farms[i] === D.preview);
-  });
-  const pointer = $('#pointer');
+function drawSites(map) {
+  const [west, south, east, north] = D.meta?.box || [
+    Math.min(...D.farms.map(f => f.bbox[0])), Math.min(...D.farms.map(f => f.bbox[1])),
+    Math.max(...D.farms.map(f => f.bbox[2])), Math.max(...D.farms.map(f => f.bbox[3]))];
+  const xScale = 600 / (east - west), yScale = xScale * 110574 / (111320 * Math.cos((north + south) * Math.PI / 360));
+  D.xy = ([x, y]) => [Math.round((x - west) * xScale * 10) / 10, Math.round((north - y) * yScale * 10) / 10];
+  const height = D.xy([east, south])[1];
+  map.setAttribute('viewBox', `-14 -14 628 ${height + 28}`);
+  map.innerHTML = D.farms.map((f, i) => `<path data-index="${i}" d="M${f.outline.map(D.xy).join(' ')}Z"/>`).join('') +
+    '<g class="locator"><circle class="pointer" r="18"/><line class="pointer"/><text/></g>';
+  return [...map.querySelectorAll('path')];
+}
+function showPointer(map, focus) {
+  const pointer = map.querySelector('.locator');
   pointer.style.display = focus ? '' : 'none';
   if (focus) {
     const [x, y] = D.xy(focus.center), sign = x > 300 ? -1 : 1, dy = y < 80 ? 54 : -54;
@@ -389,6 +449,29 @@ function renderPlanMap() {
     name.setAttribute('text-anchor', sign > 0 ? 'start' : 'end');
     name.textContent = t('farm', {id: focus.id});
   }
+}
+
+function renderPlanMap() {
+  const map = $('#siteMap'), {largest, top} = D.plan;
+  const focus = D.preview || D.plan.example;
+  const area = D.strategy === 'area';
+  $('#mapSelect').setAttribute('aria-label', t('switchMap'));
+  for (const b of $('#mapSelect').children) b.setAttribute('aria-pressed', String(b.dataset.strategy === D.strategy));
+  if (!D.shapes) D.shapes = drawSites(map);
+  const selected = new Set(area ? largest : top);
+  const picker = $('#mapFarm');
+  if (picker.lang !== lang) {
+    picker.lang = lang;
+    picker.setAttribute('aria-label', t('previewSearch'));
+    picker.replaceChildren(new Option(t('previewSearch'), ''), ...D.farms.map((f, i) => new Option(t('farm', {id: f.id}), i)));
+  }
+  picker.value = D.preview ? String(D.farms.indexOf(D.preview)) : '';
+  D.shapes.forEach((path, i) => {
+    path.classList.toggle('chosen', selected.has(D.farms[i]));
+    path.classList.toggle('unranked', D.farms[i].beyond_m3 == null);
+    path.classList.toggle('active', D.farms[i] === D.preview);
+  });
+  showPointer(map, focus);
   const mode = t(area ? 'byArea' : 'byModel');
   $('#gridCap').textContent = mode + ' · ' + t('mapNote');
   if (focus) $('#gridCap').textContent += ' ' + t(focus.beyond_m3 == null ? 'unranked' : selected.has(focus) ? 'markedIn' : 'markedOut', {id: focus.id});
@@ -518,26 +601,19 @@ const DRAW = [
         + (hi > 0 ? `<rect class="t${tint}" x="${x + 6}" y="${110 - h}" width="18" height="${hi}"/>` : ''); })}
     <line class="need" x1="-400" y1="82" x2="640" y2="82"/></svg>`];
 
-/* The finding, drawn: the 10 farms that lose the most against the other farms, first as a share of the
-   farms, then as a share of the water above need. One slice a farm in the cyan part; in the water bar each
-   slice is as wide as that farm's water above need. The water bar's cyan part grows from the farms' share
-   to the water's once, as the page opens (reduced motion: it is drawn at its share). */
-let grown = false;
-function renderStrip(share, top, total) {
-  const el = $('#strip'), N = NOUNS[lang];
-  el.hidden = !(share && total && top.length);
+// Compare visits to reach the same unrounded modeled volume, not predicted savings.
+function renderStrip(plan) {
+  const el = $('#strip');
+  el.hidden = !plan || !D.meta || D.meta.sample || plan.count === plan.n;
   if (el.hidden) return;
-  const m = share.of - share.n, pf = share.n / share.of * 100, pw = top.reduce((s, f) => s + f.beyond_m3, 0) / total * 100;
-  const slices = vs => vs.map(v => `<i style="flex-grow:${v}"></i>`).join('');
-  const nums = (a, b) => `<p class="snums num"><span>${t('stripTop', {n: fmt(share.n), farmsN: N.farms(share.n), p: a})}</span><span>${t('stripRest', {m: fmt(m), p: b})}</span></p>`;
-  el.innerHTML = `<figcaption class="vh">${t('stripAlt', {n: fmt(share.n), farmsN: N.farms(share.n), pf: share.p, pw: share.share, m: fmt(m), rw: +(100 - share.share).toFixed(1)})}</figcaption>
-    <div class="srow" aria-hidden="true"><p class="sl">${t('stripFarms')}</p>
-      <div class="sbar"><span class="top" style="--w:${pf.toFixed(2)}%">${slices(top.map(() => 1))}</span><span class="rest"></span></div>${nums(share.p, +(100 - share.p).toFixed(1))}</div>
-    <div class="srow" aria-hidden="true"><p class="sl">${t('stripWater')}</p>
-      <div class="sbar water"><span class="top" style="--from:${pf.toFixed(2)}%;--to:${pw.toFixed(2)}%">${slices(top.map(f => f.beyond_m3))}</span><span class="rest"></span></div>${nums(share.share, +(100 - share.share).toFixed(1))}</div>`;
-  if (grown || still.matches) { el.classList.add('grown'); return; }
-  grown = true;
-  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => el.classList.add('grown'), 500)));
+  const bar = (label, count) => {
+    const marks = Array.from({length:plan.count}, (_, i) => i < count ? '<i></i>' : '<i class="empty"></i>').join('');
+    return `<div><dt>${t(label)}</dt><dd>${visitCount(lang,count)}</dd>
+      <dd class="visits" aria-hidden="true">${marks}</dd></div>`;
+  };
+  el.innerHTML = `<figcaption>${t('abLead', {share:plan.share})}
+      <span class="cap">${t('targetNote')}</span></figcaption>
+    <dl class="num">${bar('byModel',plan.n)}${bar('byArea',plan.count)}</dl>`;
 }
 
 /* Does the ranking depend on the need a palm: at each need tried, our top 10 (at 50 m³) as ten squares in

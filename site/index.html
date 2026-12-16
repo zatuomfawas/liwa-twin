@@ -90,6 +90,8 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 :lang(ar) #subline{font:400 var(--t-name)/1.6 var(--text)}
 #effort{margin:var(--s5) 0 0;max-width:34em;font:400 var(--t-body)/var(--l-body) var(--text)}
 #briefEffort{display:none}
+#effortLink{color:var(--on-map);font-size:var(--t-body)}
+@media (max-height:680px){#effortLink{display:none}}
 #effort b{color:var(--water-on-night);white-space:nowrap}
 #effort dl{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--s2) var(--s4);margin-top:var(--s3)}
 #effort dd{display:flex;gap:var(--s3);align-items:center;justify-content:space-between}
@@ -456,6 +458,10 @@ html:not(.entered) #compass{display:none}
   .grower #cBody .head{order:-2}
   .grower #quick{order:-1}
 }
+@media (min-width:761px) and (max-height:800px){
+  #title{font-size:min(var(--t-q),var(--t-depth))}
+  #effort,#paths{margin-top:var(--s4)}
+}
 @media (max-height:640px), (max-width:360px) {
   #title{font-size:var(--t-head);max-width:100%}
   #subline,:lang(ar) #subline{font:400 var(--t-body)/var(--l-body) var(--text);max-width:36em}
@@ -517,6 +523,7 @@ html:not(.entered) #compass{display:none}
       </div>
       <figure id="effort" hidden>
         <figcaption></figcaption><dl class="num"></dl><p id="briefEffort"></p>
+        <a class="link" id="effortLink" href="about.html#proof" hidden></a>
       </figure>
     </div>
     <div id="startFind" hidden>
@@ -722,6 +729,10 @@ function openingResult(lang, plan) {
   const t = words(lang);
   document.getElementById('subline').textContent = t('planIntro', {all: fmt(plan.of)});
   figure.querySelector('figcaption').innerHTML = t('reach', {visits: visitCount(lang, plan.n)});
+  const proof = document.getElementById('effortLink');
+  proof.hidden = plan.count <= plan.n;
+  proof.textContent = t('effortLink', {visits: visitCount(lang, plan.count)});
+  proof.href = 'about.html#' + (plan.n === RULES.top ? 'proof' : 'planner&visits=' + plan.n) + '&lang=' + lang;
   // Same budget and 0–100% scale for both strategies.
   figure.querySelector('dl').innerHTML = [['byModel', plan.share], ['byArea', plan.area]].map(([label, share]) =>
     '<dt>' + t(label) + '</dt><dd><div class="ruler" aria-hidden="true"><i style="width:' + share +

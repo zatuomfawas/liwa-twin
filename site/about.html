@@ -13,7 +13,7 @@
 <link rel="preload" href="fonts/falaj-light.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* The about page is read by a judge in three to five minutes, in order: what it does (the cover), where the
-   numbers come from, why believe them, what to do with them, what they cannot tell you. It is the map's
+   numbers come from, which decision changes, how to plan visits, what the data cannot tell you. It is the map's
    panels carried on down the page: full-width bands of night and paper in turn, each opening on a picture of
    the twin itself with its question set large over it. Same type, tokens and paper as the map (base.css);
    every word comes from TX in shared.js. */
@@ -239,35 +239,69 @@ details.methods>summary{min-height:calc(var(--tap) + var(--s3));font:400 var(--t
 #credits p+p{margin-top:var(--s2)}
 #credits a{padding-block:var(--s4)}
 
-/* proof: three figures at the size of the band, then each check as a takeaway, its chart, one caption, and
-   more detail behind a disclosure */
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s6);margin:0}
-.stats div{display:flex;flex-direction:column-reverse;justify-content:flex-end;padding-top:var(--s3);border-top:2px solid var(--ink)}
-.stats dd{margin:0;font:300 var(--t-stat)/1 var(--display);font-variant-numeric:tabular-nums}
-.stats dt{margin-top:var(--s3);font:400 var(--t-body)/var(--l-body) var(--text);color:var(--ink-2);max-width:22em}
-.stats dt .tag{display:flex;width:max-content;margin-top:var(--s2)}
-.pair{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:calc(var(--s6) * 2);align-items:start}
+/* Proof uses the same night ink as the map. The dune lines are decorative, never data. */
+#proof{background-image:url("pics/dunes.svg");background-position:center 0;background-size:max(100%,1120px) auto}
+#proof .bhead{background-color:var(--night);height:auto;min-height:clamp(276px,34vh,420px)}
+#proof .bq{padding-top:calc(var(--s6) * 2)}
+#proof .bhead::after{background:linear-gradient(180deg,rgba(11,20,27,.12),rgba(11,20,27,.67) 46%,var(--night))}
+#proof .blead{max-width:35em}
+#proof .blead b,#proof .take b{color:var(--water-on-night);font-weight:400}
+#proof h3{margin:0}
+#proof .bin{padding-block:var(--s5) calc(var(--s6) * 2)}
+.proofPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(var(--s6) * 2);align-items:start}
+#proof .block{margin-top:var(--s6);border-top:1px solid var(--rule);padding-top:var(--s5)}
+#proof .block>.take+*{margin-top:var(--s4)}
+#proof .block>.take{font-size:var(--t-name);max-width:26em;text-wrap:pretty}
+#proof .block>p{max-width:34em}
+#proof .more{margin-top:var(--s2);font:400 var(--t-body)/var(--l-body) var(--text)}
+#proof .more p{max-width:36em}
+#proofCase{align-items:center}
+#proofCase h3{font:300 var(--t-head)/1.25 var(--display)}
+#proofCase h3:lang(ar){font-weight:400;line-height:1.5}
+#proofCase p{max-width:30em;margin-top:var(--s3)}
+#proofCase .proofActions{display:flex;align-items:center;flex-wrap:wrap;column-gap:var(--s5);margin-top:var(--s4)}
+.proofActions .btn{width:auto;background:var(--on-map);color:var(--night);text-decoration:none}
+.proofActions .btn:hover{box-shadow:inset 0 -3px 0 var(--palm)}
+.proofActions a{font-size:var(--t-body)}
+#proofCase figure{margin:0}
+.proofFarms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5)}
+.proofFarms a{display:flex;flex-direction:column;text-align:center;align-items:center;font-size:var(--t-body);line-height:var(--l-body)}
+#page #proof .proofFarms a:not(.btn){text-decoration:none}
+.proofFarms .farmName{text-decoration:underline;text-underline-offset:3px;font-size:var(--t-read);line-height:var(--l-read)}
+.proofFarms .farmArea{color:var(--ink-2)}
+.proofFarms svg{width:100%;max-width:300px;display:block;margin-block:var(--s2);color:var(--ink)}
+.proofFarms polygon{fill:currentColor;fill-opacity:.19;stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke}
+.proofFarms a:is(:hover,:focus-visible) polygon{fill-opacity:.34}
+.proofFarms .volume{font:400 var(--t-name)/1.25 var(--display)}
+.proofFarms a:first-child :is(svg,.volume){color:var(--water-on-night)}
+.proofFarms .measure{height:var(--s2);width:100%;background:var(--rule);margin-top:var(--s2)}
+.proofFarms .measure i{display:block;height:100%;background:var(--on-map)}
+.proofFarms a:first-child .measure i{background:var(--water-on-night)}
+#proofCase figcaption{max-width:none;text-align:center}
+#proofPilot p{margin-top:var(--s3);max-width:30em}
+#proofPilot .link{font-size:var(--t-body)}
+#proof table{margin-top:var(--s3)}
+#proof .block h3{line-height:1.4}
 
 /* the hand counts against the twin, farm by farm: one row a farm on a shared line from 0, the twin's count a
-   yellow dot, the count by hand a ring; the gap between them a line, the difference at the end. The table
-   beside it holds the same numbers. In Arabic the line runs from the right. */
+   yellow dot, the count by hand a ring; the gap between them a line, the difference at the end. The full table opens on request. In Arabic the line runs from the right. */
 .chart{margin:0;font:400 var(--t-body)/var(--l-body) var(--text)}
 .keys{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);color:var(--ink-2)}
 .keys span{display:inline-flex;align-items:center;gap:var(--s2)}
 .dot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--palm)}
 .dot.hand{background:none;box-shadow:inset 0 0 0 2px var(--ink)}
 .rows{margin-top:var(--s3)}
-.row{display:grid;grid-template-columns:96px minmax(0,1fr) 64px;align-items:center;column-gap:var(--s4);min-height:calc(var(--tap) + var(--s3));
+.row{display:grid;grid-template-columns:96px minmax(0,1fr) 64px;align-items:center;column-gap:var(--s4);min-height:var(--tap);
   color:inherit;text-decoration:none;border-top:1px solid var(--rule);transition:background-color .15s ease}
 .row .name{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .row .diff{text-align:end;font-variant-numeric:tabular-nums}
-.track{position:relative;height:calc(var(--tap) + var(--s3))}
+.track{position:relative;height:calc(var(--tap) + var(--s1))}
 .track::before{content:"";position:absolute;inset-inline:0;top:50%;height:1px;background:var(--rule)}   /* the shared line */
 .track .gap{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--ink-2)}
 .track .m{position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;margin-inline-start:-7px;border-radius:50%}
 .track .twin{background:var(--palm);box-shadow:0 0 0 2px var(--night)}
 .track .hand{box-shadow:inset 0 0 0 2px var(--ink)}
-.track .v{position:absolute;top:2px;transform:translateX(-50%);font:400 var(--t-micro)/1 var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;transition:opacity .15s ease}
+.track .v{position:absolute;top:0;transform:translateX(-50%);font:400 var(--t-micro)/1 var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;transition:opacity .15s ease}
 .row:hover .v,.row:focus-visible .v{opacity:1}
 .row:focus-visible{outline-offset:-2px}
 @media (hover:hover) and (pointer:fine){.row:hover{background:rgba(243,245,244,.05)}}
@@ -285,26 +319,28 @@ tfoot td{border-top:1px solid var(--ink);font-weight:700}
 td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:center;margin-block:calc(-1 * var(--s3))}
 
 /* ours against WaPOR: two bars on one line from 0, ours in water, WaPOR's hollow, each with its figure */
-.vs{margin:0;max-width:48em}
+.vs{margin:0;font:400 var(--t-body)/var(--l-body) var(--text)}
 .vs .keys{margin-bottom:var(--s1)}
-.vrow{display:grid;grid-template-columns:8em minmax(0,1fr);align-items:center;column-gap:var(--s4);min-height:var(--s6);margin-top:var(--s3)}
-.vrow .bar{display:flex;align-items:center;gap:var(--s3)}
-.vrow .bar i{height:var(--s5);background:var(--water-ink)}
+.vrow{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr);align-items:center;column-gap:var(--s4);min-height:var(--s6);margin-top:var(--s2)}
+.vrow .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s3)}
+.vrow .bar i{height:var(--s4);background:var(--water-ink)}
 .vrow.theirs .bar i{background:none;box-shadow:inset 0 0 0 2px var(--ink)}
-.vrow .bar span{font-variant-numeric:tabular-nums;white-space:nowrap}
+.vrow .bar span{min-width:10ch;text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* does the ranking depend on the need: one row a need, our top 10 as ten squares in order, filled if that
    farm is still in the top 10 at that need; how many stay, and the oasis total */
 .need+p{margin-top:var(--s4)}
-.need{margin-top:var(--s4);border-bottom:1px solid var(--rule);max-width:56em}
+.need{margin-top:var(--s4);border-bottom:1px solid var(--rule);font:400 var(--t-body)/var(--l-body) var(--text)}
 .nkey{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);color:var(--ink-2);font:400 var(--t-body)/var(--l-body) var(--text)}
 .nkey span{display:inline-flex;align-items:center;gap:var(--s2)}
-.nrow{display:grid;grid-template-columns:minmax(0,10em) auto minmax(0,1fr);align-items:center;column-gap:var(--s6);padding-block:var(--s3);border-top:1px solid var(--rule)}
+.nrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.45fr);align-items:center;column-gap:var(--s4);padding-block:var(--s2);border-top:1px solid var(--rule)}
 .nrow .nl{display:flex;flex-direction:column}
 .nrow .nl small,.nrow .nk small{display:block;font:400 var(--t-body)/var(--l-body) var(--text);color:var(--ink-2)}
-.nrow.ours .nl>span{font-weight:700}
+.nrow.ours .nl>span{font-weight:700;color:var(--water-on-night)}
+.nrow.ours .sq i{background:var(--water-on-night)}
+.nrow .nk small{font-size:var(--t-micro)}
 .sq{display:flex;gap:var(--s1)}
-.sq i,.nkey i{flex:none;width:16px;height:16px;background:var(--ink)}
+.sq i,.nkey i{flex:none;width:var(--s3);height:var(--s3);background:var(--ink)}
 .sq i.out,.nkey i.out{background:none;box-shadow:inset 0 0 0 2px var(--ink-2)}
 
 /* what people told us: their words set large, two to a row, who said it, and what we changed */
@@ -425,12 +461,10 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 #back{width:auto;display:inline-flex;text-decoration:none;padding-inline:var(--s5);font-size:var(--t-body);background:var(--on-map);color:var(--night)}
 
 @media (max-width:1100px){
-  .pair{grid-template-columns:minmax(0,1fr);gap:var(--s6)}
   #basis{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:900px){
   #heard,#limitList{grid-template-columns:minmax(0,1fr)}
-  .stats{gap:var(--s4)}
 }
 @media (max-width:760px){
   #hero{min-height:100svh}
@@ -458,19 +492,36 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
   .draw svg{position:static;height:112px}
   .stxt,.steps>li:first-child .stxt{border-top:0;padding:var(--s4) 0 var(--s6)}
   #basis{grid-template-columns:minmax(0,1fr)}
-  .stats{grid-template-columns:minmax(0,1fr)}
-  .stats div{flex-direction:column-reverse}
-  .stats dd{font-size:var(--t-count)}
   .row,.axis{grid-template-columns:72px minmax(0,1fr) 52px;column-gap:var(--s3)}
   .axis-unit{padding-inline-start:calc(72px + var(--s3))}
   .vrow{grid-template-columns:minmax(0,1fr)}
-  .nrow{grid-template-columns:minmax(0,1fr) auto;row-gap:var(--s2);column-gap:var(--s4)}
-  .nrow .nk{grid-column:1 / -1}
-  .sq i{width:14px;height:14px}
   #topList{grid-template-columns:minmax(0,1fr)}
   #lookList div{grid-template-columns:minmax(0,1fr) 96px}
   #back,#startBtn{width:100%;justify-content:center}
   #startBtn{font-size:var(--t-read)}
+}
+@media (max-width:980px){
+  #proof .bin{max-width:calc(36em + var(--band-x) * 2)}
+  .proofPair{grid-template-columns:minmax(0,1fr)}
+  #proofCase{row-gap:var(--s5)}
+  #proof{background-position:28% 0;background-size:960px auto}
+}
+@media (max-width:760px){
+  #proof .bhead{min-height:max(220px,28vh)}
+  #proof .bq{padding-top:var(--s6)}
+  #proof .bin{padding-block:var(--s4) var(--s6)}
+  #proof .block{margin-top:var(--s5);padding-top:var(--s4)}
+  #proof .block>.take{font:400 var(--t-read)/var(--l-read) var(--text)}
+  #proofCase .proofActions,.proofFarms{column-gap:var(--s3)}
+  #proofCase .btn{padding-inline:var(--s3)}
+  #proof .nrow{grid-template-columns:minmax(0,1fr) auto;row-gap:var(--s1)}
+  #proof .nrow .nk{grid-column:1/-1;display:flex;gap:var(--s1) var(--s3);flex-wrap:wrap;justify-content:space-between}
+  #proof .nrow .nk small{font-size:var(--t-body)}
+  #proof :is(td,th):not(:first-child){padding-inline-start:var(--s1)}
+}
+@media (max-width:380px){
+  #proof .sq{gap:2px}
+  #proof .sq i{width:var(--s2);height:var(--s2)}
 }
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.row,.track .v,details.more>summary::after,details.methods>summary::after{transition:none}.bhead>img{transform:none}}
@@ -559,9 +610,22 @@ html{scroll-behavior:smooth}
       <div class="bq wrap"><h2 id="proofH" data-t="qProof"></h2><p class="blead" data-t="proofLead"></p></div></div>
     <p class="pcap wrap"><span class="pc"><span id="capProof"></span> <span data-t="picCredit"></span></span></p>
     <div class="bin wrap">
-      <div id="proofBody"></div>
-      <div class="block" id="needBlock"></div>
-      <div class="block" id="stressBlock" hidden></div>
+      <div class="proofPair" id="proofCase" hidden></div>
+      <div class="proofPair" id="proofBody">
+        <div class="block" id="palmProof"></div>
+        <div id="otherChecks"></div>
+      </div>
+      <div class="proofPair">
+        <div class="block" id="needBlock"></div>
+        <div>
+          <div class="block" id="stressBlock" hidden></div>
+          <div class="block" id="proofPilot" hidden>
+            <h3 data-t="proofPilotH"></h3>
+            <p></p>
+            <a class="link" href="#field" data-t="proofPilotLink"></a>
+          </div>
+        </div>
+      </div>
       <div class="block"><h3 data-t="heardH"></h3><ul id="heard"></ul><p class="cap" data-t="heardNote"></p></div>
     </div>
   </section>

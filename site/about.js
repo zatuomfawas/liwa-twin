@@ -97,25 +97,31 @@ function render() {
     .map(line => `<p>${line.split('{x}').join(RULES.exaggeration)}</p>`).join('') + `<p>${t('placeCredit')}</p>`;
   $('#creditLine').innerHTML = t('creditShort', {x: RULES.exaggeration});   // the data credits stay on screen, as the licences ask
 
-  // proof: three figures, then each check as a takeaway, its chart, one caption and more detail
-  let proof = '';
-  if (!k) proof += `<p>${t('proofNone')}</p>`;
+  // Keep the checks beside their evidence. Detailed counts and methods open on request.
+  const palmProof = $('#palmProof');
+  if (!k) palmProof.innerHTML = `<p>${t('proofNone')}</p>`;
   else {
-    const twice = rows.filter(([x]) => (x.counts || []).length > 1).map(([x]) => x.farm), S3 = TX[lang].proofStats, d = (twin - hand) / hand * 100;
-    proof += `<dl class="stats">${[[fmt(k), S3[0], 'C'], [fmt(twice.length), S3[1], 'C'], ...(ck.r != null && W.year ? [[String(ck.r), S3[2].replace('{year}', W.year), 'E']] : [])]
-      .map(([v, l, x]) => `<div><dt>${l}${tag(x)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
-    const avg = rows.reduce((s, [x, f]) => s + Math.abs(f.palms - x.by_hand) / x.by_hand, 0) / k * 100;
-    proof += `<div class="block"><h3>${t('palmsH')}</h3><p class="take">${t('palmsTake', {found: ck.found})}</p><div class="pair">${chart(rows)}${table(rows, d)}</div>
-      ${more([t('proofIntro', {k: fmt(k), farmsN: N.farms(k)}), d < 0 && y ? t('proofWhy', {years: y}) : '',
-        `${t(d < 0 ? 'proofFewer' : 'proofMore', {twin: fmt(twin), twinN: N.palms(twin), hand: fmt(hand), p: pct(d)})} ${t('checkPalms', {k: fmt(k), farmsN: N.farms(k), p: avg < 10 ? avg.toFixed(1) : fmt(avg)})}`,
-        twice.length ? t('proofTwice', {ids: list(twice.map(String))}) : ''])}</div>`;
+    const twice = rows.filter(([x]) => (x.counts || []).length > 1).map(([x]) => x.farm);
+    const d = (twin - hand) / hand * 100;
+    const notes = [t('proofIntro', ck), d < 0 && y ? t('proofWhy', {years: y}) : '',
+      t(d < 0 ? 'proofFewer' : 'proofMore', {twin: fmt(twin), twinN: N.palms(twin), hand: fmt(hand), p: pct(d)}),
+      twice.length ? t('proofTwice', {ids: list(twice.map(String))}) : ''];
+    palmProof.innerHTML = `<h3>${t('palmsH')}</h3>
+      <p class="take">${t('palmsTake', ck)}</p>${chart(rows)}
+      <details class="more"><summary>${t('proofTable')}</summary>${table(rows, d)}
+        ${notes.filter(Boolean).map(text => `<p>${text}</p>`).join('')}</details>`;
   }
+  let proof = '';
   if (water) {
-    const top = Math.max(W.ours_mm, W.wapor_mm), bar = (cls, name, v) => `<div class="vrow ${cls}"><span>${name}</span><span class="bar"><i style="width:${(v / top * 80).toFixed(1)}%"></i><span>${fmt(v)}${NB}${t('mm')}</span></span></div>`;
     const {high: hc, medium: mc} = RULES.confidence;
-    proof += `<div class="block"><h3>${t('waterH')}</h3><p class="take">${t('waterTake', {r: W.r})}</p>
-      <figure class="vs"><p class="keys">${t('waterUnit', {year: W.year})}</p>${bar('ours', t('waterOurs'), W.ours_mm)}${bar('theirs', t('waterTheirs'), W.wapor_mm)}<figcaption class="cap">${t('proofWaterNote')}</figcaption></figure>
-      ${more([`${t('checkWater', {year: W.year, ours: fmt(W.ours_mm), theirs: fmt(W.wapor_mm)})} ${waterGap(W, t)}`,
+    const max = Math.max(W.ours_mm, W.wapor_mm);
+    proof += `<div class="block"><h3>${t('waterH')}</h3>
+      <p class="take">${waterGap(W, t, false)}</p>
+      <figure class="vs"><p class="keys">${t('waterUnit', {year: W.year})}</p>
+        ${proofBar('ours', 'waterOurs', W.ours_mm, max, fmt(W.ours_mm) + NB + t('mm'))}
+        ${proofBar('theirs', 'waterTheirs', W.wapor_mm, max, fmt(W.wapor_mm) + NB + t('mm'))}
+        <figcaption class="cap">${t('proofWaterNote')}</figcaption></figure>
+      ${more([t('checkWater', {year: W.year, ours: fmt(W.ours_mm), theirs: fmt(W.wapor_mm)}),
         t('confRule', {hHa: hc.ha, hHaN: N.hectares(hc.ha), hP: fmt(hc.pixels), mHa: mc.ha, mHaN: N.hectares(mc.ha), mP: fmt(mc.pixels)})])}</div>`;
   }
   const boundary = M?.boundary_test;
@@ -126,7 +132,7 @@ function render() {
       <p class="take">${t('shapeFinding', {selected: fmt(boundary.selected_palms), shared: fmt(boundary.shared_palms)})}</p>
       <p>${t('shapeMethod', {n: boundary.visits, separate: D.farms.length, joined: boundary.joined_sites})}</p>${link}</div>`;
   }
-  $('#proofBody').innerHTML = proof;
+  $('#otherChecks').innerHTML = proof;
   renderNeed(need, nt);
   $('#heard').innerHTML = TX[lang].heard.map(([q, who, changed]) => `<li><blockquote><p>${q}</p><footer>${who}</footer></blockquote><p class="changed"><b>${t('changedL')}</b> ${changed}</p></li>`).join('');
 
@@ -139,14 +145,19 @@ function render() {
     const combined = scenario(a, b);
     // Hold both original lists fixed to compare coverage after changing the model.
     const frozenShare = sites => (100 * needWhatIf(sites, need, sites.length, a, b).total / combined.total).toFixed(1);
-    const frozen = combined.total > 0 ? t('frozen', {n: top.length, model: frozenShare(top), area: frozenShare(share.largest)}) : '';
+    const model = combined.total > 0 ? frozenShare(top) : null;
+    const byArea = combined.total > 0 ? frozenShare(share.largest) : null;
     stress.innerHTML = `<h3>${t('stressH')}</h3><p class="take">${t('stress', {n: top.length,
-      trees: kept(scenario(a, 1)), water: kept(scenario(1, b)), both: kept(combined), v: m3(combined.total)})}</p>
-      <p>${frozen}</p><p class="cap">${t('stressNote', {a: a.toFixed(2), b: b.toFixed(2)})}</p>`;
+      both: kept(combined), v: m3(combined.total)})}</p>
+      ${model ? `<figure class="vs"><p class="keys">${t('frozen', {n: top.length})}</p>
+        ${proofBar('ours', 'byModel', model, 100, model + '%')}
+        ${proofBar('theirs', 'byArea', byArea, 100, byArea + '%')}</figure>` : ''}
+      <p class="cap">${t('stressNote', {a: a.toFixed(2), b: b.toFixed(2), trees: kept(scenario(a, 1)), water: kept(scenario(1, b))})}</p>`;
   }
 
   D.median = median(D.farms.map(f => f.depth));
-  renderOverview(share);
+  const section = renderOverview(share);
+  renderProofCase(share, section);
   renderPlan(D.visits);
   renderWhatIf();
   const med = D.median, count = {}, keys = ['lookUnsure', 'lookLess', 'lookDense', 'lookSparse'];
@@ -202,11 +213,68 @@ function renderOverview(plan) {
     <text class="excess" text-anchor="middle" x="${(left + right) / 2}" y="${labelY}">+${section.p}%</text>
     <text x="530" y="36" text-anchor="middle">${t('overviewNorth')}</text>
     <path d="M530 76V46m-7 12 7-12 7 12" fill="none" stroke="currentColor" stroke-width="2"/>`;
+  return section;
+}
+
+// Use the default survey budget throughout Proof, including the sensitivity tests.
+// The outlines share a metre scale. The bars below them share a separate volume scale.
+function renderProofCase(plan, section) {
+  const el = $('#proofCase'), pilot = $('#proofPilot');
+  el.hidden = true;
+  pilot.hidden = true;
+  el.replaceChildren();
+  if (!plan || !D.meta || D.meta.sample) return;
+  const {n, count, of, share, area, example, extra, rank, size} = plan;
+  if (n > 1 && count > n && share > area) {
+    $('#proofH').textContent = t('proofQuestion', {visits: visitCount(lang, n)});
+    $('#proof .blead').innerHTML = t('proofCoverage', {n, of: fmt(of), share, area, match: visitCount(lang, count)});
+  }
+  if (extra.length && n > extra.length) {
+    pilot.querySelector('p').textContent = t('proofPilot', {common: n - extra.length, union: n + extra.length});
+    pilot.querySelector('a').href = planLink('field', n);
+    pilot.hidden = false;
+  }
+  const other = extra[0];
+  if (!example || !other || example.beyond_m3 <= other.beyond_m3) return;
+  const sites = [example, other];
+  const ky = 110574, kx = 111320 * Math.cos((example.center[1] + other.center[1]) * Math.PI / 360);
+  const scale = Math.min(...sites.map(({bbox: [w, s, e, n]}) =>
+    Math.min(216 / ((e - w) * kx), 132 / ((n - s) * ky))));
+  const link = f => mapLink(`&farm=${f.id}&grower=1&shape=1`);
+  const sketch = f => {
+    const [w, s, e, n] = f.bbox;
+    const points = f.outline.map(([x,y]) => [
+      (120 + (x - (w + e) / 2) * kx * scale).toFixed(2),
+      (78 - (y - (s + n) / 2) * ky * scale).toFixed(2)]).join(' ');
+    return `<a href="${link(f)}">
+      <span class="farmName">${t('farm', {id: f.id})}</span>
+      <span class="farmArea">${t('proofArea', {ha: f.area_ha})}</span>
+      <svg viewBox="0 0 240 156" aria-hidden="true">
+        <path d="M1 14V1H14M226 1H239V14M239 142V155H226M14 155H1V142" stroke="currentColor" stroke-opacity=".55" fill="none"/>
+        <polygon points="${points}"/>
+      </svg>
+      <bdi class="volume num">${fmt(f.beyond_m3)}${NB}${t('m3')}</bdi>
+      <span class="measure" aria-hidden="true"><i style="width:${(100 * f.beyond_m3 / example.beyond_m3).toFixed(2)}%"></i></span>
+    </a>`;
+  };
+  const id = example.id;
+  el.innerHTML = `<div>
+      <h3>${t('proofFarm', {id})}</h3>
+      <p class="take">${t('proofRank', {id, other: other.id, size: rankLabel(lang, size), rank: rankLabel(lang, rank)})}</p>
+      ${section ? `<p>${t('proofGrower', {side: t(section.side), p: section.p, year: D.meta.eta_year})}</p>` : ''}
+      <p class="cap">${t('proofField')}</p>
+      <div class="proofActions"><a class="btn" href="${link(example)}">${t('proofInspect', {id})}</a>
+        <a class="link" id="proofPlan" href="${planLink('planner', n)}">${t('proofPlan')}</a></div>
+    </div>
+    <figure><div class="proofFarms">${sites.map(sketch).join('')}</div>
+      <figcaption class="cap">${t('proofScale', {need: RULES.needPerPalm})}</figcaption>
+    </figure>`;
+  el.hidden = false;
 }
 
 // Map and planner use the same shortlist. A link carries the budget, never inspection records.
 const isPlanSection = p => p === 'planner' || p === 'field';
-const planLink = (section = 'planner') => `#${section}&lang=${lang}&visits=${D.plan.n}`;
+const planLink = (section = 'planner', n = D.plan.n) => `#${section}&lang=${lang}&visits=${n}`;
 const siteLink = (f, record = false) => mapLink(`&farm=${f.id}&visits=${D.plan.n}${record ? '&record=1' : ''}`);
 function firstCheck(f) {
   return inspectionCheck(f, D.cells, D.median, t).text;
@@ -489,18 +557,23 @@ function renderNeed(need, nt) {
   el.hidden = !nt;
   if (!nt) { el.innerHTML = ''; return; }
   const {ifs, base, kept, minKept, lo, hi, mostly} = nt, most = n - minKept;
-  el.innerHTML = `<h3>${t('needIfQ', {need})}</h3><p class="take">${t('needTake', {lo, hi, k: fmt(minKept), n: fmt(n), farmsN: N.farms(n)})}</p>
+  el.innerHTML = `<h3>${t('needIfQ', {need})}</h3><p class="take">${t(most ? 'needTake' : 'needStable', {lo, hi, tests: ifs.length, k: fmt(minKept), n: fmt(n)})}</p>
     <p class="cap">${t('needKey', {n: fmt(n), farmsN: N.farms(n), need})}</p>
     <div class="need" role="list">${ifs.map(w => `<div class="nrow${w.need === need ? ' ours' : ''}" role="listitem">
       <span class="nl"><span>${t('needRow', {need: fmt(w.need)})}</span>${w.need === need ? `<small>${t('needOurs')}</small>` : ''}</span>
       <span class="sq" aria-hidden="true">${base.top.map(id => `<i${w.top.includes(id) ? '' : ' class="out"'}></i>`).join('')}</span>
       <span class="nk">${t('needKept', {k: fmt(kept(w)), n: fmt(n)})}<small>${t('needTotal', {v: m3(w.total)})}</small></span></div>`).join('')}</div>
-    ${mostly ? `<p>${t('needMostly', {need: fmt(mostly.need), v: m3(mostly.total), base: m3(base.total), ours: need})}</p>` : ''}
+    ${mostly ? `<p class="cap">${t('needMostly', {need: fmt(mostly.need), v: m3(mostly.total), base: m3(base.total), ours: need})}</p>` : ''}
     ${more([t('needIfLead', {n: fmt(n), farmsN: N.farms(n), list: needList(need)}), most === 0 ? t('needIfSame', {n: fmt(n)}) : t('needIfDiff', {n: fmt(n), k: fmt(most)})])}`;
 }
 
+function proofBar(cls, label, value, max, text) {
+  return `<div class="vrow ${cls}"><span>${t(label)}</span>
+    <span class="bar"><i aria-hidden="true" style="width:${(value / max * 100).toFixed(2)}%"></i><span>${text}</span></span></div>`;
+}
+
 /* The proof, drawn: one row a farm on a shared line from 0, the twin's count (yellow, a palm it found) and
-   the count by hand (a ring), the gap between them as a line, the difference at the end. The table beside it
+   the count by hand (a ring), the gap between them as a line, the difference at the end. The expandable table
    holds the same numbers. In Arabic the line runs from the right, as the page does. */
 function chart(rows) {
   const max = Math.max(...rows.flatMap(([x, f]) => [x.by_hand, f.palms])), step = max > 600 ? 200 : 100, top = Math.ceil(max / step) * step;
@@ -559,6 +632,8 @@ document.addEventListener('click', e => {
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
   e.preventDefault();
   history.pushState(null, '', a.getAttribute('href'));
+  // Proof always describes the initial lists, even after someone changes the planner slider.
+  if (isPlanSection(part()) && requestedVisits() && requestedVisits() !== D.visits) renderPlan(requestedVisits());
   jump(true);
   if (a.id === 'skip') $('#overviewH').focus({preventScroll: true});
 });

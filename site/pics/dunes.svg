@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 1120" width="1440" height="1120" fill="none" stroke="#92e6f2">
+  <!-- Decorative dune contours. The paths close inside the tile along the repeat axis. -->
+  <defs>
+    <path id="crest" vector-effect="non-scaling-stroke" d="M-466 -44C-449 -119 -323 -151 -241 -224S-19 -372 78 -329C187 -281 182 -190 314 -170S512 -126 516 -42C521 71 362 97 247 149S88 312 -41 292C-181 270 -135 146 -266 134S-491 67 -466 -44Z"/>
+    <g id="bank">
+      <use xlink:href="#crest"/>
+      <use xlink:href="#crest" transform="translate(2 -2) scale(.971 .963)"/>
+      <use xlink:href="#crest" transform="translate(4 -4) scale(.942 .926)"/>
+      <use xlink:href="#crest" transform="translate(6 -6) scale(.913 .889)"/>
+      <use xlink:href="#crest" transform="translate(8 -8) scale(.884 .852)"/>
+    </g>
+    <g id="dune">
+      <use xlink:href="#bank"/>
+      <use xlink:href="#bank" transform="translate(10 -10) scale(.85 .816) rotate(-3)"/>
+      <use xlink:href="#bank" transform="translate(22 -24) scale(.70 .644) rotate(-6)"/>
+      <use xlink:href="#bank" transform="translate(42 -32) scale(.553 .497) rotate(-8)"/>
+      <use xlink:href="#bank" transform="translate(63 -41) scale(.412 .363) rotate(-11)"/>
+      <use xlink:href="#bank" transform="translate(78 -48) scale(.285 .244) rotate(-14)"/>
+    </g>
+  </defs>
+  <use xlink:href="#dune" transform="translate(1380 429) rotate(-19) scale(1.33 1.04)" opacity=".12"/>
+  <use xlink:href="#dune" transform="translate(10 702) rotate(-15) scale(1.37 1.08)" opacity=".09"/>
+  <use xlink:href="#bank" transform="translate(454 173) rotate(-17) scale(.68 .32)" opacity=".06"/>
+  <use xlink:href="#bank" transform="translate(1050 941) rotate(-13) scale(.77 .365)" opacity=".065"/>
+</svg>

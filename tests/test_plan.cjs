@@ -41,6 +41,10 @@ assert.equal(plan.random, 3.3);
 assert.equal(plan.count, 16);
 assert.equal(plan.extra.length, 5);
 assert.equal(plan.example.id, 53);
+assert.equal(plan.extra[0].id, 146);
+assert.equal(plan.n + plan.extra.length, 15);
+assert.ok(plan.example.area_ha < plan.extra[0].area_ha);
+assert.ok(plan.example.beyond_m3 > plan.extra[0].beyond_m3);
 assert.equal(plan.size, 17);
 assert.equal(plan.rank, 6);
 const test = shortlistTest(farms, plan);
@@ -90,9 +94,13 @@ for (const lang of ['en','ar']) {
     assert.ok(ring.slice(1).reduce((a, [x,y], i) => a + ring[i][0]*y - x*ring[i][1], 0) > 0);
   }
   for (const key of ['compare','compareOne','equalVisits','modelScope','markedIn','markedOut','fieldTally','change','frozen','mapOffline',
+      'proofQuestion','proofCoverage','proofFarm','proofRank','proofGrower','proofField','proofArea','proofInspect',
+      'proofPlan','proofScale','proofTable','proofPilotH','proofPilot','proofPilotLink','palmsTake','needStable',
       'claim','planIntro','reach','priority','consistent','varying','retained','abLead','tourSites','tourPlan','tourGap','tourCase','tourDepth','tourField']) {
     assert.ok(TX[lang][key], key);
-    const message = t(key, {...plan, ...example, visits: visitCount(lang, plan.n), all: plan.of, need: 50, depth: 178, palms: 97181, match: visitCount(lang, plan.count), common: 5, done: 2, issues: 1, year: 2025, model: 61.1});
+    const message = t(key, {...plan, ...example, other: plan.extra[0].id, ha: plan.example.area_ha,
+      side: t('ne'), p: 19, union: plan.n + plan.extra.length, k: 8, found: 74, off: 31, lo: 35, hi: 140,
+      visits: visitCount(lang, plan.n), all: plan.of, need: 50, depth: 178, palms: 97181, match: visitCount(lang, plan.count), common: 5, done: 2, issues: 1, year: 2025, model: 61.1});
     assert.doesNotMatch(message, /\{\w+\}|undefined|NaN/);
   }
 }

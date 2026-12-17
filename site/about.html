@@ -526,8 +526,10 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
   #fieldSheet th:nth-child(2){width:19%}
   #fieldSheet th:nth-child(3){width:32%}
   #fieldSheet a{color:inherit}
+  #fieldSheet svg{display:block;width:100%;height:26pt;margin-top:2pt}
 }
 #topList{list-style:none;margin:var(--s4) 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(var(--s6) * 2);counter-reset:k}
+#topList .fieldLink{color:var(--water-ink);font-size:var(--t-body);margin-inline-start:var(--s6)}
 #topList li{counter-increment:k;border-top:1px solid var(--rule)}
 #topList a.farm{display:grid;grid-template-columns:var(--s6) minmax(0,1fr) auto;grid-template-areas:"k n v" ". b b" ". first first";align-items:center;row-gap:var(--s1);
   padding-block:var(--s3);min-height:calc(var(--tap) + var(--s4));color:inherit;text-decoration:none}
@@ -705,7 +707,8 @@ html{scroll-behavior:smooth}
           <p id="overviewFallback" data-t="overviewProblem"></p>
         </div>
         <div class="overviewActions">
-          <a class="btn" id="overviewOpen" href="index.html" hidden></a>
+          <a class="btn" id="overviewField" href="field.html" data-t="fieldTry" hidden></a>
+          <a class="link" id="overviewOpen" href="index.html" hidden></a>
           <a class="link" id="overviewPlan" href="#planner" data-t="planAction"></a>
           <a class="link" id="overviewProof" href="#proof" data-t="seeProof"></a>
         </div>
@@ -753,6 +756,7 @@ html{scroll-behavior:smooth}
         <div>
           <p id="verified" data-t="impactStatus"></p>
           <div class="impactActions">
+            <a class="link" id="focusField" href="field.html" data-t="fieldChoose" hidden></a>
             <a class="link" id="focusRecord" href="index.html" hidden></a>
             <a class="link" id="pumpingLink" href="#field" data-t="pumpingLink"></a>
           </div>
@@ -868,6 +872,7 @@ html{scroll-behavior:smooth}
             <div aria-live="polite" aria-atomic="true">
               <p id="previewData"></p><p id="previewCheck"></p>
             </div>
+            <a id="previewField" href="field.html" data-t="fieldChoose"></a>
             <a id="previewOpen" href="index.html"></a>
             <button id="previewReset" class="link" type="button" data-t="previewReset"></button>
           </div>

@@ -30,7 +30,7 @@ Use the published challenge and submission requirements to decide what to show.
 
 ## The first 20 seconds
 
-Start with the [working map](https://zatuomfawas.github.io/liwa-twin/#lang=en) and move the divider across Farm 53.
+Start with the [working map](https://zatuomfawas.github.io/liwa-twin/#lang=en) and move the divider across the example site, Farm 53.
 
 > If you had ten visits for 303 farm sites, would you pick the ten largest? You’d miss this farm. Liwa Twin shows a grower where to check the irrigation lines and helps a team decide which farms to visit. Only the well meter can tell us whether pumping fell.
 
@@ -44,10 +44,10 @@ The words are a guide: say them in your own way.
 | Time | On screen | Say |
 | --- | --- | --- |
 | 0:00 | Opening | “Groundwater sustains Liwa’s date farms and wildlife in remote parts of Abu Dhabi. Overpumping can make it saltier. Liwa Twin helps growers find where a repair could keep more water underground.” |
-| 0:15 | Find my farm → Try Farm 53 | “We compare annual water loss to air with an assumed 50 cubic metres per detected palm. Here the gap per hectare is higher than at all 40 sites with the closest palm densities.” |
-| 0:35 | Show the area on the boundary map | “The northeast showed 19% higher estimated loss to air in 2025. That gives the grower 3.78 hectares to check first on a 13.91 hectare farm. Wet soil or other crops could explain it.” |
-| 1:00 | Track meter readings | “Extra irrigation can flush salts away from roots. We ask the grower before making changes. If they fix a leak, three readings on a well meter serving just this plot can show whether daily pumping fell. Weather and crops matter too. We have yet to verify savings.” |
-| 1:25 | Plan inspections across Liwa → By farm size → By water gap | “With ten visits, choosing by size covers 33% of the modeled gap. Liwa Twin covers 38.9%. Farm 53 moves from seventeenth by size to sixth by gap. Farm 146 is nearly four times larger but has a smaller gap.” |
+| 0:15 | Move the divider, then select **Try a field check** | “This is Farm 53, our example. Gold shows possible palms. Blue shows the estimated water that plants and soil release into the air. A grower can compare four parts of the same farm.” |
+| 0:35 | Compare southwest with northeast on the field map | “In 2025 the southwest was 20% below the farm average. The northeast was 19% above it. That gives the grower 3.78 hectares to check first on a 13.91 hectare farm. Wet soil or other crops could explain it.” |
+| 1:00 | Choose **Record this visit** and show the blank record | “Extra irrigation can flush salts away from roots. We ask the grower before making changes. If they fix a leak, three readings on a well meter serving just this plot can show whether daily pumping fell. Weather and crops matter too. We have yet to verify savings.” |
+| 1:25 | Plan inspections across Liwa → By farm size → By water gap | “We subtract an assumed 50 cubic metres per palm each year from the satellite estimate. With ten visits, choosing by size covers 33% of the modeled gap. Liwa Twin covers 38.9%. Farm 53 moves from seventeenth by size to sixth by gap. Farm 146 is nearly four times larger but has a smaller gap.” |
 | 1:55 | Proof | “Of 397 mapped sites, 303 have full water coverage. Our detections differ from eight earlier hand counts by 31% on average. Our regional water estimates are 69% higher than WaPOR’s. We show these uncertainties because the satellite can only suggest where to investigate.” |
 | 2:25 | Plan visits → Test the shortlist in the field | “Ranking by the gap naturally maximizes coverage. The real test is whether each visit finds more irrigation issues. Five farms appear on both lists, so 15 visits test both strategies. Give inspectors the same questions, without the rankings. Count only checks with confirmed outlines and completed outcomes.” |
 | 2:50 | Switch to Arabic | “Growers can do this in Arabic or English on a phone. Our test of success is whether a confirmed repair leads to less pumping under comparable conditions.” |
@@ -79,14 +79,14 @@ Invite the judges to test a claim on screen.
   which areas are wetter (correlation 0.77). The regional correlation cannot verify farm rankings.
 - **"How would a farm owner use this?"** They can open `#farm=53&grower=1`, compare with similar
   sites, check the highlighted part of their farm and record meter readings before and after a visit.
-- **"What would you do next?"** Bring in the newest tree map when it comes out, repeat counts on corrected outlines and compare visits against the area baseline.
+- **"What would you do next?"** Run the 15-site comparison using the unranked checklist. Record all-clear visits too. Follow confirmed repairs with well readings under similar conditions.
 - **"Did you build this during the hackathon?"** Yes. Show the commit history.
 
 ## On the day
 
 - Run `python tools/preflight.py` on the demo laptop and the hall's Wi-Fi. Every needed line must say OK.
-- The twin needs the internet for the map and the land. Bring a phone hotspot, and record the P tour
-  as a screen video in case the network fails.
+- Open the [Farm 53 example](https://zatuomfawas.github.io/liwa-twin/field.html#lang=en&farm=53&example=1) in a second tab. The field check uses local site files, independent of the 3D map and satellite tile servers. Save the [English](farm-53-en.pdf) and [Arabic](farm-53-ar.pdf) worksheets and the video before travelling.
+- On stage, select the four sections. Save **Check my position** for a visit to the actual site. Leave the visit record blank unless a grower has provided real observations.
 - Open the site before you go on stage and press *Explore the 3D map* once, so the tiles are in the browser's
   cache. Then reload, so the flight plays fresh.
 - On a projector, use full screen (F11). Turn the laptop's sleep off.

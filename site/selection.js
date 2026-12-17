@@ -53,12 +53,12 @@ function insideFarm(f, lon, lat) {
 }
 
 // Distance in local metres to the nearest point on an edge, including long straight edges.
-function closestSite(farms, lon, lat) {
+function closestSite(farms, lon, lat, edgeOnly = false) {
   const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110574;
   let best = -1, minSq = Infinity;
   for (let i = 0; i < farms.length; i++) {
     const f = farms[i], [west, south, east, north] = f.bbox;
-    if (insideFarm(f, lon, lat)) return [i, 0];
+    if (!edgeOnly && insideFarm(f, lon, lat)) return [i, 0];
     const dx = Math.max(west - lon, 0, lon - east) * kx, dy = Math.max(south - lat, 0, lat - north) * ky;
     if (dx * dx + dy * dy >= minSq) continue;
     let [x, y] = f.outline.at(-1);
@@ -92,4 +92,31 @@ function shapeFrame(f, farms) {
   });
   const metres = [500, 200, 100, 50, 20, 10, 5, 1].find(v => v * scale <= 70) || 1;
   return {family, project, neighbors, metres, scale};
+}
+
+// An accuracy circle must clear both the mapped outline and the suggested zone.
+// The marker is a position check, never a route or a claim about property ownership.
+function fieldPosition(farm, section, {longitude:lon,latitude:lat,accuracy}) {
+  if (![lon,lat,accuracy].every(Number.isFinite) || Math.abs(lat)>90 || Math.abs(lon)>180 || accuracy<0) return 'fieldDenied';
+  const inside = insideFarm(farm,lon,lat);
+  const [,distance] = closestSite([farm],lon,lat,true);
+  if (distance <= accuracy) return 'fieldUncertain';
+  if (!inside) return 'fieldOutside';
+  if (!section) return 'fieldInPlot';
+  const [w,s,e,n] = section.box;
+  // The outline is already clear. Only the nearest edge of the quarter matters.
+  const dx = Math.min(lon-w,e-lon) * 111320 * Math.cos(lat*Math.PI/180);
+  const dy = Math.min(lat-s,n-lat) * 110574;
+  if (dx >= 0 && dy >= 0) return Math.min(dx,dy) <= accuracy ? 'fieldUncertain' : 'fieldInside';
+  return Math.hypot(Math.min(0,dx),Math.min(0,dy)) <= accuracy ? 'fieldUncertain' : 'fieldElse';
+}
+
+// Interpreting a decimal pair locally avoids sending farm coordinates to place search.
+function coordinatePair(query) {
+  const q = query.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/،/g,',').trim();
+  if (!/^[+\-\d.,\s°]+$/.test(q) || !/[.,\s°]/.test(q)) return null;
+  const match = /^([+-]?\d+(?:\.\d+)?)°?(?:\s*,\s*|\s+)([+-]?\d+(?:\.\d+)?)°?$/.exec(q);
+  if (!match || Math.abs(+match[1])>90 || Math.abs(+match[2])>180) return {invalid:true};
+  return {lat:+match[1],lon:+match[2]};
 }

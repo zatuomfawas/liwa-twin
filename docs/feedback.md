@@ -12,7 +12,7 @@ Open [Farm 53](https://zatuomfawas.github.io/liwa-twin/#lang=en&farm=53&grower=1
 
 > Let me search my farm number or drop a pin.
 
-[Find my farm](https://zatuomfawas.github.io/liwa-twin/#find=1&lang=en) accepts a map ID or place. It also offers a one-time device location lookup. Try `Farm 53` or `مزرعة ٥٣`. IDs refer to inferred sites in the twin. Growers still need to confirm their actual boundaries.
+[Find my farm](https://zatuomfawas.github.io/liwa-twin/#find=1&lang=en) accepts a map ID, decimal coordinates or a place name. It also offers a one-time device location lookup. Try `Farm 53` or `مزرعة ٥٣`. IDs refer to inferred sites in the twin. Growers still need to confirm their actual boundaries.
 
 [See the manager’s comments and search changes recorded on 15 December](https://github.com/zatuomfawas/liwa-twin/commit/80d8b66a9d2ccf85db1c00698782302e921ddaa0).
 
@@ -33,6 +33,8 @@ The map separates estimated water released to air, assumed palm use and the rema
 > this would help speed up routine checks and show where I actually am losing water
 
 The [Impact section](https://zatuomfawas.github.io/liwa-twin/about.html#impact&lang=en) lets a grower select any of 49 qualifying sites and see where to begin. On Farm 53 that means starting with 3.78 of 13.91 hectares. Across all 49, the areas add up to 184.7 of 659.9 hectares (28%). We have yet to measure inspection time, confirm a leak or document reduced pumping.
+
+The [phone field check](https://zatuomfawas.github.io/liwa-twin/field.html#lang=en&farm=53&example=1) adds a way to test that expectation. Compare the four sections, confirm the boundary and record where an issue was found, if any. The manager’s comment predates this workflow. It still needs field testing.
 
 [![Liwa Twin’s Impact section shows 49 mapped sites with the suggested first checks in blue and Farm 53 selected.](impact.jpg)](https://zatuomfawas.github.io/liwa-twin/about.html#impact&lang=en)
 

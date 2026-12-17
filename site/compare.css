@@ -20,6 +20,9 @@ html:not(.entered) #sheet>*{flex:none}
 #story{color:var(--water-on-night)}
 #comparison{--split:45%;grid-row:1 / span 5;grid-column:2;min-width:0;position:relative;
   margin:0;align-self:center;width:100%;max-width:min(100%,84vh);justify-self:center}
+.splitHead{display:flex;align-items:center;gap:var(--s3);font:400 var(--t-read)/1.35 var(--text);color:var(--on-map)}
+.splitHead::after{content:"";flex:1;border-top:1px solid rgba(243,245,244,.32)}
+#comparison #splitField{order:1;color:var(--water-on-night);font-size:var(--t-body);min-height:var(--tap)}
 #comparison .model{aspect-ratio:1000/660;position:relative;direction:ltr;isolation:isolate}
 #comparison canvas{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
 #survey .terrain{position:absolute;opacity:.86;mask-image:radial-gradient(ellipse closest-side,#000 25%,transparent)}
@@ -85,6 +88,7 @@ html:not(.entered) #sheet>*{flex:none}
   #opening #subline{font-size:var(--t-body);line-height:var(--l-body);margin-top:var(--s2)}
   #opening #paths{margin-top:var(--s3)}
   #comparison{max-width:420px;order:-1;margin-block:var(--s2) 0}
+  .splitHead{font-size:var(--t-body);gap:var(--s2);margin-block:-6px}
   #comparison .model{max-width:min(100%,47svh);margin:auto}
   #comparison .model button{font-size:var(--t-body);line-height:var(--l-body);max-width:43%;text-wrap:balance}
   #comparison .model [data-at="100"]{top:0;left:0;text-align:left}

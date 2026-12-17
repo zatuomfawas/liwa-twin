@@ -8,6 +8,8 @@
 
 ## Try one decision in a minute
 
+**Ten visits for 303 sites. Would you choose the biggest farms?** You would miss Farm 53. [Try the field check](https://zatuomfawas.github.io/liwa-twin/field.html#lang=en&farm=53&example=1) or open the one-page worksheet in [English](docs/farm-53-en.pdf) or [العربية](docs/farm-53-ar.pdf).
+
 1. **Find a place to check.** Drag the divider on the [opening map](https://zatuomfawas.github.io/liwa-twin/#lang=en) to compare 765 possible palms with 2025 water loss on Farm 53. The northeast was 19% above the farm average. [Open the farm](https://zatuomfawas.github.io/liwa-twin/#lang=en&farm=53&grower=1&shape=1) to see the area and record a visit.
 2. **Choose ten visits.** [Compare inspection lists](https://zatuomfawas.github.io/liwa-twin/about.html#planner&lang=en&visits=10). Farm 53 ranks 17th by size and sixth by modeled gap. Choosing by gap covers 38.9% of the total estimated gap in ten visits. Choosing by size covers 33%.
 3. **Challenge the assumption.** [Change water use per palm](https://zatuomfawas.github.io/liwa-twin/about.html#calculation&lang=en). The example reranks the sites while your visit plan stays fixed.
@@ -83,7 +85,8 @@ whole-site mean. These are screening rules. With roughly 100 m thermal observati
 grid cannot locate an individual leak. The shipped map gives 49 sites a directional prompt.
 For each site, we intersect the chosen quarter with the outline, compute its share of the
 polygon area and multiply by the site's published hectares. We divide the sum of these areas
-by the total area of the 49 eligible sites. Run `node tests/test_farm.cjs` to check the figures.
+by the total area of the 49 eligible sites. Run `node tests/test_farm.cjs
+node tests/test_field.cjs` to check the figures.
 
 **Track meter readings** takes readings from one cumulative meter. Two dated readings give
 volume and average daily use. Add an earlier reading to compare daily rates before and after
@@ -117,11 +120,19 @@ in the planner exports the model shortlist at the chosen budget. Both include co
 inferred outline, possible palm count, modeled water values where available, first check and
 attribution. Field notes and meter readings stay out of these files.
 
+Choose **Try a field check** on the opening screen to compare the four sections of the example.
+**Check my position** uses a single optional device location and its reported accuracy.
+When a position is too close to a boundary to classify, check the outline with the grower.
+The field view uses only files served with the site. A printed map includes the public site
+centre and blank writing space. It excludes your position, meter readings and notes.
+
 Expand **Inspection record** in the farm label. Confirm parcel boundaries and crops with
 the grower before interpreting the map. Record an outcome, action, dates and cumulative
 readings from the same meter. Download the printable HTML report in English or Arabic.
 One draft per site stays in browser storage on this device. A downloaded report contains
-your notes and location. Shared map links omit the notes.
+your notes and identifies the mapped site. Shared map links omit the notes. If you find an
+issue, say whether it was inside the suggested area or elsewhere. The results view counts
+these reports separately for map-guided visits with confirmed boundaries.
 
 Use **Print field sheet** for a blank checklist with coordinates. **Copy plan link** preserves
 the number of visits and language. Under **Test the shortlist in the field**, print both lists
@@ -178,6 +189,7 @@ python tests/test_exports.py
 node tests/test_compare.cjs
 node tests/test_plan.cjs
 node tests/test_farm.cjs
+node tests/test_field.cjs
 node tests/test_selection.cjs
 ```
 
@@ -194,6 +206,8 @@ tools/preflight.py             checks every outside service the twin needs
 site/step1.html                Step 1 on its own: fly over the real dunes
 site/fonts/                    Falaj (our own typeface) and IBM Plex Sans Arabic, kept with the site
 tools/type/                    Falaj's source: every letter drawn in Python (see "Rebuild the typeface")
+site/field.html                phone field check and printable worksheet, using field.js and field.css
+site/visits.js                 shared visit records, meter comparison and private report
 site/data/                     pipeline exports including palms.bin, palm-context.json, farms.json and meta.json
 pipeline/palms.py              CHMv2 canopy height map -> possible palms (work/palms_raw.csv)
 pipeline/farms.py              palms -> farms, + Earth Engine water -> site/data
@@ -217,7 +231,7 @@ What the twin shows, how each number is made, and what it assumes. The site says
 | Above need | Water lost to the air minus what the palms need, shown as a depth over the farm (m³ ÷ area) and in Olympic pools (2,500 m³) | The outline may contain paths, windbreaks and other crops. The model cannot measure leaks or salt flushing. We don't know each well's salinity |
 | Inside a farm | Each 30 m square of the water map inside the outline, against the farm's own average, in five steps (`pipeline/cells.py`, `RULES.inside`) | The heat is read in 100 m squares, so this is a rough guide, not block by block |
 | Reference evaporation | FAO WaPOR v3: the FAO Penman–Monteith equation on daily solar radiation and weather data (temperature, humidity, wind), on a grid about 30 km across ([FAO catalogue](https://data.apps.fao.org/catalog/iso/6f487301-9731-4317-b620-faeccc976443)) | One value covers a wide area, so it cannot tell nearby farms apart |
-| Find my farm | The device's location, used once in the browser and never sent; or a map ID; or a place name through OpenStreetMap Nominatim (said under the search box and credited in the sources) | A place search sends the typed words to OpenStreetMap |
+| Find my farm | Map ID, decimal latitude and longitude, or a one-time location fix matched locally. Place names use OpenStreetMap Nominatim | A place search sends the typed words to OpenStreetMap |
 | Weekly model example | An estimate: litres a day = 50 m³ × 1,000 × this week's reference evaporation (mm a day, Open-Meteo forecast) ÷ the year's total (mm, Open-Meteo, the water map's year, 2,540 mm in 2025), both for Liwa's middle only (never the visitor's place); one line for the study area on the map's sheet, with the sum | Spreads our assumption over the year; it is not a measured need, and every farm gets the same figure. Hidden when Open-Meteo cannot be reached |
 | The land | AWS Terrain Tiles, drawn 1.5 times taller; Sentinel-2 cloudless 2024 picture by EOX | Heights exaggerated so the dunes read from above |
 
@@ -333,7 +347,7 @@ python tools/type/icons.py          # the favicon, and (with Playwright) the app
 - Palm water need: 50 m³ a palm a year, our assumption, not a measurement and not taken from one study.
   The About page shows the totals and the top 10 at 35, 65, 100 and 140 m³ too.
 - Reference evaporation for "Weekly model example" (asked for Liwa's location only): Open-Meteo forecast and historical weather APIs (CC BY 4.0).
-- Groundwater share: Environment Agency – Abu Dhabi, quoted by Gulf News, 5 June 2021 (91% of agricultural and forestry water, whole emirate).
+- Groundwater and salinity in the Liwa Crescent are covered in the [Abu Dhabi State of Environment Report 2024, pp. 94–95](https://www.ead.gov.ae/-/media/Project/EAD/EAD/Biodiversity/ADSOE-2024.pdf#page=48).
 - About page cover (site/depth.jpg): a screenshot of the twin's depth view, drawn on Sentinel-2
   cloudless 2024 by EOX IT Services (contains modified Copernicus Sentinel data); credited beside it.
 - Type: Falaj, drawn for Liwa Twin, and IBM Plex Sans Arabic, both under the SIL Open Font License

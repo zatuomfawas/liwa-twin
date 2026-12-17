@@ -7,9 +7,23 @@ Needs only Python itself (no pip installs). It downloads a few small pieces, not
 """
 import json
 import math
+import os
+import ssl
 import sys
 import urllib.error
 import urllib.request
+
+# Some macOS Python installations ship without the default CA symlinks.
+# Keep explicit trust settings intact and never disable certificate checks.
+CONTEXT = ssl.create_default_context()
+if not CONTEXT.get_ca_certs() and not (os.getenv("SSL_CERT_FILE") or os.getenv("SSL_CERT_DIR")):
+    try:
+        import certifi
+    except ImportError:
+        if os.path.isfile("/etc/ssl/cert.pem"):
+            CONTEXT.load_verify_locations("/etc/ssl/cert.pem")
+    else:
+        CONTEXT.load_verify_locations(certifi.where())
 
 LON, LAT = 53.79, 23.125          # the middle of the default Liwa box
 ORIGIN = "http://localhost:8000"  # where the site runs while you build
@@ -41,9 +55,11 @@ CHECKS = [
      f"https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/13/{Y13}/{X13}.jpg", "jpeg", True),
     ("Backup picture: Esri World Imagery", "only if EOX fails",
      f"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/13/{Y13}/{X13}", "jpeg", True),
-    ("3D library: deck.gl on unpkg", "needed for the site",
-     "https://unpkg.com/@loaders.gl/terrain@4.4.3/dist/terrain-worker.js", "js", True),
-    ("Weekly water: Open-Meteo forecast", "optional; the card falls back to a typical value",
+    ("3D library: deck.gl on unpkg", "primary 3D library",
+     "https://unpkg.com/deck.gl@9.4.2/dist.min.js", "js", True),
+    ("3D library: deck.gl on jsDelivr", "backup 3D library",
+     "https://cdn.jsdelivr.net/npm/deck.gl@9.4.2/dist.min.js", "js", True),
+    ("Weekly water: Open-Meteo forecast", "optional, hidden if unavailable",
      f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}&daily=et0_fao_evapotranspiration&forecast_days=7&timezone=Asia%2FDubai", "json", True),
 ]
 MAGIC = {"tiff": (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+"), "png": (b"\x89PNG",), "jpeg": (b"\xff\xd8",)}
@@ -53,13 +69,15 @@ def check(url, kind, needs_cors):
     req = urllib.request.Request(url, headers={"Origin": ORIGIN, "User-Agent": "Mozilla/5.0 LiwaTwin-preflight",
                                                "Range": "bytes=0-16383" if kind == "tiff" else "bytes=0-"})
     try:
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with urllib.request.urlopen(req, timeout=20, context=CONTEXT) as r:
             body = r.read(16384)
             status, cors = r.status, r.headers.get("Access-Control-Allow-Origin")
     except urllib.error.HTTPError as e:
         return False, f"the server answered {e.code}" + (" (file not found)" if e.code == 404 else "")
     except Exception as e:
         return False, f"no answer ({type(e).__name__}: {str(e)[:80]})"
+    if kind == "js" and (not body or body.lstrip().startswith(b"<")):
+        return False, "not a JavaScript bundle"
     if kind in MAGIC and not body.startswith(MAGIC[kind]):
         return False, f"answered {status}, but not with a {kind.upper()} file"
     if kind == "json":
@@ -78,11 +96,16 @@ def check(url, kind, needs_cors):
 def main():
     print(f"Checking the services Liwa Twin uses, from this computer and network:\n")
     problems = 0
+    library_ok = False
     for name, why, url, kind, cors in CHECKS:
         ok, detail = check(url, kind, cors)
-        problems += not ok and "optional" not in why and "only if" not in why
+        if kind == "js":
+            library_ok |= ok
+        else:
+            problems += not ok and "optional" not in why and "only if" not in why
         print(f"{'OK     ' if ok else 'PROBLEM'}  {name} ({why})\n         {detail}")
     print("\nEarth Engine (Step 4) needs you to sign in, so it cannot be checked here: open code.earthengine.google.com.")
+    problems += not library_ok
     if problems:
         print(f"\n{problems} needed service(s) did not answer. Read the build guide's troubleshooting section, "
               "or try another network (a school or office network may block some of them; a phone hotspot usually works).")

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12202a">
+<meta name="referrer" content="no-referrer">
+<title>Liwa Twin | Field check</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="field.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<header><div class="wrap">
+  <a id="home" href="index.html" translate="no"><span lang="en">Liwa Twin</span><span lang="ar">توأم ليوا</span></a>
+  <a id="planner" href="about.html#planner" data-t="planAction"></a>
+  <button id="lang" type="button"></button>
+</div></header>
+<main class="wrap">
+  <div class="title">
+    <h1 data-t="fieldHeading"></h1>
+    <label><span data-t="selectField"></span><select id="site" disabled></select></label>
+  </div>
+  <div id="state" role="status"><p data-t="fieldWait"></p><button id="retry" class="link" hidden data-t="fieldRetry"></button></div>
+  <div id="work" hidden>
+    <div id="intro"><h2 id="start"></h2><p id="reason"></p></div>
+    <section id="survey" aria-labelledby="siteName">
+      <div class="line"><h2 id="siteName"></h2><span id="year"></span></div>
+      <svg id="plot" viewBox="0 0 600 365" role="img" aria-labelledby="siteName key" xmlns="http://www.w3.org/2000/svg"></svg>
+      <p class="note" id="key"></p>
+      <div id="compare" hidden>
+        <h3 data-t="fieldBase"></h3>
+        <div id="zones" role="group"></div>
+        <p aria-live="polite" class="note" id="readout"></p>
+      </div>
+      <div id="gps">
+        <button class="link" id="locate" type="button" data-t="fieldMark"></button>
+        <button class="link" id="clear" type="button" data-t="fieldClear" hidden></button>
+        <p id="position" role="status"></p>
+        <p class="note" data-t="fieldPrivateFix"></p>
+      </div>
+    </section>
+    <section id="action" aria-labelledby="start">
+      <h3 data-t="fieldStepOne"></h3>
+      <p id="look"></p>
+      <p data-t="fieldSafety"></p>
+      <h3 data-t="fieldStepTwo"></h3>
+      <p data-t="fieldPoint"></p>
+      <div id="links">
+        <button class="btn" aria-controls="visit" id="record" data-t="fieldJump"></button>
+        <button class="link" id="print" data-t="fieldPrintMap"></button>
+        <a class="link" href="index.html" id="three"></a>
+      </div>
+      <p id="usageSummary" hidden></p>
+      <details id="visit"></details>
+      <details id="method"><summary class="link" data-t="fieldMethod"></summary>
+        <p id="criteria"></p><p data-t="fieldDensity"></p>
+        <a class="link" id="sources" data-t="fieldAttribution" href="about.html#sources"></a>
+      </details>
+    </section>
+    <div id="worksheet">
+      <p><span data-t="fieldCentre"></span> · <bdi dir="ltr" id="centre"></bdi></p>
+      <p data-t="fieldBlank"></p><div></div><div></div><div></div>
+      <p data-t="fieldFindings"></p><div></div><div></div>
+    </div>
+    <p id="source"></p>
+  </div>
+</main>
+<noscript>Enable JavaScript to view your field map.</noscript>
+<script src="shared.js"></script>
+<script src="selection.js"></script>
+<script src="visits.js"></script>
+<script src="field.js"></script>
+</body>
+</html>

@@ -235,7 +235,7 @@ function switchOverview(view) {
   $('#overviewFallback').hidden = !empty;
   $('#overviewVisual').hidden = empty;
   $('#overviewRegion').hidden = $('#teamDecision').hidden = !region;
-  $('#overviewFarm').hidden = $('#growerDecision').hidden = $('#overviewOpen').hidden = view !== 'farm';
+  $('#overviewFarm').hidden = $('#overviewField').hidden = $('#growerDecision').hidden = $('#overviewOpen').hidden = view !== 'farm';
   $('#overviewPlan').className = view === 'farm' ? 'link' : 'btn';
   $('#overviewProof').hidden = view === 'farm';
   for (const button of $('#overviewSwitch').children) {
@@ -269,7 +269,10 @@ function renderOverview(plan) {
   $('#regionFinding').innerHTML = t('regionFinding', {visits:visitCount(lang, plan.n), share: plan.share, area: plan.area});
   $('#regionCheck').textContent = f ? t('regionCheck', rankCopy(lang, {id:f.id, rank:plan.rank, size:plan.size})) : t('overviewProblem');
   if (!section) return;
-  $('#siteTitle').textContent = t('farm', {id:f.id});
+  $('#coverOverview').textContent = t('seeExample', {id:f.id});
+  $('.overviewIntro .blead').textContent = t('overviewExample', {id:f.id});
+  $('#overviewField').href = fieldLink(lang, f.id)+'&example=1';
+  $('#siteTitle').textContent = t('exampleLabel', {id:f.id});
   $('.tones').innerHTML = TINTS.map(([,rgb]) => `<i style="background:rgb(${rgb.slice(0,3).join(',')})"></i>`).join('');
   $('#overviewOpen').href = mapLink(`&farm=${f.id}&grower=1&shape=1`);
   $('#overviewOpen').textContent = t('overviewOpen', {id: f.id});
@@ -310,7 +313,7 @@ function renderOverview(plan) {
 // not the bounding boxes, and never convert their area into water savings.
 function renderImpact(plan) {
   const result = plan && D.meta?.eta_year && !D.meta.sample && inspectionFootprint(D.farms, D.cells);
-  $('#firstPass').hidden = $('#focusRecord').hidden = !result;
+  $('#firstPass').hidden = $('#focusField').hidden = $('#focusRecord').hidden = !result;
   if (!result) return;
   const {sites, first, whole, share} = result;
   const options = $('#focusSite'), grid = $('#focusSites');
@@ -349,6 +352,7 @@ function renderImpact(plan) {
     const link = mapLink(`&farm=${id}&grower=1`);
     $('#focusOpen').href = link + '&shape=1';
     $('#focusOpen').textContent = t('proofInspect', {id});
+    $('#focusField').href = fieldLink(lang,id);
     $('#focusRecord').href = link + '&record=1';
     $('#focusRecord').textContent = t('recordFarm',{id});
   }
@@ -490,7 +494,8 @@ function renderPlan(budget) {
     const p = (f.beyond_m3 / total * 100).toFixed(1);
     return `<li><a class="farm" href="${siteLink(f)}"><span class="n">${t('farm', {id: f.id})}</span><span class="v">${m3(f.beyond_m3)}</span>
       <span class="sh"><i aria-hidden="true"><b style="width:${(f.beyond_m3 / top[0].beyond_m3 * 100).toFixed(1)}%"></b></i><span>${t('shareOf', {p: p === '0.0' ? '<0.1' : p})}</span></span>
-      <span class="first">${firstCheck(f)}</span></a></li>`;
+      <span class="first">${firstCheck(f)}</span></a>
+      <a class="link fieldLink" href="${fieldLink(lang,f.id,n)}" aria-label="${t('fieldChoose')} · ${t('farm',{id:f.id})}">${t('fieldChoose')}</a></li>`;
   }).join('');
   $('#fieldSummary').textContent = t('fieldSummary', {union: n + extra.length});
   $('#extraSites').innerHTML = extra.length ? `<p>${t('otherSites')}</p>` + extra.map(f =>
@@ -560,6 +565,7 @@ function renderPlanMap() {
   $('#previewData').textContent = t('previewInfo', {n: fmt(focus.palms), area: focus.area_ha}) + ' · ' + gap;
   $('#previewCheck').textContent = firstCheck(focus);
   $('#previewOpen').textContent = t('previewOpen', {id: focus.id});
+  $('#previewField').href = fieldLink(lang,focus.id,D.plan.n);
   $('#previewOpen').href = siteLink(focus);
 }
 function previewSite(index) {
@@ -602,7 +608,7 @@ function renderOutcomes() {
   const el = $('#outcomes');
   let results;
   try {
-    results = fieldResults(D.plan, f => JSON.parse(localStorage.getItem(visitKeyFor(f))));
+    results = fieldResults(D.plan, f => JSON.parse(localStorage.getItem(visitKeyFor(f))), liwaToday(), D.cells);
   } catch { el.textContent = t('fieldBlocked'); return; }
   const {model, area, flagged, paired, lower, wellPaired, wellLower} = results;
   el.textContent = '';
@@ -611,6 +617,11 @@ function renderOutcomes() {
       `<div><b>${t(key)}</b><span class="num">${t('fieldTally', tally)}</span></div>`).join('');
   } else if (!flagged) el.textContent = t('fieldEmpty');
   if (flagged) el.append(t('flagged', {n: flagged}));
+  if (results.zones.n) {
+    const p = document.createElement('p');
+    p.textContent = t('zoneResults',results.zones);
+    el.append(p);
+  }
   if (paired) {
     const rates = document.createElement('p');
     rates.textContent = t('fieldRates', {done: paired, lower});
@@ -639,15 +650,24 @@ addEventListener('pageshow', renderOutcomes);
 addEventListener('storage', renderOutcomes);
 
 // Blank field sheet: only public map data goes into print or PDF, never local records.
+function printOutline(f) {
+  const [w,s,e,n] = f.bbox, k = Math.cos(f.center[1]*Math.PI/180);
+  const scale = Math.min(96/((e-w)*k), 48/(n-s));
+  const point = ([x,y]) => [50+(x-(w+e)/2)*k*scale,25-(y-(n+s)/2)*scale];
+  const polygon = ring => ring.map(point).join(' ');
+  const area = firstCheckArea(f,D.cells);
+  return `<svg aria-hidden="true" viewBox="0 0 100 50"><polygon points="${polygon(f.outline)}" fill="none" stroke="black" stroke-width="2"/>
+    ${area ? '<polygon points="'+polygon(area.polygon)+'" fill="#12202a"/>' : ''}</svg>`;
+}
 function printSheet(compare) {
   const {top, extra} = D.plan;
   // Hide strategy membership, rank and different prompts from the comparison checklist.
   const sites = compare ? [...top, ...extra].sort((a, b) => a.id - b.id) : top;
-  const rows = sites.map(f => `<tr><td><a href="${siteLink(f)}">${f.id}</a></td>
+  const rows = sites.map(f => `<tr><td>${compare ? f.id : `<a href="${fieldLink(lang,f.id,D.plan.n)}">${f.id}</a>${printOutline(f)}`}</td>
     <td dir="ltr">${f.center[1].toFixed(5)},<br>${f.center[0].toFixed(5)}</td>${compare ? '' : '<td>' + firstCheck(f) + '</td>'}<td></td></tr>`).join('');
   const headers = compare ? ['siteId','printLocation','fieldPrompt'] : ['siteId','printLocation','printCheck','printNotes'];
   $('#fieldSheet').innerHTML = `<h1>${t(compare ? 'fieldTitle' : 'printTitle')} · ${sites.length}</h1>
-    <p>${t(compare ? 'fieldCheck' : 'checkSite')}</p>
+    <p>${compare ? t('fieldCheck') : t('checkSite')+' '+t('printKey')}</p>
     <p>${t('sourceLine', {years: years() || '—', year: D.meta?.eta_year || '—'})}</p>
     <table><thead><tr>${headers.map(key => `<th>${t(key)}</th>`).join('')}</tr></thead>
     <tbody>${rows}</tbody></table><p>${t('aboveIncl')}</p>`;

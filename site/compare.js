@@ -154,7 +154,7 @@ function prepareComparison(meta, farms, bin, cells) {
     if (!document.documentElement.classList.contains('entered')) drawRelief(relief, farm, geo, tile);
   };
   tile.src = 'data/terrarium-13-5320-3554.png';
-  const input = scene.querySelector('input'), open = scene.querySelector('a');
+  const input = scene.querySelector('input'), open = scene.querySelector('figcaption a');
   const label = scene.querySelector('.riseLabel'), [w,s,e,n] = geo.section.box;
   const [cx,cy] = geo.point((w+e)/2,(s+n)/2);
   label.style.setProperty('--x', cx/10+'%');
@@ -170,6 +170,7 @@ function prepareComparison(meta, farms, bin, cells) {
     const lang = document.documentElement.lang, word = words(lang);
     const info = {id:farm.id, palms:fmt(farm.palms), p:geo.section.p, side:word(geo.section.side), year:meta.eta_year};
     for (const node of scene.querySelectorAll('[data-compare]')) node.textContent = word(node.dataset.compare, info);
+    scene.querySelector('#splitField').href = fieldLink(lang, farm.id)+'&example=1';
     input.setAttribute('aria-label', word('splitControl', info));
     scene.querySelector('#splitSummary').innerHTML = word('splitFinding', info);
     scene.querySelector('#splitDetail').textContent = word('splitDetail');

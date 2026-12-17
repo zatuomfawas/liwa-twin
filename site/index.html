@@ -24,7 +24,6 @@
 <link rel="preconnect" href="https://unpkg.com">
 <link rel="preconnect" href="https://s3.amazonaws.com" crossorigin>
 <link rel="preconnect" href="https://tiles.maps.eox.at" crossorigin>
-<link rel="preload" href="https://unpkg.com/deck.gl@9.4.2/dist.min.js" as="script">
 <link rel="preload" href="fonts/falaj-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/falaj-light.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">
@@ -381,6 +380,7 @@ html:not(.entered) #compass{display:none}
 #shape p{margin-block:var(--s2);text-wrap:pretty}
 #shapeHelp,#shapeWhy{color:var(--ink-2)}
 #shapePicker{display:block;width:100%;min-height:var(--tap);padding-inline:var(--s2);color:var(--ink);background:transparent;border:1px solid var(--rule);font:inherit}
+#walkSite{color:var(--water-on-night)}
 #shape button{display:flex;min-height:var(--tap);margin-bottom:var(--s1)}
 #visit{margin-top:var(--s3);font:400 var(--t-label)/var(--l-label) var(--text)}
 #visit summary{display:flex;align-items:center;min-height:var(--tap);cursor:pointer}
@@ -523,7 +523,11 @@ html:not(.entered) #compass{display:none}
   <div class="page" id="p-intro">
     <div id="opening">
       <h1 id="title" data-t="claim">Protect Liwa’s groundwater.</h1>
-      <figure id="comparison" hidden>
+      <figure id="comparison" aria-labelledby="splitTitle" hidden>
+        <div class="splitHead">
+          <span id="splitTitle" data-compare="exampleLabel"></span>
+          <a id="splitField" class="link" href="field.html" data-compare="fieldTry"></a>
+        </div>
         <div class="model">
           <canvas class="crowns" aria-hidden="true"></canvas>
           <canvas class="water" aria-hidden="true"></canvas>
@@ -645,6 +649,7 @@ html:not(.entered) #compass{display:none}
     <summary><span class="link" data-t="inspectShape"></span></summary>
     <svg id="shapeMap" role="img" aria-labelledby="shapeTitle" viewBox="0 0 320 194" xmlns="http://www.w3.org/2000/svg"></svg>
     <p id="shapeSection" hidden></p>
+    <a id="walkSite" class="link" href="field.html" data-t="fieldTry"></a>
     <p id="shapeHelp"></p>
     <select id="shapePicker" hidden></select>
     <p id="shapeWhy"></p>
@@ -671,53 +676,6 @@ html:not(.entered) #compass{display:none}
   <div class="acts"><button id="more" class="link more" type="button" aria-expanded="false" aria-controls="cMore"></button><button id="share" class="link" type="button" data-t="share"></button></div>
   <p id="usageSummary" hidden></p>
   <details id="visit">
-    <summary class="link" data-t="visit"></summary>
-    <p data-t="checkSite"></p>
-    <p id="privacy" data-t="privateNote"></p>
-    <label><span data-t="boundary"></span><select name="boundary">
-      <option value="unchecked" data-t="unchecked"></option><option value="matches" data-t="matches"></option>
-      <option value="merged" data-t="merged"></option><option value="split" data-t="split"></option>
-      <option value="shifted" data-t="shifted"></option>
-    </select></label>
-    <p id="warning" role="status" data-t="boundaryWarning" hidden></p>
-    <label><span data-t="promptSource"></span><select name="promptSource">
-      <option value="noSource" data-t="noSource"></option><option value="mapPrompt" data-t="mapPrompt"></option>
-      <option value="otherPrompt" data-t="otherPrompt"></option>
-    </select></label>
-    <label><span data-t="observation"></span><select name="observation">
-      <option value="unknown" data-t="unknown"></option><option value="wetSoil" data-t="wetSoil"></option>
-      <option value="growth" data-t="growth"></option><option value="equipment" data-t="equipment"></option>
-      <option value="saltFlush" data-t="saltFlush"></option>
-      <option value="other" data-t="other"></option>
-    </select></label>
-    <label><span data-t="result"></span><select name="result">
-      <option value="pending" data-t="pending"></option><option value="issue" data-t="issue"></option>
-      <option value="clear" data-t="clear"></option><option value="revisit" data-t="revisit"></option>
-    </select></label>
-    <p data-t="trackHelp"></p>
-    <label><span data-t="meterSource"></span><select name="meterSource">
-      <option value="unconfirmed" data-t="unconfirmed"></option><option value="wellOnly" data-t="wellOnly"></option>
-      <option value="sharedWell" data-t="sharedWell"></option><option value="otherWater" data-t="otherWater"></option>
-    </select></label>
-    <label><span data-t="baseline"></span><input name="baseline" type="date"></label>
-    <label><span data-t="meter0"></span><input name="meter0" type="number" min="0" step="any" inputmode="decimal"></label>
-    <label><span data-t="date"></span><input name="date" type="date"></label>
-    <label><span data-t="meter"></span><input name="meter" type="number" min="0" step="any" inputmode="decimal"></label>
-    <label><span data-t="repair"></span><select name="repair">
-      <option value="unreported" data-t="unreported"></option><option value="fixedLine" data-t="fixedLine"></option>
-      <option value="fixedSchedule" data-t="fixedSchedule"></option>
-    </select></label>
-    <label><span data-t="notes"></span><textarea name="notes" rows="3" maxlength="3000"></textarea></label>
-    <label><span data-t="follow"></span><input name="follow" type="date"></label>
-    <label><span data-t="meter2"></span><input name="meter2" type="number" min="0" step="any" inputmode="decimal"></label>
-    <label><span data-t="conditions"></span><select name="conditions">
-      <option value="notChecked" data-t="notChecked"></option><option value="comparable" data-t="comparable"></option>
-      <option value="changedConditions" data-t="changedConditions"></option>
-    </select></label>
-    <p id="usage" role="status"></p>
-    <button type="button" id="report" class="link" data-t="report"></button>
-    <button type="button" id="clearVisit" class="link" data-t="resetVisit"></button>
-    <a id="visitReturn" href="about.html#planner" class="link" data-t="returnPlan"></a>
   </details>
   <div id="cMore">
     <p id="cLookRule"></p>
@@ -759,6 +717,7 @@ html:not(.entered) #compass{display:none}
   setTimeout(() => document.documentElement.classList.add('ready'), 1500);
 </script>
 <script src="shared.js"></script>
+<script src="visits.js"></script>
 <script src="selection.js"></script>
 <script src="compare.js"></script>
 <script>
@@ -815,27 +774,40 @@ function openingResult(lang, plan) {
   });
   const unavailable = () => {
     const notice = document.getElementById('notice');
-    notice.textContent = t('mapOffline');
+    notice.textContent = t('mapOffline') + ' ';
+    const field = document.createElement('a');
+    field.href = fieldLink(lang, Number(params.get('farm')), Number(params.get('visits')));
+    field.textContent = t('fieldTry');
+    field.style.color = 'inherit';
+    notice.append(field);
     notice.hidden = false;
     const credit = document.createElement('a');
     credit.href = 'about.html#sources&lang=' + root.lang;
     credit.textContent = 'Meta · WRI (CC BY 4.0) · AWS · ' + t('sourcesBtn');
     document.getElementById('creditShort').replaceChildren(credit);
   };
-  function load(url, ready) {
+  function load(url, ready, fail = unavailable, integrity) {
     const script = document.createElement('script');
+    if (integrity) {
+      script.integrity = integrity;
+      script.crossOrigin = 'anonymous';
+    }
     script.src = url;
     script.onload = ready;
-    script.onerror = unavailable;
+    script.onerror = fail;
     document.body.appendChild(script);
   }
   try {
     if (!document.createElement('canvas').getContext('webgl2')) return unavailable();
   } catch { return unavailable(); }
-  load('https://unpkg.com/deck.gl@9.4.2/dist.min.js', () => {
+  // Both providers serve the same pinned bundle. A blocked CDN needn't end the tour.
+  const hash = 'sha384-oJyBrWbHADg6XmcHj3WGQzUa7uBMe9iAcQAUngbIjH/RrtPGtAkvid7x/cRga7fk';
+  const start = () => {
     if (!window.deck) return unavailable();
     load('app.js', () => window.twin ? root.classList.remove('mapPending') : unavailable());
-  });
+  };
+  const fallback = () => load('https://cdn.jsdelivr.net/npm/deck.gl@9.4.2/dist.min.js', start, unavailable, hash);
+  load('https://unpkg.com/deck.gl@9.4.2/dist.min.js', start, fallback, hash);
 })();
 </script>
 </body>

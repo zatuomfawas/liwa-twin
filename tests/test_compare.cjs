@@ -44,6 +44,13 @@ assert.equal(model.grid.reduce((s,c) => s+c.mm,0), total);
 assert.equal(Math.round(100*(chosen/count/(total/site.valid_pixels)-1)), model.section.p);
 for (const lang of ['en','ar']) {
   const t = words(lang);
+  for (const name of ['exampleLabel','overviewExample','seeExample','findExample','tourFarm','splitControl']) {
+    assert.ok(TX[lang][name],name);
+    const example = t(name, {id:site.id});
+    assert.match(example, lang === 'en' ? /example/i : /مثال/);
+    assert.ok(example.includes(String(site.id)));
+    assert.ok(t(name, {id:17}).includes('17'), 'use the current map ID for ' + name);
+  }
   for (const name of ['film','splitOpen','splitControl','splitPosition','splitPalms','splitWater','splitHint','splitFinding',
     'splitDetail','tryCheck','tryFind','tryNumbers','tryLimits','userLink']) {
     assert.ok(TX[lang][name],name);

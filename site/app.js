@@ -1,4 +1,4 @@
-/* Liwa Twin: every palm in Liwa, in 3D, with the water its farm loses to the air.
+/* Liwa Twin: possible palms in Liwa, in 3D, with estimated water loss to air.
    Built on deck.gl (loaded in index.html). The data comes from site/data/, made by the pipeline:
      meta.json   the area, totals and sources
      farms.json  one entry per farm: outline, palms, water
@@ -151,6 +151,11 @@ const S = {meta: null, farms: [], palm: -1, context: new Map(), n: 0, lon: null,
   palmsAlpha: 0, waterAlpha: 0, depthAlpha: 0, depthRise: 0, sheetAlpha: 0, sheetFade: 1, etoDay: null, etoYear: null, etoYr: null,
   dist: null, ranked: null, waterOpens: 0, bloomR: Infinity, rise: 0, risePending: false, checks: null, story: 0};
 const terrainExt = new TerrainExtension(), filterExt = new DataFilterExtension({filterSize: 1});
+// Browsers can reject pending terrain requests with TypeError when leaving a page.
+// Keep the layer usable when returning from the browser's back/forward cache.
+let leavingMap = false;
+addEventListener('pagehide', () => { leavingMap = true; });
+addEventListener('pageshow', () => { leavingMap = false; });
 
 /* deck.gl 9.4's TerrainLayer learns how high the land is as its tiles load, but its tiles keep the old range
    (none) until one of its props changes, and it never calls onViewportLoad. Without the range, a close view
@@ -165,7 +170,12 @@ class Terrain extends TerrainLayer {
   }
   // each picture tile is toned as it arrives, so the lights and the water stand out against it
   async getTiledTerrainData(tile) {
-    const [land, picture] = await super.getTiledTerrainData(tile);
+    const result = await super.getTiledTerrainData(tile).catch(error => {
+      if (leavingMap || tile.signal?.aborted) return null;
+      throw error;
+    });
+    if (!result) return null;
+    const [land, picture] = result;
     return [land, picture && await grade(picture).catch(() => picture)];
   }
 }
@@ -519,11 +529,15 @@ async function groundHeight(lon, lat, z = 12) {
   const key = `${z}/${tx}/${ty}`;
   if (!tilePixels.has(key)) tilePixels.set(key, (async () => {
     const res = await fetch(CONFIG.terrain.replace('{z}', z).replace('{x}', tx).replace('{y}', ty));
+    if (!res.ok) throw new Error('Elevation tile unavailable');
     const img = await createImageBitmap(await res.blob()), c = document.createElement('canvas');
     c.width = img.width; c.height = img.height;
     const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(img, 0, 0);
     return {w: img.width, h: img.height, px: g.getImageData(0, 0, img.width, img.height).data};
-  })());
+  })().catch(error => {
+    tilePixels.delete(key); // Allow another attempt when the connection recovers.
+    throw error;
+  }));
   const tile = await tilePixels.get(key);
   const i = (Math.min(tile.h - 1, Math.floor((y - ty) * tile.h)) * tile.w + Math.min(tile.w - 1, Math.floor((x - tx) * tile.w))) * 4;
   return (tile.px[i] * 256 + tile.px[i + 1] + tile.px[i + 2] / 256 - 32768) * CONFIG.exaggeration;
@@ -1149,47 +1163,11 @@ $('#shapeRecord').onclick = () => {
   visit.querySelector('[name=boundary]').focus();
 };
 
-// Drafts never leave the browser. Include coordinates so a re-numbered site cannot inherit a visit.
-const visit = $('#visit'), fields = [...visit.querySelectorAll('[name]')], drafts = new Map();
-let visitKey, storageOK = true;
-const defaults = {result: 'pending', boundary: 'unchecked', observation: 'unknown', meterSource: 'unconfirmed',
-  promptSource: 'noSource', repair: 'unreported', conditions: 'notChecked'};
-function fillVisit(data) {
-  for (const el of fields) el.value = data?.[el.name] ?? defaults[el.name] ?? '';
-}
+const visit = $('#visit'), editor = visitEditor(visit, () => lang);
 function renderVisit(f) {
   $('#visitReturn').textContent = t(S.grower ? 'farmPlan' : 'returnPlan');
-  const key = visitKeyFor(f);
-  if (visitKey !== key) {
-    visitKey = key;
-    visit.open = false;
-    $('#cBody').scrollTop = 0;
-    let draft = drafts.get(key);
-    if (!draft) {
-      try { draft = JSON.parse(localStorage.getItem(key)); }
-      catch { storageOK = false; }
-    }
-    fillVisit(draft);
-  }
-  updateVisit();
-}
-function updateVisit(save = false) {
-  const data = Object.fromEntries(fields.map(el => [el.name, el.value]));
-  const today = liwaToday();
-  for (const el of fields) if (el.type === 'date') el.max = today;
-  const periods = fields.every(el => el.validity.valid) ? meterPeriods(data, today) : null;
-  $('#usage').textContent = meterText(lang, periods, data.meterSource, repairComparison(data, periods));
-  $('#usage').classList.toggle('error', !periods);
-  $('#usageSummary').hidden = visit.open || !periods?.elapsed;
-  $('#usageSummary').textContent = periods?.elapsed ? $('#usage').textContent : '';
-  $('#warning').hidden = !disputed(data);
-  $('#report').disabled = !periods;
-  if (save) {
-    drafts.set(visitKey, data);
-    try { localStorage.setItem(visitKey, JSON.stringify(data)); storageOK = true; }
-    catch { storageOK = false; }
-  }
-  $('#privacy').textContent = t(storageOK ? 'privateNote' : 'localFail');
+  $('#walkSite').href = fieldLink(lang, f.id, S.plan?.n);
+  editor.select(f, checkSection(f, S.cells));
 }
 function startVisit() {
   setPanel('card', true);
@@ -1198,30 +1176,11 @@ function startVisit() {
   visit.querySelector('summary').scrollIntoView({block: 'start'});
 }
 $('#trackJump').onclick = $('#visitJump').onclick = startVisit;
-visit.oninput = () => updateVisit(true);
-visit.ontoggle = () => { updateVisit(); fitCard(); if (visit.open) visit.querySelector('summary').scrollIntoView({block: 'start'}); };
-$('#clearVisit').onclick = () => {
-  if (!confirm(t('confirmClear'))) return;
-  fillVisit();
-  updateVisit(true);
-  try { localStorage.removeItem(visitKey); } catch { /* storage warning already shown */ }
-};
+visit.ontoggle = () => { editor.update(); fitCard(); if (visit.open) visit.querySelector('summary').scrollIntoView({block: 'start'}); };
 
-// Self-contained north-up field sketch. Text nodes keep typed notes inert in the downloaded HTML.
 $('#report').onclick = () => {
-  const f = S.farms[S.selected], doc = document.implementation.createHTMLDocument(t('visit'));
-  doc.documentElement.lang = lang;
-  doc.documentElement.dir = document.documentElement.dir;
-  const add = (tag, text) => {
-    const el = doc.createElement(tag);
-    el.textContent = text;
-    doc.body.append(el);
-    return el;
-  };
-  const charset = doc.createElement('meta');
-  charset.setAttribute('charset', 'utf-8');
-  doc.head.prepend(charset);
-  add('style', 'body{margin:2rem auto;padding:0 1rem;max-width:42rem;color:#12202a;font:1rem/1.4 system-ui;overflow-wrap:anywhere}p{white-space:pre-wrap}svg{width:100%;max-height:16rem}dt{font-weight:bold}dd{margin:0;white-space:pre-wrap}');
+  const f = S.farms[S.selected];
+  const {doc, add} = visitDocument(lang);
   add('h1', t('visit') + ' · ' + $('#cName').textContent);
   add('p', $('#cSub').textContent + ' · ' + $('#cCoord').textContent);
   const [west, south, east, north] = f.bbox, k = 111320 * Math.cos(f.center[1] * Math.PI / 180);
@@ -1246,21 +1205,7 @@ $('#report').onclick = () => {
     add('p', [$('#qMmV').textContent, $('#qConfT').textContent, $('#qRankV').hidden ? '' : $('#qRankV').textContent].filter(Boolean).join(' · '));
     add('p', t('aboveWhat') + ' ' + t('aboveIncl'));
   }
-  const list = add('dl', '');
-  fields.forEach(el => {
-    const dt = doc.createElement('dt'), dd = doc.createElement('dd');
-    dt.textContent = t(el.name);
-    dd.textContent = (el.tagName === 'SELECT' ? t(el.value) : el.value) || '—';
-    list.append(dt, dd);
-  });
-  if (!$('#warning').hidden) add('p', t('boundaryWarning'));
-  add('p', $('#usage').textContent);
-  add('a', t('openMap')).href = location.href.split('#')[0] + '#farm=' + f.id + '&lang=' + lang;
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob(['<!doctype html>', doc.documentElement.outerHTML], {type:'text/html;charset=utf-8'}));
-  link.download = `liwa-${f.id}-${lang}.html`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  editor.download(f, doc, add);
 };
 
 /* The label never stops halfway through a line: when it is taller than the window allows, its body ends
@@ -1577,7 +1522,7 @@ $('#findForm').onsubmit = async e => {
   const q = $('#findQ').value.trim(); if (!q || !S.n) return;
   const request = ++findRequest;
   // a number, in Latin or Arabic digits, with or without the word "farm"
-  const num = q.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/^(farm|المزرعة|مزرعة)\s*/i, '');
+  const num = q.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/^(farm|المزرعة|مزرعة)\s*/i, '');
   const point = /^(?:p|palm|نخلة)\s*(\d+)$/i.exec(num);
   if (point) { openPalm(Number(point[1]) - 1); return; }
   if (/^\d+$/.test(num)) {
@@ -1585,14 +1530,24 @@ $('#findForm').onsubmit = async e => {
     if (fi < 0) findMsg(t('findNone', {q: num, max: S.farms.length})); else openFarm(fi);
     return;
   }
+  const coords = coordinatePair(q);
+  if (coords) {
+    if (coords.invalid) findMsg(t('invalidCoords'));
+    else goNear(coords.lon, coords.lat);
+    return;
+  }
   // a place: OpenStreetMap's place search, kept to the area around the oasis (credited in the sources)
   findMsg(t('findPlace'));
   try {
     const [x0, y0, x1, y1] = S.meta.box, m = 0.15;
     const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&bounded=1&accept-language=${lang}&viewbox=${x0 - m},${y1 + m},${x1 + m},${y0 - m}&q=${encodeURIComponent(q)}`;
-    const hits = await (await fetch(url)).json();
+    const response = await fetch(url, {signal:AbortSignal.timeout(9000)});
+    if (!response.ok) throw new Error('Place search unavailable');
+    const hits = await response.json();
     if (request !== findRequest) return;
+    if (!Array.isArray(hits)) throw new Error('Unexpected result');
     if (!hits.length) { findMsg(t('findPlaceNone', {q})); return; }
+    if (![+hits[0].lon,+hits[0].lat].every(Number.isFinite)) throw new Error('Missing location');
     goNear(+hits[0].lon, +hits[0].lat, hits[0].name || hits[0].display_name.split(',')[0]);
   } catch (err) { if (request === findRequest) findMsg(t('findFail')); }
 };
@@ -1694,10 +1649,9 @@ async function enter() {
     if (S.story) { renderStory(); queueStep(); }
   };
   const t0 = performance.now(), wait = () => {
-    // the palms come on once the flight is nearly over and every land tile in view has loaded, so they never
-    // light over blank ground (or after 30 s, whatever happens: slow 4G needs about 16 s)
+    // Let the field controls open even if some background tiles are slow.
     const flown = performance.now() - t0 > (reduced ? 0 : 3300), landed = landLoaded();
-    if (flown && (landed || performance.now() - t0 > (reduced ? 2500 : S.story ? 6500 : 30000))) bloom(); else setTimeout(wait, 150);
+    if (flown && (landed || performance.now() - t0 > (reduced ? 2500 : 6500))) bloom(); else setTimeout(wait, 150);
   };
   wait();
 }

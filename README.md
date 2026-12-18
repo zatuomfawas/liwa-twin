@@ -2,9 +2,13 @@
 
 **A 3D map for protecting groundwater on Liwa’s date farms.** Growers can find where to check irrigation and record how much they pump. Field teams can choose which farms to visit, print a checklist and compare results. The map runs in English and Arabic on phones and desktops.
 
-[**Open the working MVP**](https://zatuomfawas.github.io/liwa-twin/#lang=en) · [**Watch the 42-second walkthrough**](https://zatuomfawas.github.io/liwa-twin/demo.mp4) · [**Explore water impact**](https://zatuomfawas.github.io/liwa-twin/about.html#impact&lang=en) · [**Read the submission**](docs/submission.md) · [**See user feedback**](docs/feedback.md)
+[**Open the working MVP**](https://zatuomfawas.github.io/liwa-twin/#lang=en) · [**Watch the field demo**](https://zatuomfawas.github.io/liwa-twin/field-demo.mp4) · [**Watch the 3D tour**](https://zatuomfawas.github.io/liwa-twin/demo.mp4) · [**Explore water impact**](https://zatuomfawas.github.io/liwa-twin/about.html#impact&lang=en) · [**Read the submission**](docs/submission.md) · [**See user feedback**](docs/feedback.md)
 
 [![Liwa Twin compares palms and annual water loss on Farm 53](site/og.png)](https://zatuomfawas.github.io/liwa-twin/#lang=en)
+
+## What a farm manager taught us
+
+A manager in Al Dhafra used the satellite view to compare farms. We added [a side-by-side comparison](https://zatuomfawas.github.io/liwa-twin/pair.html#lang=en&farm=53&with=83&example=1) that holds the map scale and colors constant and compares water loss per hectare. On the example sites, Farms 53 and 83, the possible palm densities round to 55 per hectare on both. Estimated loss per hectare differs by a factor of 2.2. A grower can check crop cover, wet soil and irrigation before deciding whether to act. [Read the two user tests](docs/feedback.md).
 
 ## Try one decision in a minute
 
@@ -21,6 +25,14 @@ Tatweer Hackathon Edition 2 · Track 1, Environment
 
 ## For the judges
 
+| What to verify | Where to look |
+| --- | --- |
+| Working MVP | [Field demo](https://zatuomfawas.github.io/liwa-twin/field-demo.mp4) and [interactive map](https://zatuomfawas.github.io/liwa-twin/#lang=en) |
+| Problem and fit | [Groundwater, salinity and an inspection on a specific plot](https://zatuomfawas.github.io/liwa-twin/about.html#impact&lang=en) |
+| Evidence from real users | [Two people tried finding farms](docs/feedback.md), with their observations, quotes and recorded changes |
+| Novelty | [Existing tools and the decision Liwa Twin adds](docs/pilot.md) and [comparison by palm density](https://zatuomfawas.github.io/liwa-twin/pair.html#lang=en&farm=53&with=83&example=1) |
+| Feasibility and impact | [Set a budget](https://zatuomfawas.github.io/liwa-twin/about.html#cost&lang=en&visits=10). With the example inputs, change AED 1,500 to 1,000 and apply the six-site plan. [See who runs the pilot and how to measure outcomes](docs/pilot.md). |
+
 The [Tatweer Environment brief](https://tatweerhackathon.com/hackathon) asks teams to identify a
 resource at risk, explain the threat and provide evidence of reduced harm.
 
@@ -33,7 +45,7 @@ resource at risk, explain the threat and provide evidence of reduced harm.
 - **Coverage.** Site visits take time.
   We detected 97,181 possible palms across roughly 100 km² in Liwa using 2016–2019 canopy imagery.
   Of these, 86,428 belong to 397 inferred sites. The 2025 water map fully covers 303 of them.
-  The remaining 94 have visible boundaries and field records and stay out of the comparison.
+  The remaining 94 have visible boundaries and field records. We exclude them from ranking and withhold water comparisons when either site lacks coverage.
 - **Inspection decision.** We rank sites by estimated 2025 water loss to air above a benchmark
   of 50 m³ per detected palm per year. We sum only positive differences, totaling 8,204,311 m³.
   Soil evaporation and other plants contribute. Low counts can inflate the difference.
@@ -188,6 +200,7 @@ python tests/test_pipeline.py
 python tests/test_exports.py
 node tests/test_compare.cjs
 node tests/test_plan.cjs
+node tests/test_pair.cjs
 node tests/test_farm.cjs
 node tests/test_field.cjs
 node tests/test_selection.cjs
@@ -198,7 +211,8 @@ node tests/test_selection.cjs
 ```
 site/index.html, site/app.js   the twin (deck.gl from a CDN, no build step)
 site/compare.js, compare.css    draggable Farm 53 comparison, independent of WebGL
-site/demo.mp4                  42-second English walkthrough, captioned with no audio
+site/demo.mp4                  42-second English 3D walkthrough, captioned with no audio
+site/field-demo.mp4            53-second screen recording of the comparison, field check and budgeting workflow
 docs/submission.md             English project description and working links
 docs/feedback.md               reviewer comments, changes and test links
 site/selection.js              map selection, small groups and nearest boundary distances
@@ -206,6 +220,7 @@ tools/preflight.py             checks every outside service the twin needs
 site/step1.html                Step 1 on its own: fly over the real dunes
 site/fonts/                    Falaj (our own typeface) and IBM Plex Sans Arabic, kept with the site
 tools/type/                    Falaj's source: every letter drawn in Python (see "Rebuild the typeface")
+site/pair.html                 compare any two farm sites on a common scale, using pair.js and pair.css
 site/field.html                phone field check and printable worksheet, using field.js and field.css
 site/visits.js                 shared visit records, meter comparison and private report
 site/data/                     pipeline exports including palms.bin, palm-context.json, farms.json and meta.json
@@ -297,7 +312,7 @@ number in it must be your own:
 
 ## Show it
 
-Choose **Watch the 3D demo**, press **P** or open `index.html#demo=1&lang=en` for the guided tour.
+Choose **3D tour**, press **P** or open `index.html#demo=1&lang=en` for the guided tour.
 The opening compares the number of visits it takes to cover the same modeled volume. The tour
 then shows a farm the size-based list misses, illustrates the annual gap as depth and offers
 a first field check. Use **Pause**, **Next** or **Stop** to control it. P pauses or resumes,

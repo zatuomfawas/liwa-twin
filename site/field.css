@@ -10,6 +10,7 @@ header :focus-visible,#survey :focus-visible{outline-color:var(--palm)}
 #home span+span{border-left:1px solid var(--on-map-2);padding-left:var(--s3)}
 .title,.line{justify-content:space-between}
 .title{margin-block:var(--s5)}
+#pairLink{margin-inline-end:auto;color:var(--water-ink)}
 .title label{gap:var(--s3);font-size:var(--t-body)}
 h1{font:300 clamp(36px,4.2vw,64px)/1.2 var(--display)}
 select,input,textarea{padding:var(--s2);background:var(--paper);color:var(--ink);font:inherit;border:1px solid var(--ink-2);min-height:var(--tap);border-radius:0}
@@ -83,7 +84,7 @@ h3{font:700 var(--t-read)/var(--l-read) var(--text);margin:var(--s5) 0 0}
 }
 @media print{
   @page{margin:13mm}
-  header,.title label,#links,#gps,#method,#visit,#usageSummary,#pin,#source a{display:none!important}
+  header,.title label,#pairLink,#links,#gps,#method,#visit,#usageSummary,#pin,#source a{display:none!important}
   .wrap,#work{display:block;max-width:none;width:100%;padding:0}
   .title{margin:0 0 6pt}
   #intro{margin-bottom:6pt}

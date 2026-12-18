@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12202a">
+<meta name="referrer" content="no-referrer">
+<title>Liwa Twin | Compare farms</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="field.css">
+<link rel="stylesheet" href="pair.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<header><div class="wrap">
+  <a id="home" href="index.html" translate="no"><span lang="en">Liwa Twin</span><span lang="ar">توأم ليوا</span></a>
+  <a id="planner" href="about.html#planner" data-t="planAction"></a>
+  <button id="lang" type="button"></button>
+</div></header>
+<main class="wrap paper">
+  <div class="title">
+    <h1 data-t="pairTitle"></h1>
+    <p id="example" hidden></p>
+  </div>
+  <p id="state" role="status" data-t="fieldWait"></p>
+  <button id="retry" class="link" data-t="fieldRetry" hidden></button>
+  <div id="choices" hidden>
+    <div class="inputs">
+      <label><span data-t="pairA"></span><select id="left"></select></label>
+      <label><span data-t="pairB"></span><select id="right"></select></label>
+      <button type="button" id="match" class="link" data-t="pairMatch"></button>
+    </div>
+    <p id="matched"></p>
+  </div>
+  <section id="pair" hidden aria-label="Comparison">
+    <div class="maps">
+      <div class="twins" id="twins"></div>
+      <div class="legend"><span id="ramp" aria-hidden="true"></span><p id="key"></p></div>
+    </div>
+    <div id="findings">
+      <h2 id="result" aria-live="polite" aria-atomic="true"></h2>
+      <p data-t="pairLead"></p>
+      <table class="num" aria-labelledby="result">
+        <thead><tr><td></td><th scope="col"></th><th scope="col"></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="warningText" data-t="pairReason"></p>
+      <div class="links">
+        <button type="button" id="copy" class="link" data-t="pairCopy"></button>
+        <a class="link" href="about.html#feedback" id="why" data-t="pairWhy"></a>
+        <span role="status" id="status"></span>
+      </div>
+      <details><summary class="link" data-t="pairHow"></summary>
+        <p id="methodText"></p>
+        <a class="link" id="methods" data-t="fieldAttribution" href="about.html#sources"></a>
+      </details>
+    </div>
+    <p id="source"></p>
+  </section>
+</main>
+<script src="shared.js"></script>
+<script src="pair.js"></script>
+</body>
+</html>

@@ -2,7 +2,14 @@
 
 [Try the working map](https://zatuomfawas.github.io/liwa-twin/#lang=en) · [Read the feedback in the app](https://zatuomfawas.github.io/liwa-twin/about.html#feedback&lang=en)
 
-Two reviewers gave the four comments below. A further observation from a farm manager describes the expected benefit. We identify people by role and link to the changes readers can test. The dates below refer to repository history.
+Two people personally tried locating farms in Liwa Twin. These are the team’s accounts of the sessions. The dates linked below are commit dates. We recorded no measured task times, verified search success rates or matched well readings.
+
+| Tester and task | What we learned | Change to try |
+| --- | --- | --- |
+| Al Dhafra farm manager, finding farms and comparing the satellite view | He compared his farm with another grower’s, said our water figure seemed close to his own and remarked that he had been unaware of the environmental risk. He wanted a concrete first step. | [Compare Farms 53 and 83](https://zatuomfawas.github.io/liwa-twin/pair.html#lang=en&farm=53&with=83&example=1) on a common scale. Choose a second site or match by palm density. Open the field check for a suggested first inspection. |
+| Agricultural reviewer, finding farms and reading the explanation | He liked the interface and understood the purpose from the page. He challenged the interpretation of evaporation as waste and asked to see the assumptions. | [Change the palm-use assumption](https://zatuomfawas.github.io/liwa-twin/about.html#calculation&lang=en), then see [how a well comparison works](https://zatuomfawas.github.io/liwa-twin/about.html#impact&lang=en). |
+
+The manager’s informal comparison is feedback about relevance. The measurement type, units and dates were not recorded, so there is no numerical accuracy result. The example farms above come from the model. They do not identify a tester’s land. The paired view and budget calculator were built after the feedback. Neither has been retested by these reviewers.
 
 ## Date farm manager in Al Dhafra
 
@@ -40,4 +47,4 @@ The [phone field check](https://zatuomfawas.github.io/liwa-twin/field.html#lang=
 
 ## What remains to be measured
 
-The feedback documents changes to the prototype. It does not establish an institutional partnership, a confirmed leak or a reduction in pumping. A field trial can compare the two ten-site lists by checking their 15 distinct sites once each, recording confirmed issues per visit, then comparing well readings after repairs under similar conditions.
+The [pilot plan](pilot.md) defines the next test and its costs. The feedback documents changes to the prototype. It does not establish an institutional partnership, a confirmed leak or a reduction in pumping. A field trial can compare the two ten-site lists by checking their 15 distinct sites once each, recording confirmed issues per visit, then comparing well readings after repairs under similar conditions.

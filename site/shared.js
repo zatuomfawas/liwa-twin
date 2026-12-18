@@ -40,6 +40,69 @@ const TX = {
     issueZone: 'Where did you confirm the problem?', zoneUnknown: 'Location not recorded',
     zoneInside: 'In the suggested area', zoneElse: 'Elsewhere on this site',
     zoneResults: 'Map-guided checks with confirmed boundaries ({n}) · issue in suggested area {inside} · elsewhere {other} · location unrecorded {unknown} · no issue {clear}',
+    fieldFilm: 'Field demo · 53s', filmLabel: 'Watch the 53-second field demo in English',
+    shortMap: 'Explore in 3D', shortTour: '3D tour',
+    pairTitle: "Compare farms",
+    pairStory: "Compare the example farms",
+    pairExample: "Example · Farms {a} and {b}",
+    pairLead: "Compare water loss to air per hectare. A larger farm can lose more water in total simply because it covers more land.",
+    pairA: "First farm",
+    pairB: "Second farm",
+    pairMatch: "Match by palm density",
+    pairMatched: "Farm {b} is the closest match to Farm {a} by possible palms per hectare among sites with full water data.",
+    pairScale: "Same map scale, north up. Lighter squares show higher estimated water loss to air in {year}.",
+    pairOutline: "Same map scale, north up. Only the inferred outlines are available for this comparison.",
+    pairWater: "Loss to air per hectare (m³/ha)",
+    pairRatio: 'Per hectare, estimated water loss to air at Farm {high} was {ratio} times that of Farm {low} in {year}.',
+    pairHigh: "In {year}, Farm {high} lost an estimated {diff} m³ more water to air per hectare than Farm {low}.",
+    pairEqual: "The two farms have the same estimated loss per hectare at this precision.",
+    pairNoData: "At least one farm lacks full water coverage. Compare the outlines and palm densities only.",
+    pairTotal: "Total loss to air (m³)",
+    pairArea: "Mapped area (ha)",
+    pairDensity: "Possible palms per hectare",
+    pairGap: "Modeled gap (m³)",
+    pairCheck: "Check Farm {id}",
+    pairReason: "These are satellite estimates of evaporation and plant water use. They cannot measure pumping, groundwater levels or waste. Check crops, soil and salt flushing with the grower.",
+    pairHow: "How to read this comparison",
+    pairMethod: "We divide the estimated annual volume by mapped hectares. The gap subtracts an assumed {need} m³ per possible palm from the total. Similar palm density alone cannot establish similar growing conditions.",
+    pairCopy: "Copy comparison link",
+    pairCopied: "Link copied",
+    pairSwitch: "Choose two different farms from the map.",
+    pairInvalid: "This pair is unavailable. Choose two other farms.",
+    pairWhy: "Why show two farms?",
+    reviewH: "Two testers looked for farms in Liwa",
+    managerH: "Farm manager in Al Dhafra",
+    managerTest: "The manager used satellite imagery to compare his farm with another and learned about the risk to groundwater. That led us to add side-by-side maps with a common scale and a comparison per hectare.",
+    reviewerH: "Agricultural reviewer",
+    reviewerTest: "The second tester said the page explained the purpose clearly and found the interface easy to use. His concern about treating evaporation as waste led us to separate estimates from observations.",
+    reviewNotes: "Tester feedback and version history",
+    reviewQualifier: "The manager felt the water figure was close to his own. We have no matched meter readings to verify that impression.",
+    operations: 'How a pilot would run',
+    running: 'A supervisor arranges access and gives the same unranked checklist to every inspector. The grower confirms the plot, crops and any action. A coordinator enters results on one device. Compare confirmed issues per visit before reviewing meter changes.',
+    upkeep: 'A maintainer updates the survey when new annual inputs are available. The 3D imagery has non-commercial terms. A commercial rollout would also need a hosting and imagery budget.',
+    costGo: "Estimate time and cost",
+    costH: "What can a field team afford?",
+    costLead: "A farm manager chooses sites. A field team checks them with growers, who confirm any repair and read the well meter. The map runs on a phone without a subscription or new sensors.",
+    costSample: "Example costs in AED. Replace them with your team’s figures. Include travel time in the minutes per visit.",
+    costMin: "Minutes per site",
+    costRate: "Team cost per hour",
+    costFuel: "Travel per site",
+    costBase: "One-time setup",
+    costBudget: "Available budget (AED)",
+    costPlan: "Visit plan",
+    costN: "Sites",
+    costTime: "Hours",
+    costAED: "AED",
+    costChosen: "Current shortlist",
+    costSize: "Largest first, same coverage target",
+    costTrial: "Test both lists, shared sites once",
+    costFoot: "Setup counts once per plan. The target is the same share of the modeled gap. Estimates exclude repairs, new meters and follow-up visits.",
+    costFit: "Plan {n} visits",
+    costFits: "This budget covers {n} of {max} sites with a positive gap.",
+    costLow: "The budget does not cover one visit and setup.",
+    costError: "Use whole numbers from 0 to 1,000,000 and 1 to 1,440 minutes per site.",
+    costReset: "Restore example costs",
+    costPilot: "Print the unranked checklist",
     fieldTry: 'Try a field check', fieldHeading: 'Field check', fieldUnit: 'ha',
     selectField: 'Change farm',
     fieldMissing: 'We couldn’t load this farm. Check the map ID or try again when connected.',
@@ -237,7 +300,7 @@ const TX = {
     navLabel: 'Pages', navMap: 'Map', navOverview: 'What it is', navHow: 'How it works', navProof: 'Proof', navAct: 'Plan visits',
     overviewH: 'What is Liwa Twin?',
     exampleLabel: 'Example · Farm {id}', seeExample: 'See the Farm {id} example',
-    overviewExample: 'Liwa Twin maps Liwa’s date farms in 3D. We use Farm {id} as an example to show where a grower could check irrigation and how a field team decides which farms to visit.',
+    overviewExample: 'Liwa Twin helps date growers protect groundwater in Al Dhafra. Compare farms by water loss per hectare, find where to check irrigation and plan visits within budget. Farm {id} is our example.',
     overviewLead: 'Liwa Twin is a 3D map and inspection planner for Liwa’s date farms. Growers get a place to start checking irrigation. Field teams get a ranked list of farms and a printable checklist.',
     overviewProblem: 'We compare the water that plants and soil release into the air with the amount palms are expected to use. A large difference tells a field team where to look first.',
     navImpact: 'Impact', impactLink: 'Water impact',
@@ -362,7 +425,7 @@ const TX = {
     heardH: 'How feedback changed the map', heardNote: 'Feedback from a farm manager and an agricultural reviewer, quoted by role. Verifying water savings still takes field measurements.', changedL: 'What we changed:',
     heard: [['Give me something I can actually act on.', 'A date-palm farm manager in Al Dhafra', 'Each farm label now opens with the one thing to check first.'],
       ['Let me search my farm number or drop a pin.', 'A date-palm farm manager in Al Dhafra', '“Find my farm” now finds a farm by its map ID, a place name or your location.'],
-      ['I’d be cautious about interpreting all evapotranspiration as wasted water.', 'An agricultural reviewer', 'The map now says what “lost to the air” includes, beside every figure.'],
+      ['I’d be cautious about interpreting all evapotranspiration as wasted water.', 'An agricultural reviewer', 'We explain how soil, crops and salt flushing affect the estimate. The visit record checks pumping separately.'],
       ['I think explaining the methodology and its limitations will be important if you want farmers or water-management professionals to take the results seriously.', 'An agricultural reviewer', 'This page sets out the method, the proof and the limits, with our assumptions marked.']],
     roles: `The shortlist is a prototype for field teams and growers in Al Dhafra. No agency endorsement or verified groundwater savings are claimed.`,
     startH: 'Inspection list ({n})', startNote: 'Each row suggests a first check. Open the site to record a visit and download the field report.',
@@ -473,6 +536,69 @@ const TX = {
     issueZone: 'أين تأكّدت من المشكلة؟', zoneUnknown: 'لم يُسجّل المكان',
     zoneInside: 'داخل المنطقة المقترحة', zoneElse: 'في مكان آخر من الموقع',
     zoneResults: 'فحوص بتوجيه الخريطة ضمن حدود مؤكّدة ({n}) · مشكلة داخل المنطقة المقترحة {inside} · خارجها {other} · مكان غير مسجّل {unknown} · بلا مشكلة {clear}',
+    fieldFilm: 'عرض ميداني · 53 ث', filmLabel: 'شاهد العرض الميداني بالإنجليزية في 53 ثانية',
+    shortMap: 'استكشف الخريطة', shortTour: 'جولة ثلاثية الأبعاد',
+    pairTitle: "قارن المزارع",
+    pairStory: "قارن مزرعتَي المثال",
+    pairExample: "مثال · المزرعتان {a} و{b}",
+    pairLead: "قارن فقد المياه في الهواء لكل هكتار. قد تفقد المزرعة الأكبر مياهاً أكثر لمجرّد اتّساع مساحتها.",
+    pairA: "المزرعة الأولى",
+    pairB: "المزرعة الثانية",
+    pairMatch: "اختر مزرعة مماثلة في كثافة النخيل",
+    pairMatched: "المزرعة {b} هي الأقرب إلى المزرعة {a} في عدد النخيل المحتمل لكل هكتار بين المواقع المكتملة البيانات المائية.",
+    pairScale: "المقياس نفسه والشمال إلى الأعلى. المربعات الأفتح تشير إلى فقد أكبر للمياه في الهواء عام {year}.",
+    pairOutline: "المقياس نفسه والشمال إلى الأعلى. تتوفر الحدود التقديرية فقط لهذه المقارنة.",
+    pairWater: "الفقد في الهواء لكل هكتار (م³/هكتار)",
+    pairRatio: 'بلغ فقد المياه المقدّر في الهواء لكل هكتار في المزرعة {high} ما يعادل {ratio} ضعف قيمته في المزرعة {low} عام {year}.',
+    pairHigh: "في عام {year}، تجاوز فقد المياه المقدّر في الهواء لكل هكتار في المزرعة {high} نظيره في المزرعة {low} بمقدار {diff} م³.",
+    pairEqual: "تتساوى تقديرات الفقد لكل هكتار في المزرعتين عند هذه الدقّة.",
+    pairNoData: "بيانات المياه غير مكتملة لإحدى المزرعتين على الأقل. قارن الحدود وكثافة النخيل فقط.",
+    pairTotal: "إجمالي الفقد في الهواء (م³)",
+    pairArea: "المساحة المقدّرة (هكتار)",
+    pairDensity: "النخيل المحتمل لكل هكتار",
+    pairGap: "الفجوة المقدّرة (م³)",
+    pairCheck: "افحص المزرعة {id}",
+    pairReason: "تقديرات فضائية للتبخّر ونتح النبات. لا تقيس الضخّ أو منسوب المياه الجوفية أو الهدر. تحقّق مع المزارع من المحاصيل والتربة وغسل الأملاح.",
+    pairHow: "كيف تقرأ المقارنة؟",
+    pairMethod: "نقسم حجم المياه السنوي المقدّر على مساحة المزرعة بالهكتار. لحساب الفجوة نطرح احتياجاً مفترضاً قدره {need} م³ لكل نخلة محتملة من الإجمالي. لا تكفي كثافة النخيل المتقاربة لإثبات تماثل ظروف الزراعة.",
+    pairCopy: "انسخ رابط المقارنة",
+    pairCopied: "تم نسخ الرابط",
+    pairSwitch: "اختر مزرعتين مختلفتين من الخريطة.",
+    pairInvalid: "هذه المقارنة غير متاحة. اختر مزرعتين أخريين.",
+    pairWhy: "لماذا نقارن مزرعتين؟",
+    reviewH: "جرّب شخصان البحث عن المزارع",
+    managerH: "مدير مزرعة في الظفرة",
+    managerTest: "استخدم المدير صور الأقمار الصناعية لمقارنة مزرعته بأخرى وتعرّف إلى الخطر على المياه الجوفية. لذلك أضفنا خريطتين متجاورتين بمقياس واحد ومقارنة لكل هكتار.",
+    reviewerH: "مراجع زراعي",
+    reviewerTest: "قال المراجع الثاني إن الصفحة شرحت الغرض بوضوح وإن الواجهة سهلة الاستخدام. دفعنا تحفّظه على اعتبار التبخّر هدراً إلى الفصل بين التقديرات والمشاهدات.",
+    reviewNotes: "ملاحظات المستخدمين وسجلّ التعديلات",
+    reviewQualifier: "رأى المدير أن تقدير المياه قريب من رقمه. لا تتوفّر قراءات عدّاد متطابقة للتحقّق من انطباعه.",
+    operations: 'كيف نجري التجربة الميدانية؟',
+    running: 'ينسّق المشرف دخول المزارع ويزوّد كل مفتش بقائمة الفحص نفسها دون ترتيب للأولوية. يؤكّد المزارع الحدود والمحاصيل وأي إجراء اتّخذه. يجمع المنسّق النتائج على جهاز واحد. قارن عدد المشكلات المؤكّدة لكل زيارة ثم راجع تغيّر قراءات العدّاد.',
+    upkeep: 'يحدّث المسؤول بيانات المسح عند توفّر المدخلات السنوية الجديدة. تخضع صور الخريطة ثلاثية الأبعاد لشروط الاستخدام غير التجاري. يتطلب التشغيل التجاري ميزانية للاستضافة والصور أيضاً.',
+    costGo: "قدّر الوقت والتكلفة",
+    costH: "ما عدد الزيارات التي تسمح بها الميزانية؟",
+    costLead: "يختار مدير المزرعة المواقع ويفحصها فريق ميداني مع المزارعين. يؤكّد المزارعون الإصلاحات ويقرؤون عدّاد البئر. تعمل الخريطة على الهاتف بلا اشتراك أو حسّاسات جديدة.",
+    costSample: "تكاليف افتراضية بالدرهم. أدخل أرقام فريقك واحسب وقت التنقل ضمن مدّة الزيارة.",
+    costMin: "دقائق لكل موقع",
+    costRate: "تكلفة الفريق في الساعة",
+    costFuel: "تكلفة التنقّل لكل موقع",
+    costBase: "تكلفة التجهيز لمرة واحدة",
+    costBudget: "الميزانية المتاحة (درهم)",
+    costPlan: "خطة الزيارات",
+    costN: "المواقع",
+    costTime: "الساعات",
+    costAED: "درهم",
+    costChosen: "القائمة الحالية",
+    costSize: "الأكبر أولاً لنفس التغطية المستهدفة",
+    costTrial: "اختبار القائمتين دون تكرار",
+    costFoot: "تشمل كل خطة التجهيز مرة واحدة. الهدف تغطية الحصة نفسها من الفجوة المقدّرة. لا تشمل التكاليف الإصلاحات أو العدّادات الجديدة أو زيارات المتابعة.",
+    costFit: "خطّط لـ {n} زيارة",
+    costFits: "تكفي الميزانية لفحص {n} من أصل {max} موقعاً بفجوة موجبة.",
+    costLow: "لا تكفي الميزانية للتجهيز وزيارة واحدة.",
+    costError: "أدخل أعداداً صحيحة من 0 إلى 1,000,000 ومدّة من دقيقة واحدة إلى 1,440 دقيقة لكل موقع.",
+    costReset: "استعد التكاليف الافتراضية",
+    costPilot: "اطبع قائمة الفحص دون ترتيب",
     fieldTry: 'جرّب الفحص الميداني', fieldHeading: 'الفحص الميداني', fieldUnit: 'هكتار',
     selectField: 'تغيير المزرعة',
     fieldMissing: 'تعذّر تحميل المزرعة. تحقّق من رقمها على الخريطة أو أعد المحاولة عند الاتصال.',
@@ -669,7 +795,7 @@ const TX = {
     navLabel: 'الصفحات', navMap: 'الخريطة', navOverview: 'ما هو؟', navHow: 'كيف يعمل', navProof: 'الإثبات', navAct: 'خطّة الزيارات',
     overviewH: 'ما هو توأم ليوا؟',
     exampleLabel: 'مثال · المزرعة {id}', seeExample: 'شاهد مثال المزرعة {id}',
-    overviewExample: 'يعرض توأم ليوا مزارع النخيل في ليوا على خريطة ثلاثية الأبعاد. نأخذ المزرعة {id} مثالاً لنوضّح أين يمكن للمزارع أن يبدأ فحص الري وكيف يختار الفريق الميداني المزارع التي يزورها.',
+    overviewExample: 'يساعد توأم ليوا مزارعي النخيل على حماية المياه الجوفية في الظفرة. قارن فقد المياه لكل هكتار وحدّد أين تفحص الري وخطّط للزيارات ضمن ميزانيتك. نستخدم المزرعة {id} مثالاً.',
     overviewLead: 'توأم ليوا خريطة ثلاثية الأبعاد وأداة لتخطيط الزيارات إلى مزارع نخيل ليوا. يعرف المزارع أين يبدأ فحص الري، وتحصل الفرق الميدانية على قائمة أولويات واستمارة فحص قابلة للطباعة.',
     overviewProblem: 'نقارن ما تفقده النباتات والتربة من مياه في الهواء باحتياجات النخيل المتوقّعة. تدلّ الفجوة الكبيرة الفريق على مكان يبدأ فيه الفحص.',
     navImpact: 'الأثر', impactLink: 'أثرنا على المياه',
@@ -787,7 +913,7 @@ const TX = {
     heardH: 'كيف غيّرت الملاحظات الخريطة؟', heardNote: 'ملاحظات شخصين، مترجمة عن الإنجليزية مع ذكر الصفة فقط. أسهمت في تطوير النموذج، ويبقى إثبات التوفير مرهوناً بالقياس الميداني.', changedL: 'ما غيّرناه:',
     heard: [['أعطني شيئاً أستطيع أن أعمل به فعلاً.', 'مدير مزرعة نخيل في الظفرة (مترجم)', 'صارت بطاقة كل مزرعة تبدأ بأول ما يُفحص فيها.'],
       ['دعني أبحث برقم مزرعتي أو أضع دبوساً على الخريطة.', 'مدير مزرعة نخيل في الظفرة (مترجم)', 'صار «اعثر على مزرعتي» يجد المزرعة برقمها على الخريطة أو باسم المكان أو بموقعك.'],
-      ['سأكون حذراً من تفسير كل التبخر والنتح على أنه ماء مهدور.', 'مراجِع زراعي (مترجم)', 'تشرح الخريطة الآن، بجانب كل رقم، ما يشمله «المفقود في الهواء».'],
+      ['سأكون حذراً من تفسير كل التبخر والنتح على أنه ماء مهدور.', 'مراجِع زراعي (مترجم)', 'نوضّح أثر التربة والمحاصيل وغسل الأملاح في التقدير، ونتتبّع الضخّ منفصلاً في سجلّ الزيارة.'],
       ['أظن أن شرح المنهجية وحدودها سيكون مهماً إذا أردتم أن يأخذ المزارعون أو المختصون في إدارة المياه النتائج على محمل الجد.', 'مراجِع زراعي (مترجم)', 'تعرض هذه الصفحة الطريقة والإثبات والحدود، مع تمييز افتراضاتنا.']],
     roles: `القائمة نموذج أولي للفرق الميدانية والمزارعين في الظفرة. لا ندّعي اعتماد أي جهة للمشروع أو إثبات أي توفير للمياه الجوفية.`,
     startH: 'مواقع الفحص ذات الأولوية ({n})', startNote: 'يقترح كلّ صفّ ما تبدأ بفحصه. افتح الموقع لتسجيل الزيارة وتنزيل تقريرها.',
@@ -1290,4 +1416,41 @@ function whatIf(farms, x) {
   const share = [0, 0, 0]; measured.forEach(f => { share[confidence(f)] += f.beyond_m3; });
   const saved = total * x / 100;
   return {n: measured.length, saved, pools: approx(saved / RULES.pool), share: share.map(v => total ? Math.round(v / total * 100) : 0)};
+}
+
+// Compare two sites in the same survey. Area-normalised loss is the annual ET
+// volume divided by mapped hectares. A missing observation is never a zero.
+function pairMetrics(farms, first, second) {
+  if (!first) return null;
+  const rate = f => Number.isFinite(f.eta_m3) && f.area_ha > 0 ? Math.round(f.eta_m3 / f.area_ha) : null;
+  const density = f => f.palms / f.area_ha;
+  const distance = f => Math.abs(density(f) - density(first));
+  const peer = farms.filter(g => g.id !== first.id && rate(g) !== null)
+    .sort((a,b) => distance(a) - distance(b) || a.id - b.id)[0];
+  const other = second || peer;
+  if (!other || first.id === other.id) return null;
+  const sites = [first,other], rates = sites.map(rate);
+  return {sites, peer, rates, density:sites.map(f => Math.round(density(f))),
+    delta:rates.includes(null) ? null : rates[0]-rates[1]};
+}
+
+function pairLink(lang, first, second, visits, example = false) {
+  const query = new URLSearchParams({lang});
+  for (const [key,v] of [['farm',first],['with',second],['visits',visits]]) {
+    if (Number.isSafeInteger(v) && v > 0) query.set(key,v);
+  }
+  if (example) query.set('example','1');
+  return 'pair.html#'+query;
+}
+
+// Plan against one team budget. Use integer AED-minutes to avoid rounding a
+// fractional hourly cost before deciding how many complete visits will fit.
+function fieldCosts(plan, {minutes, hourly, travel, setup, budget}) {
+  if (!plan || ![minutes,hourly,travel,setup,budget].every(v => Number.isSafeInteger(v) && v>=0 && v<=1e6)
+      || minutes < 1 || minutes > 1440) return null;
+  const unit = minutes * hourly + travel * 60;
+  const affordable = budget < setup ? 0 : unit ? Math.floor((budget-setup)*60 / unit) : plan.max;
+  const rows = [plan.n,plan.count,plan.n+plan.extra.length].map(n =>
+    ({n, hours:n*minutes/60, cost:setup+n*unit/60}));
+  return {fits:Math.min(plan.max,affordable), rows};
 }

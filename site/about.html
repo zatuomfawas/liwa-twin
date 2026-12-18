@@ -507,7 +507,34 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
 #outcomes h4{margin:var(--s4) 0 var(--s2);font:700 var(--t-body)/var(--l-body) var(--text)}
 #outcomes a{color:var(--water-ink);text-underline-offset:3px}
 #outcomes div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:var(--s2)}
+#feedback .link,#compareCase{margin-inline-end:var(--s4)}
+#testers{margin-block:var(--s4);row-gap:var(--s3)}
+#testers h4{font:700 var(--t-read)/var(--l-read) var(--text);color:var(--water-on-night);margin:0 0 var(--s2)}
+#testers p{max-width:34em}
+#testers+.cap{margin-bottom:var(--s5)}
+#cost{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5) calc(var(--s6) * 2);align-items:start;
+  border-top:1px solid var(--rule);margin-top:var(--s6);padding-top:var(--s5);scroll-margin-top:calc(var(--tap) * 2)}
+#cost p{max-width:36em}
+#cost p:not(:first-child){margin-top:var(--s3)}
+#assumptions{margin-top:var(--s3)}
+#assumptions label{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);border-top:1px solid var(--rule);min-height:calc(var(--tap) + var(--s2));font-size:var(--t-body)}
+#assumptions input{background:transparent;color:var(--ink);border:1px solid var(--ink-2);font:400 16px/1.2 var(--text);text-align:right;padding:var(--s2);min-width:0;width:8em;min-height:var(--tap);border-radius:0}
+#assumptions input[aria-invalid=true]{border-color:#8d3017;outline-color:#8d3017}
+#costReset{font-size:var(--t-body)}
+#operations summary{padding-inline-end:var(--s2)}
+#capacity,#costs tbody tr:first-child{color:var(--water-ink)}
+#costs{font:400 var(--t-body)/var(--l-body) var(--text);width:100%;border-collapse:collapse;margin-top:var(--s3)}
+#costs :is(th,td){text-align:end;vertical-align:middle;border-bottom:1px solid var(--rule);padding:var(--s3) 0;padding-inline-start:var(--s3)}
+#costs th:first-child{padding-inline-start:0;text-align:start}
+#costs tbody th{font-weight:400}
+#costs td{white-space:nowrap}
+#applyBudget{width:auto}
 #fieldSheet{display:none}
+@media(max-width:900px){
+  #cost{grid-template-columns:minmax(0,1fr);gap:var(--s3)}
+  #costs :is(th,td){padding-inline-start:var(--s2)}
+  #costs td{white-space:normal;overflow-wrap:anywhere}
+}
 @media(max-width:900px){
   .planLayout,#case{grid-template-columns:minmax(0,1fr);gap:var(--s4)}
   #grid{max-width:36em}
@@ -710,6 +737,7 @@ html{scroll-behavior:smooth}
           <a class="btn" id="overviewField" href="field.html" data-t="fieldTry" hidden></a>
           <a class="link" id="overviewOpen" href="index.html" hidden></a>
           <a class="link" id="overviewPlan" href="#planner" data-t="planAction"></a>
+          <a class="link" id="overviewPair" href="pair.html" data-t="pairTitle"></a>
           <a class="link" id="overviewProof" href="#proof" data-t="seeProof"></a>
         </div>
       </div>
@@ -729,6 +757,7 @@ html{scroll-behavior:smooth}
         <figure id="manager">
           <blockquote data-t="managerQuote"></blockquote>
           <figcaption class="cap" data-t="managerAttribution"></figcaption>
+          <a class="link" id="managerFeedback" href="#feedback" data-t="userLink"></a>
         </figure>
       </div>
       <div id="firstPass" hidden>
@@ -758,6 +787,7 @@ html{scroll-behavior:smooth}
           <div class="impactActions">
             <a class="link" id="focusField" href="field.html" data-t="fieldChoose" hidden></a>
             <a class="link" id="focusRecord" href="index.html" hidden></a>
+            <a class="link" id="impactCost" href="#cost" data-t="costGo"></a>
             <a class="link" id="pumpingLink" href="#field" data-t="pumpingLink"></a>
           </div>
         </div>
@@ -825,7 +855,18 @@ html{scroll-behavior:smooth}
           </div>
         </div>
       </div>
-      <div class="block" id="feedback"><h3 data-t="heardH"></h3><ul id="heard"></ul><p class="cap" data-t="heardNote"></p>
+      <div class="block" id="feedback">
+        <h3 class="take" data-t="reviewH"></h3>
+        <div class="proofPair" id="testers">
+          <div><h4 data-t="managerH"></h4><p data-t="managerTest"></p>
+            <a class="link" id="reviewPair" href="pair.html" data-t="pairStory"></a></div>
+          <div><h4 data-t="reviewerH"></h4><p data-t="reviewerTest"></p>
+            <a class="link" id="reviewImpact" href="#impact" data-t="impactLink"></a></div>
+        </div>
+        <p class="cap" data-t="reviewQualifier"></p>
+        <h3 data-t="heardH"></h3><ul id="heard"></ul><p class="cap" data-t="heardNote"></p>
+        <a class="link" href="field-demo.mp4" data-t="filmLabel" hreflang="en"></a>
+        <a class="link" href="https://github.com/zatuomfawas/liwa-twin/blob/main/docs/feedback.md" data-t="reviewNotes"></a>
         <a class="link" id="proofImpact" href="#impact" data-t="managerLink"></a>
       </div>
     </div>
@@ -881,11 +922,46 @@ html{scroll-behavior:smooth}
         <h3 class="take gapPlan" data-t="gapPlan"></h3>
         <div class="planActions">
           <a id="startBtn" class="btn" href="index.html"></a>
+          <a class="link" id="goCost" href="#cost" data-t="costGo"></a>
           <button type="button" class="link" id="printPlan" data-t="printPlan"></button>
           <button type="button" class="link" id="copyPlan" data-t="sharePlan"></button>
           <button type="button" class="link" id="exportPlan" data-t="exportPlan"></button>
           <span id="planStatus" role="status"></span>
         </div>
+        <section id="cost" aria-labelledby="costH">
+          <div>
+            <h3 id="costH" class="take" data-t="costH"></h3>
+            <p data-t="costLead"></p>
+            <p class="cap" data-t="costSample"></p>
+            <div id="assumptions">
+              <label><span data-t="costMin"></span><input id="minutes" inputmode="numeric" dir="ltr" value="60"></label>
+              <label><span data-t="costRate"></span><input id="hourly" inputmode="numeric" dir="ltr" value="100"></label>
+              <label><span data-t="costFuel"></span><input id="travel" inputmode="numeric" dir="ltr" value="25"></label>
+              <label><span data-t="costBase"></span><input id="setup" inputmode="numeric" dir="ltr" value="250"></label>
+              <label><span data-t="costBudget"></span><input id="budgetAED" inputmode="numeric" dir="ltr" value="1500"></label>
+            </div>
+            <button type="button" class="link" id="costReset" data-t="costReset"></button>
+          </div>
+          <div>
+            <div aria-live="polite" aria-atomic="true">
+              <p id="capacity" class="take"></p>
+              <table class="num" id="costs" aria-labelledby="costH">
+                <thead><tr><th scope="col" data-t="costPlan"></th><th scope="col" data-t="costN"></th><th scope="col" data-t="costTime"></th><th scope="col" data-t="costAED"></th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <p class="cap" data-t="costFoot"></p>
+            <div class="planActions">
+              <button type="button" id="applyBudget" class="btn"></button>
+              <button type="button" id="costPilot" class="link" data-t="costPilot"></button>
+            </div>
+            <details class="more" id="operations">
+              <summary data-t="operations"></summary>
+              <p data-t="running"></p>
+              <p data-t="upkeep"></p>
+            </details>
+          </div>
+        </section>
         <div class="case" id="case">
           <div>
             <h3 class="take" data-t="changeH"></h3>
@@ -893,6 +969,7 @@ html{scroll-behavior:smooth}
           </div>
           <div>
             <p id="caseCheck"></p><p id="caseTest" hidden></p>
+            <a id="compareCase" class="link" href="pair.html" data-t="pairTitle"></a>
             <a id="caseLink" href="index.html"></a>
             <a id="areaLink" href="index.html" hidden></a>
           </div>

@@ -1593,6 +1593,8 @@ function renderText() {
   $('#lang').textContent = t('lang'); $('#lang').lang = lang === 'ar' ? 'en' : 'ar';
   $('#compass').setAttribute('aria-label', t('north'));
   $('#close').setAttribute('aria-label', t('close'));
+  $('#fieldFilm').title = t('filmLabel');
+  $('#pairLink').href = pairLink(lang,undefined,undefined,S.plan?.n);
   $('#findQ').placeholder = t('findPh');
   $('#mPalms').title = t('mPalmsKey'); $('#mWater').title = t('mWaterKey'); $('#mDepth').title = t('mDepthKey');
   renderSources();

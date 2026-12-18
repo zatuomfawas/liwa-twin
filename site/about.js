@@ -46,8 +46,8 @@ function render() {
   $('#go').href = mapLink('&find=1');
   $('#coverDemo').href = mapLink('&demo=1');
   $('#coverOverview').href = '#overview&lang=' + lang;
-  $('#coverImpact').href = $('#proofImpact').href = '#impact&lang=' + lang;
-  $('#coverVoices').href = '#feedback&lang=' + lang;
+  $('#reviewImpact').href = $('#coverImpact').href = $('#proofImpact').href = '#impact&lang=' + lang;
+  $('#managerFeedback').href = $('#coverVoices').href = '#feedback&lang=' + lang;
   $('#hero img').alt = t('abPicAlt');
   $('#picCap').innerHTML = `${t('keyHeight', {n: RULES.depthScale})} ${t('picCredit')}`;   // the picture is our render on EOX imagery: its credit stands beside it
   const need = RULES.needPerPalm, y = years();
@@ -145,11 +145,12 @@ function render() {
   $('#otherChecks').innerHTML = proof;
   renderNeed(need, nt);
   const actions = [
-    ['tryCheck', share?.example && mapLink(`&farm=${share.example.id}&grower=1&shape=1`)],
+    ['tryCheck', share?.example && fieldLink(lang,share.example.id)+'&example=1'],
     ['tryFind', mapLink('&find=1')],
     ['tryLimits', '#limits&lang=' + lang],
     ['tryNumbers', !$('#calculation').hidden ? '#calculation&lang=' + lang : '#sources&lang=' + lang]
   ];
+  $('#reviewPair').href = $('#overviewPair').href = pairLink(lang,share?.example?.id,undefined,undefined,true);
   $('#heard').innerHTML = TX[lang].heard.map(([q, who, changed], i) => {
     const [label, href] = actions[i] || [];
     return `<li><blockquote><p>${q}</p><footer>${who}</footer></blockquote>
@@ -432,7 +433,7 @@ function renderProofCase(plan, section) {
 }
 
 // Map and planner use the same shortlist. A link carries the budget, never inspection records.
-const isPlanSection = p => p === 'planner' || p === 'field';
+const isPlanSection = p => ['planner','field','cost'].includes(p);
 const planLink = (section = 'planner', n = D.plan.n) => `#${section}&lang=${lang}&visits=${n}`;
 const siteLink = (f, record = false) => mapLink(`&farm=${f.id}&visits=${D.plan.n}${record ? '&record=1' : ''}`);
 function firstCheck(f) {
@@ -441,7 +442,7 @@ function firstCheck(f) {
 
 function renderPlan(budget) {
   const plan = D.plan = inspectionPlan(D.farms, budget);
-  $('#planner').hidden = $('#itinerary').hidden = $('#fieldLink').hidden = $('.planNotes').hidden = !plan;
+  $('#impactCost').hidden = $('#planner').hidden = $('#itinerary').hidden = $('#fieldLink').hidden = $('.planNotes').hidden = !plan;
   if (!plan) return;
   const {top, n, max, share, area, random, example, rank, size, extra, count, total} = plan;
   D.visits = n;
@@ -470,10 +471,11 @@ function renderPlan(budget) {
     const record = trial.site(example);
     $('#caseTest').textContent = t(record.stable ? 'consistent' : 'varying', rankCopy(lang, record));
   }
-  $('#caseCheck').hidden = $('#caseLink').hidden = $('#casePair').hidden = $('#areaLink').hidden = !example;
+  $('#compareCase').hidden = $('#caseCheck').hidden = $('#caseLink').hidden = $('#casePair').hidden = $('#areaLink').hidden = !example;
   $('#change').textContent = example ? t('change', {common: n - extra.length, n, id: example.id, rank, size}) : t('noChange');
   if (example) {
     const other = extra[0];
+    $('#compareCase').href = pairLink(lang,example.id,other.id,n,true);
     $('#casePair').textContent = t('examplePair', {first: example.id, second: other.id,
       small: example.area_ha, large: other.area_ha, high: fmt(example.beyond_m3), low: fmt(other.beyond_m3)});
     $('#areaLink').href = siteLink(other);
@@ -497,12 +499,49 @@ function renderPlan(budget) {
       <span class="first">${firstCheck(f)}</span></a>
       <a class="link fieldLink" href="${fieldLink(lang,f.id,n)}" aria-label="${t('fieldChoose')} · ${t('farm',{id:f.id})}">${t('fieldChoose')}</a></li>`;
   }).join('');
+  $('#impactCost').href = $('#goCost').href = planLink('cost');
+  renderCosts();
   $('#fieldSummary').textContent = t('fieldSummary', {union: n + extra.length});
   $('#extraSites').innerHTML = extra.length ? `<p>${t('otherSites')}</p>` + extra.map(f =>
     `<a href="${siteLink(f, true)}">${t('farm', {id: f.id})}</a>`).join('') : '';
   renderPlanMap();
   if ($('#field').open) renderOutcomes();
 }
+
+// Costs are local working assumptions. No price or budget enters a shared link.
+function renderCosts() {
+  const inputs = [...document.querySelectorAll('#assumptions input')];
+  const [minutes,hourly,travel,setup,budget] = inputs.map(el=>{
+    const raw = el.value.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+      .replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+    const valid = /^\d+$/.test(raw) && (el.id==='minutes' ? +raw>=1 && +raw<=1440 : +raw<=1e6);
+    el.setAttribute('aria-invalid',String(!valid));
+    return valid ? +raw : NaN;
+  });
+  const cost = fieldCosts(D.plan,{minutes,hourly,travel,setup,budget});
+  const apply = $('#applyBudget');
+  $('#costs').hidden = !cost;
+  apply.hidden = !cost?.fits;
+  $('#capacity').textContent = !cost ? t('costError') : cost.fits ?
+    t('costFits',{n:cost.fits,max:D.plan.max}) : t('costLow');
+  if (!cost) return;
+  const nf = new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+  $('#costs tbody').innerHTML = cost.rows.map((row,i)=>`<tr>
+    <th scope="row">${t(['costChosen','costSize','costTrial'][i])}</th>
+    <td>${row.n}</td><td>${nf.format(row.hours)}</td><td>${nf.format(row.cost)}</td></tr>`).join('');
+  apply.textContent=t('costFit',{n:cost.fits});
+  apply.onclick=()=>{
+    adjust(cost.fits);
+    $('#visits').focus({preventScroll:true});
+    jump(true);
+  };
+}
+$('#assumptions').oninput=renderCosts;
+$('#costReset').onclick=()=>{
+  for (const input of document.querySelectorAll('#assumptions input')) input.value=input.defaultValue;
+  renderCosts();
+};
+$('#costPilot').onclick=()=>printSheet(true);
 
 // North stays up in both languages. Project the exported outlines into local metres once.
 function drawSites(map) {

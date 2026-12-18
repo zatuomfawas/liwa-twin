@@ -48,6 +48,8 @@ function render() {
   const link = fieldLink(lang,id,visits)+(example?'&example=1':'');
   history.replaceState(null,'',link);
   $('#site').value = id;
+  $('#pairLink').hidden = false;
+  $('#pairLink').href = pairLink(lang,id,undefined,visits,example);
   $('#centre').textContent = site.center[1].toFixed(5)+', '+site.center[0].toFixed(5);
   $('#siteName').textContent = t(example?'exampleLabel':'farm',{id});
   document.title = [$('#siteName').textContent,t('fieldHeading'),'Liwa Twin'].join(' · ');

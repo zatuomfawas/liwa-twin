@@ -6,21 +6,25 @@
 
 ## Your project
 
-If you had ten visits for 303 farm sites in Liwa, would you pick the ten largest? You’d miss Farm 53.
+Ten visits for 303 farm sites in Liwa. Would you pick the ten largest? You’d miss Farm 53.
 
-Excess pumping can make Al Dhafra’s groundwater saltier. Date farms depend on fresh groundwater. Liwa Twin helps growers decide where to check irrigation and helps field teams choose which farms to visit. It runs in Arabic and English on a phone.
+Excess pumping can make Al Dhafra’s groundwater saltier. Liwa Twin helps date growers decide where to check irrigation. Farm managers set an AED budget and print a visit list for their teams. The Arabic and English map runs on a phone without a subscription or new sensors.
 
-We detected 97,181 possible palms from canopy heights and mapped 397 sites. For the 303 with full coverage, we used Landsat and FAO WaPOR to estimate the water plants and soil released into the air in 2025. We rank sites by how much this exceeds assumed palm use. Other crops, wet soil and irrigation to flush salts can all affect the result.
+We detected 97,181 possible palms from canopy heights and mapped 397 sites. For the 303 with full coverage, we used Landsat and FAO WaPOR to estimate water released to air in 2025. We rank sites by the positive gap above an assumed 50 m³ per palm. Other crops, wet soil or irrigation to flush salts can explain a gap.
 
-The ten highest-ranked sites cover 38.9% of this modeled gap. The ten largest cover 33%. Choosing by size takes 16 visits to reach that share. Our example, Farm 53, ranks 17th by size and sixth by gap. Its northeast showed 19% higher estimated loss to air than the farm average. A grower can compare four sections, check their position and start with 3.78 of 13.91 hectares.
+Two people tried locating farms. An Al Dhafra farm manager used satellite imagery to compare his farm with another. He hadn’t realized the environmental risk and wanted a clear first action. We added search, side-by-side comparisons per hectare and suggested inspection areas. An agricultural reviewer understood the purpose from the page and questioned whether evaporation meant waste. We added an adjustable calculation and a well-meter comparison.
 
-Two people reviewed our prototype. An Al Dhafra farm manager asked for easier search and a first action. We added lookup by map ID, place or location and a suggested check. An agricultural reviewer questioned whether evaporation meant waste. We added a calculator, hand counts and field checks. A farm manager told us, “this would help speed up routine checks and show where I actually am losing water”.
+Our examples, Farms 53 and 83, each have about 55 possible palms per hectare. Farm 53 has 2.2 times the estimated water loss per hectare of Farm 83. Its northeast was 19% above the farm average. A grower can start with 3.78 of 13.91 hectares. Only 49 sites qualify for this guidance.
 
-Across 49 qualifying sites, first checks cover 184.7 of 659.9 hectares (28%). No grower has acted on a recommendation yet. To see which approach finds more issues per visit, teams can check all 15 sites across the two lists without seeing the rankings. Growers can record where they find a problem and compare daily pumping using three dated readings from the same well before, on and after a repair under similar conditions.
+Farm 53 ranks sixth by gap and 17th by area. Ten priority sites cover 38.9% of the modeled gap. The ten largest cover 33%. At an illustrative AED 250 setup plus AED 125 per site, a team could test both lists for AED 2,125 by inspecting 15 distinct sites once without seeing rankings.
+
+Growers can log issues and compare three dated readings from one well before, on and after a repair under similar conditions. No grower has acted on a recommendation yet. Water savings remain unverified.
 
 ## Your working MVP
 
 [https://zatuomfawas.github.io/liwa-twin/#lang=en](https://zatuomfawas.github.io/liwa-twin/#lang=en)
+
+[Watch the field workflow](https://zatuomfawas.github.io/liwa-twin/field-demo.mp4) · [Compare two farms](https://zatuomfawas.github.io/liwa-twin/pair.html#lang=en&farm=53&with=83&example=1) · [Cost a pilot](https://zatuomfawas.github.io/liwa-twin/about.html#cost&lang=en&visits=10) · [Review user tests](https://zatuomfawas.github.io/liwa-twin/about.html#feedback&lang=en) · [Operating plan](pilot.md)
 
 [Try the Farm 53 example](https://zatuomfawas.github.io/liwa-twin/field.html#lang=en&farm=53&example=1) · [Printable example](farm-53-en.pdf) · [Water impact](https://zatuomfawas.github.io/liwa-twin/about.html#impact&lang=en) · [Guided 3D tour](https://zatuomfawas.github.io/liwa-twin/#demo=1&lang=en) · [Video walkthrough](https://zatuomfawas.github.io/liwa-twin/demo.mp4) · [User feedback and changes](feedback.md)
 

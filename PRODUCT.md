@@ -13,6 +13,8 @@ A 3D twin of the Liwa oasis in Al Dhafra. The map places possible palms detected
 2. Rank sites by the modeled gap, and let anyone read one farm's numbers in plain words.
 3. Make the depth tangible: close up, the water rises to that depth around the palms and a person 1.75 m tall standing at the farm's edge, to scale, with the depth marked beside them.
 4. Work in Arabic and English, on a phone, and with a keyboard.
+5. Help a grower compare two farms per hectare on a shared scale. Show the closest palm-density match and the limitations of comparing different growing conditions.
+6. Turn an illustrative AED budget into a visit list, including a separate cost for testing both selection methods.
 
 ## Surface mode
 Experience: the visitor is inside the scene and the scene leads. The sheet and the farm label are Read moments: plain sentences, units always shown.

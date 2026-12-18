@@ -5,8 +5,9 @@ loud at least twice before the day.
 
 ## What the judges are looking for
 
-Tatweer’s [Edition 2 FAQ](https://tatweerhackathon.com/faq) says final criteria will be announced later.
-Use the published challenge and submission requirements to decide what to show.
+The submission rubric allocates 30 points to the working MVP, 20 to problem and fit, 20 to evidence from real users, 15 to novelty and 15 to feasibility and impact. The separate partnership bonus requires repository proof. We claim individual user feedback only.
+
+The [field demo](https://zatuomfawas.github.io/liwa-twin/field-demo.mp4) follows the same path as the site. For a fast check, open [the manager-inspired comparison](https://zatuomfawas.github.io/liwa-twin/pair.html#lang=en&farm=53&with=83&example=1), [the two testers’ feedback](https://zatuomfawas.github.io/liwa-twin/about.html#feedback&lang=en) and [the cost planner](https://zatuomfawas.github.io/liwa-twin/about.html#cost&lang=en&visits=10). Keep the [operating plan and related tools](pilot.md) available for questions.
 
 - The [Environment brief](https://tatweerhackathon.com/hackathon) asks teams to show what is at risk,
   why it matters and evidence of reduced harm. Show one local problem through both users.
@@ -44,15 +45,15 @@ The words are a guide: say them in your own way.
 | Time | On screen | Say |
 | --- | --- | --- |
 | 0:00 | Opening | “Groundwater sustains Liwa’s date farms and wildlife in remote parts of Abu Dhabi. Overpumping can make it saltier. Liwa Twin helps growers find where a repair could keep more water underground.” |
-| 0:15 | Move the divider, then select **Try a field check** | “This is Farm 53, our example. Gold shows possible palms. Blue shows the estimated water that plants and soil release into the air. A grower can compare four parts of the same farm.” |
+| 0:15 | Select **Compare farms**, then **Check Farm 53** | “Two people tried finding farms. A manager used satellite imagery to compare his farm with another. We added a common scale. These example farms have about 55 possible palms per hectare, yet Farm 53 shows 2.2 times the estimated water loss per hectare.” |
 | 0:35 | Compare southwest with northeast on the field map | “In 2025 the southwest was 20% below the farm average. The northeast was 19% above it. That gives the grower 3.78 hectares to check first on a 13.91 hectare farm. Wet soil or other crops could explain it.” |
 | 1:00 | Choose **Record this visit** and show the blank record | “Extra irrigation can flush salts away from roots. We ask the grower before making changes. If they fix a leak, three readings on a well meter serving just this plot can show whether daily pumping fell. Weather and crops matter too. We have yet to verify savings.” |
 | 1:25 | Plan inspections across Liwa → By farm size → By water gap | “We subtract an assumed 50 cubic metres per palm each year from the satellite estimate. With ten visits, choosing by size covers 33% of the modeled gap. Liwa Twin covers 38.9%. Farm 53 moves from seventeenth by size to sixth by gap. Farm 146 is nearly four times larger but has a smaller gap.” |
 | 1:55 | Proof | “Of 397 mapped sites, 303 have full water coverage. Our detections differ from eight earlier hand counts by 31% on average. Our regional water estimates are 69% higher than WaPOR’s. We show these uncertainties because the satellite can only suggest where to investigate.” |
-| 2:25 | Plan visits → Test the shortlist in the field | “Ranking by the gap naturally maximizes coverage. The real test is whether each visit finds more irrigation issues. Five farms appear on both lists, so 15 visits test both strategies. Give inspectors the same questions, without the rankings. Count only checks with confirmed outlines and completed outcomes.” |
+| 2:25 | Plan visits → Estimate time and cost | “A manager can budget visits without buying sensors. With these example costs, ten visits would cost AED 1,500. Because five farms appear on both lists, a team can test both strategies in 15 visits for AED 2,125. Print the same checklist without the rankings and compare confirmed issues per visit.” |
 | 2:50 | Switch to Arabic | “Growers can do this in Arabic or English on a phone. Our test of success is whether a confirmed repair leads to less pumping under comparable conditions.” |
 
-For a short slot, [play the 42-second video](https://zatuomfawas.github.io/liwa-twin/demo.mp4), choose **Watch the 3D demo** or open `index.html#demo=1&lang=en`. Pause on Farm 53, then show the team how to print a field sheet. The model ranks sites by its own metric. The field test is whether the new list finds more actionable issues per visit.
+For a short slot, [play the field demo](https://zatuomfawas.github.io/liwa-twin/field-demo.mp4) or [play the 42-second 3D video](https://zatuomfawas.github.io/liwa-twin/demo.mp4), choose **3D tour** or open `index.html#demo=1&lang=en`. Pause on Farm 53, then show the team how to print a field sheet. The model ranks sites by its own metric. The field test is whether the new list finds more actionable issues per visit.
 
 ## Questions to expect, and honest answers
 
@@ -61,6 +62,7 @@ Invite the judges to test a claim on screen.
 - **“Does your ranking depend on one assumption?”** Open **How it works** and change 50 to
   140 m³ per palm per year. Farm 53 moves from sixth to fifth. Show how all five assumptions
   affect the shortlist. The exact ranks change, but the same ten sites stay on the list.
+- **“Does this already exist?”** Satellite water maps, crop stress imagery and smart meters exist. Our contribution is a way to allocate visits across Liwa and test that decision against a size-based list. We can compare similar palm densities, show a first inspection area and track actual well readings after repairs. See the [comparison and pilot](pilot.md).
 - **“Has anyone reduced pumping?”** No grower has acted on a recommendation yet.
   Open [Impact](https://zatuomfawas.github.io/liwa-twin/about.html#impact&lang=en) and show the manager’s comment
   about faster routine checks. The suggested areas span 28% of the mapped land on the 49 qualifying
@@ -87,7 +89,7 @@ Invite the judges to test a claim on screen.
 - Run `python tools/preflight.py` on the demo laptop and the hall's Wi-Fi. Every needed line must say OK.
 - Open the [Farm 53 example](https://zatuomfawas.github.io/liwa-twin/field.html#lang=en&farm=53&example=1) in a second tab. The field check uses local site files, independent of the 3D map and satellite tile servers. Save the [English](farm-53-en.pdf) and [Arabic](farm-53-ar.pdf) worksheets and the video before travelling.
 - On stage, select the four sections. Save **Check my position** for a visit to the actual site. Leave the visit record blank unless a grower has provided real observations.
-- Open the site before you go on stage and press *Explore the 3D map* once, so the tiles are in the browser's
+- Open the site before you go on stage and press *Explore in 3D* once, so the tiles are in the browser's
   cache. Then reload, so the flight plays fresh.
 - On a projector, use full screen (F11). Turn the laptop's sleep off.
 

@@ -111,12 +111,31 @@ function fieldPosition(farm, section, {longitude:lon,latitude:lat,accuracy}) {
   return Math.hypot(Math.min(0,dx),Math.min(0,dy)) <= accuracy ? 'fieldUncertain' : 'fieldElse';
 }
 
-// Interpreting a decimal pair locally avoids sending farm coordinates to place search.
+function localDigits(query) {
+  return query.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/،/g,',')
+    .replace(/[\u061c\u200e\u200f]/g,'').trim();
+}
+
+function mapIdentifier(query) {
+  const q = localDigits(query);
+  const palm = /^(p|palm|نخلة)\s*[-#]?\s*(\d+)$/i.exec(q);
+  if (palm) return {palm:+palm[2]};
+  const farm = /^(?:(?:farm|المزرعة|مزرعة)\s*)?(?:(?:no\.?|رقم)\s*)?#?\s*(\d+)$/i.exec(q);
+  return farm ? {farm:+farm[1]} : null;
+}
+
+// Only place names should reach the geocoder. Reject pasted URLs, unsupported
+// coordinate formats and malformed decimal pairs here, before network fallback.
 function coordinatePair(query) {
-  const q = query.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
-    .replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/،/g,',').trim();
-  if (!/^[+\-\d.,\s°]+$/.test(q) || !/[.,\s°]/.test(q)) return null;
-  const match = /^([+-]?\d+(?:\.\d+)?)°?(?:\s*,\s*|\s+)([+-]?\d+(?:\.\d+)?)°?$/.exec(q);
-  if (!match || Math.abs(+match[1])>90 || Math.abs(+match[2])>180) return {invalid:true};
-  return {lat:+match[1],lon:+match[2]};
+  const q = localDigits(query);
+  const match = /^([+-]?\d+(?:\.\d+)?)\s*°?\s*([NS])?(?:\s*,\s*|\s+)([+-]?\d+(?:\.\d+)?)\s*°?\s*([EW])?$/i.exec(q);
+  if (!match) {
+    const privateInput = /[:/@#°′″=]|\d\.\d|\d\s*[,;]\s*\d|^\s*[+-]?\d+\s+[+-]?\d+|^www\.|^maps\./i.test(q)
+      || (/^[+\-\d.,\s]+$/.test(q) && !/^\d+$/.test(q));
+    return privateInput ? {invalid:true} : null;
+  }
+  if (Math.abs(+match[1])>90 || Math.abs(+match[3])>180 ||
+      (match[2] && +match[1]<0) || (match[4] && +match[3]<0)) return {invalid:true};
+  return {lat:+match[1] * (/s/i.test(match[2]) ? -1 : 1), lon:+match[3] * (/w/i.test(match[4]) ? -1 : 1)};
 }

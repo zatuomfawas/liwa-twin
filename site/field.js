@@ -7,7 +7,7 @@ let lang = ['en','ar'].includes(params.get('lang')) ? params.get('lang') :
   navigator.language.startsWith('ar') ? 'ar' : 'en';
 const t = (key,args) => words(lang)(key,args);
 const visit = $('#visit'), editor = visitEditor(visit, () => lang);
-let meta, farms, cells, med, site, area, readings, project, scale, selected;
+let meta, farms, cells, reviewIndex, med, site, area, readings, project, scale, selected, plan;
 let example = !params.has('farm') || params.get('example')==='1';
 let request = 0, failure = false, visits = RULES.top;
 
@@ -45,7 +45,7 @@ function render() {
     return;
   }
   const id = site.id, year = meta.eta_year;
-  const link = fieldLink(lang,id,visits)+(example?'&example=1':'');
+  const link = fieldLink(lang,id,visits)+(example?'&example=1':'')+(params.has('sheet')?'&sheet=1':'');
   history.replaceState(null,'',link);
   $('#site').value = id;
   $('#pairLink').hidden = false;
@@ -56,12 +56,17 @@ function render() {
   $('#year').textContent = site.area_ha.toFixed(2)+' '+t('fieldUnit')+(site.eta_m3 == null ? '' : ' · '+year);
   $('#three').textContent = t('overviewOpen',{id});
   $('#three').href = 'index.html#lang='+lang+'&farm='+id+'&grower=1&shape=1&visits='+visits;
-  $('#visitReturn').textContent = t('returnPlan');
+  $('#visitReturn').textContent = t(params.has('sheet') ? 'fieldH' : 'returnPlan');
+  if (params.has('sheet')) $('#visitReturn').href = 'about.html#field&lang='+lang+'&visits='+visits;
   area = firstCheckArea(site,cells);
   readings = area && sectionReadings(site,cells);
   const side = area && t(area.section.side);
-  $('#start').textContent = area ? t('fieldFirst',{side}) : t('fieldGeneral');
-  $('#reason').textContent = area ? t('fieldSignal',{side,p:area.section.p,year,ha:area.ha.toFixed(2),total:site.area_ha.toFixed(2)})
+  const review = reviewIndex?.get(id), wider = checkWholeSite(review);
+  $('#later').hidden = !review;
+  $('#laterText').textContent = review ? laterAdvice(review,t) : '';
+  $('#laterLink').href = 'about.html#recheck&lang='+lang+'&farm='+id;
+  $('#start').textContent = area && !wider ? t('fieldFirst',{side}) : t('fieldGeneral');
+  $('#reason').textContent = area ? t(wider ? 'laterPlot' : 'fieldSignal',{side,p:area.section.p,year,ha:area.ha.toFixed(2),total:site.area_ha.toFixed(2)})
     : t(site.eta_m3 == null ? 'missingReason' : 'fieldOther');
   $('#look').textContent = inspectionCheck(site,cells,med,t).action;
   $('#criteria').textContent = t('scopeEligible',RULES.confidence.high)+' '+sectionMethod(t);
@@ -69,7 +74,7 @@ function render() {
   $('#key').textContent = t(area ? 'fieldEstimate' : 'fieldPlain');
   $('#compare').hidden = !area;
   draw();
-  editor.select(site, area?.section);
+  editor.select(site, area?.section, plan);
 }
 
 function draw() {
@@ -144,7 +149,7 @@ $('#locate').onclick = () => {
   const finish = coords => {
     if (token !== request) return;
     $('#locate').disabled = false;
-    const result = coords ? fieldPosition(site,area?.section,coords) : 'fieldDenied';
+    const result = coords ? fieldPosition(site,checkWholeSite(reviewIndex?.get(site.id)) ? null : area?.section,coords) : 'fieldDenied';
     $('#position').textContent = t(result);
     if (result === 'fieldDenied') return;
     const {accuracy,longitude,latitude} = coords;
@@ -184,6 +189,7 @@ $('#report').onclick = () => {
   const {doc,add} = visitDocument(lang);
   add('h1',document.title);
   add('p',$('#start').textContent+' · '+$('#reason').textContent);
+  if (!$('#later').hidden) add('p',$('#laterText').textContent);
   // Rebuild the public sketch without the visitor's position or a manually selected quarter.
   const map = $('#plot').cloneNode(true);
   map.querySelector('#pin').remove();
@@ -203,16 +209,19 @@ $('#report').onclick = () => {
 render();
 (async()=>{
   const get = name => fetch('data/'+name+'.json').then(r=>r.ok?r.json():null).catch(()=>null);
-  [meta,farms,cells] = await Promise.all(['meta','farms','cells'].map(get));
+  let later;
+  [meta,farms,cells,later] = await Promise.all(['meta','farms','cells','recheck'].map(get));
   if (!meta || meta.sample || !Array.isArray(farms) || !farms.length || farms.length!==meta.farms) {
     failure = true;
     farms = null;
   } else {
     farms.forEach(f=>{ f.depth=depthMmOf(f); });
+    reviewIndex = recheckIndex(meta,farms,cells,later);
     med = median(farms.map(f=>f.depth));
-    const plan = inspectionPlan(farms,Number(params.get('visits')));
+    plan = inspectionPlan(farms,Number(params.get('visits')));
     visits = plan?.n || RULES.top;
     site = params.has('farm') ? farms.find(f=>f.id===Number(params.get('farm'))) : plan?.example || farms[0];
   }
   render();
+  if (site && params.has('sheet')) $('#record').click();
 })();

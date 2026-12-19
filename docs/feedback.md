@@ -11,6 +11,18 @@ Two people personally tried locating farms in Liwa Twin. These are the team’s 
 
 The manager’s informal comparison is feedback about relevance. The measurement type, units and dates were not recorded, so there is no numerical accuracy result. The example farms above come from the model. They do not identify a tester’s land. The paired view and budget calculator were built after the feedback. Neither has been retested by these reviewers.
 
+The [2026 check](https://zatuomfawas.github.io/liwa-twin/about.html#recheck&lang=en&farm=53) tests the suggestion against later imagery. It gives users a way to question a direction before acting. The two original reviewers have yet to try it. This is a technical check and adds no new user sessions.
+
+## From feedback to working code
+
+These links establish when the team recorded the comments and changed the application. The sessions themselves were reported by the team. No independent session recordings or dated task logs are supplied.
+
+| Repository date | What changed | Check it now |
+| --- | --- | --- |
+| [14 Dec](https://github.com/zatuomfawas/liwa-twin/commit/64e0ae36f160ff08de54708ac9819f04b828627f) and [16 Dec](https://github.com/zatuomfawas/liwa-twin/commit/bd09ffd8110df89d227f81513245d3c3e3eb2d1e) | The reviewer questioned the meaning of loss to air. A later calculation lets readers change the palm-use assumption. | [Try 140 m³ per palm](https://zatuomfawas.github.io/liwa-twin/about.html#calculation&lang=en). Example Farm 53 moves from sixth to fifth. |
+| [15 Dec](https://github.com/zatuomfawas/liwa-twin/commit/80d8b66a9d2ccf85db1c00698782302e921ddaa0) and [17 Dec](https://github.com/zatuomfawas/liwa-twin/commit/886329d4b031523a74f82fe8f2aa875d495b87a5) | The manager asked for search and a first action. We added search and calculated the suggested area on eligible plots. | [Search for Farm 53](https://zatuomfawas.github.io/liwa-twin/#find=1&lang=en). Check the northeast suggestion against [the area map](https://zatuomfawas.github.io/liwa-twin/about.html#impact&lang=en). |
+| [18 Dec field view](https://github.com/zatuomfawas/liwa-twin/commit/83f0475f125bcad6c95b49e476957dbbd4cf93c7) and [comparison](https://github.com/zatuomfawas/liwa-twin/commit/d4ff4c429448fcff5292027ea41a516d15f4ff87) | The manager's use of the imagery to compare farms informed the paired view. The phone workflow gives growers a way to record what they actually found. | [Watch the screen recording](https://zatuomfawas.github.io/liwa-twin/field-demo.mp4). It demonstrates the updated product. The testers are not in the recording. |
+
 ## Date farm manager in Al Dhafra
 
 > Give me something I can actually act on.
@@ -43,8 +55,19 @@ The [Impact section](https://zatuomfawas.github.io/liwa-twin/about.html#impact&l
 
 The [phone field check](https://zatuomfawas.github.io/liwa-twin/field.html#lang=en&farm=53&example=1) adds a way to test that expectation. Compare the four sections, confirm the boundary and record where an issue was found, if any. The manager’s comment predates this workflow. It still needs field testing.
 
-[![Liwa Twin’s Impact section shows 49 mapped sites with the suggested first checks in blue and Farm 53 selected.](impact.jpg)](https://zatuomfawas.github.io/liwa-twin/about.html#impact&lang=en)
+[![Liwa Twin’s Impact section shows 49 areas flagged in 2025, with the areas needing a wider check marked in gold and Farm 53 selected.](impact.jpg)](https://zatuomfawas.github.io/liwa-twin/about.html#impact&lang=en)
 
 ## What remains to be measured
 
-The [pilot plan](pilot.md) defines the next test and its costs. The feedback documents changes to the prototype. It does not establish an institutional partnership, a confirmed leak or a reduction in pumping. A field trial can compare the two ten-site lists by checking their 15 distinct sites once each, recording confirmed issues per visit, then comparing well readings after repairs under similar conditions.
+The [pilot plan](pilot.md) defines the next test and its costs. The feedback documents changes to the prototype. It does not establish an institutional partnership, a confirmed leak or a reduction in pumping. A field trial can compare all three ten-site lists by checking their 15 distinct sites once each, recording confirmed issues per visit, then comparing well readings after repairs under similar conditions.
+
+### Proposed five-minute usability retest
+
+Ask for consent to observe and separately to publish anonymous findings. For anyone under 18 obtain parent or guardian consent first. Use the public example and a fresh browser. Leave out names, contact details, exact locations, farm identifiers belonging to participants and private water readings.
+
+1. Start on the home page. Ask the tester to find the example farm and compare it with a similar site. Give no directions.
+2. Ask where they would check first, what else might explain the signal, and what they would need to see before claiming water savings.
+3. Ask the tester to fit visits into AED 1,000 using the displayed example costs. Observe whether they can apply the six-site plan.
+4. Record the date, language, device type, tasks completed unaided, help needed, confusion and suggested change. Include failed tasks. If a change is made, repeat the task and report the second outcome separately.
+
+This protocol has no reported results yet. For a short session, use the [two-minute decision task in English or Arabic](retest.md).

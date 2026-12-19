@@ -5,8 +5,8 @@ const vm = require('node:vm');
 const farms = require('../site/data/farms.json');
 const cells = require('../site/data/cells.json');
 const code = ['shared','selection'].map(file => fs.readFileSync(require.resolve('../site/'+file+'.js'),'utf8')).join('\n');
-const {sectionReadings, firstCheckArea, fieldPosition, coordinatePair, insideFarm, fieldLink, TX} =
-  vm.runInNewContext(code+'\n({sectionReadings,firstCheckArea,fieldPosition,coordinatePair,insideFarm,fieldLink,TX})',{URLSearchParams});
+const {sectionReadings, firstCheckArea, fieldPosition, mapIdentifier,coordinatePair, insideFarm, fieldLink, TX} =
+  vm.runInNewContext(code+'\n({sectionReadings,firstCheckArea,fieldPosition,mapIdentifier,coordinatePair,insideFarm,fieldLink,TX})',{URLSearchParams});
 
 const site = farms.find(f=>f.id===53);
 const sections = sectionReadings(site,cells);
@@ -45,7 +45,7 @@ for (const f of farms) {
   checks++;
 }
 assert.equal(checks,49);
-for (const q of ['23.125, 53.79','٢٣٫١٢٥، ٥٣٫٧٩','۲۳.۱۲۵ ۵۳.۷۹']) {
+for (const q of ['23.125, 53.79','23.125° N, 53.79° E','٢٣٫١٢٥، ٥٣٫٧٩','۲۳.۱۲۵ ۵۳.۷۹']) {
   assert.equal(coordinatePair(q).lat,23.125);
   assert.equal(coordinatePair(q).lon,53.79);
 }
@@ -69,3 +69,33 @@ assert.deepEqual({...tally(read)}, {n:4,inside:1,other:1,unknown:1,clear:1});
 assert.equal(tally(f=>({...read(f),boundary:'merged'})).n,0);
 assert.equal(tally(f=>({...read(f),promptSource:'otherPrompt'})).n,0);
 assert.equal(fieldResults(plan,read,'2025-05-03').zones.n,0);
+
+for (const q of ['#53','Farm #53','Farm No. 53','المزرعة رقم ٥٣','مزرعة ۵۳','53']) assert.equal(mapIdentifier(q).farm,53);
+for (const q of ['P-001','Palm #1','نخلة ١']) assert.equal(mapIdentifier(q).palm,1);
+for (const q of ['23.125N, east','23;53','23°07′N','geo:23,53','https://maps.app.goo.gl/private','maps.google.com/?q=23.125,53.79','-23N, 53E']) {
+  assert.equal(mapIdentifier(q),null);
+  assert.ok(coordinatePair(q)?.invalid,q);
+}
+assert.equal(coordinatePair('23S 53W').lon,-53);
+
+const key = vm.runInNewContext(code+'\nchecklistKey');
+const paper = f => ({date:'2025-05-01', boundary:'matches', result:plan.top.includes(f)?'issue':'clear',
+  promptSource:'paperPrompt', sheet:key(plan)});
+const trial = reader => fieldResults(plan,reader,'2025-05-03',cells);
+const full = trial(paper);
+assert.equal(full.all.done,15);
+assert.equal(full.pilot.done,15);
+assert.equal(full.pilot.model.issues,10);
+assert.equal(full.pilot.area.issues,5);
+assert.equal(full.pilot.loss.issues,8);
+assert.equal(full.zones.n,0);
+for (const invalid of [{promptSource:'mapPrompt'},{promptSource:'otherPrompt'},{promptSource:null},{date:'2025-05-04'},
+    {date:''},{result:'revisit'},{boundary:'split'},{sheet:null},{sheet:key(inspectionPlan(farms,9))}]) {
+  const {pilot} = trial(f => f===common ? {...paper(f), ...invalid} : paper(f));
+  assert.equal(pilot.done,14);
+  assert.equal(pilot.model,undefined);
+  assert.equal(pilot.area,undefined);
+  assert.equal(pilot.loss,undefined);
+}
+assert.equal(fieldResults(inspectionPlan(farms,9),paper,'2025-05-03').pilot.done,0);
+console.log('Checked paper-only comparison, overlap, plan changes and local search inputs.');

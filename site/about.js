@@ -11,7 +11,7 @@ const firstLang = ((navigator.languages && navigator.languages[0]) || navigator.
 let lang = ['ar', 'en'].includes(asked) ? asked : firstLang.startsWith('ar') ? 'ar' : 'en';
 let t = words(lang);
 const requestedVisits = () => Number(new URLSearchParams(location.hash.slice(1)).get('visits'));
-const D = {meta: null, farms: [], checks: null, visits: requestedVisits(), strategy: 'model'};
+const D = {meta: null, farms: [], checks: null, visits: requestedVisits(), strategy: 'model', kind:'heat'};
 const cm = mm => { const v = mm / 10; return Math.abs(v) >= 10 ? fmt(v) : v.toFixed(1); };
 const pct = p => Math.abs(p) < 10 ? Math.abs(p).toFixed(1) : fmt(Math.abs(p));
 const signed = p => `<span dir="ltr">${p < 0 ? '−' : p > 0 ? '+' : ''}${pct(p)}%</span>`;   // the sign stays before the figure in Arabic too
@@ -22,6 +22,10 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 function remember() {
   const p = part();
+  if (p === 'recheck' && D.review) {
+    history.replaceState(null,'',`#recheck&lang=${lang}&farm=${$('#recheckSite').value}`);
+    return;
+  }
   history.replaceState(null, '', isPlanSection(p) && D.plan ? planLink(p) : `#${p ? p + '&' : ''}lang=${lang}`);
 }
 function years() {
@@ -252,7 +256,7 @@ $('#overviewSwitch').onclick = e => {
 function renderOverview(plan) {
   const f = plan?.example, year = D.meta?.eta_year;
   const ready = plan && year && !D.meta.sample;
-  const check = ready && f && inspectionCheck(f, D.cells, D.median, t);
+  const check = ready && f && inspectionCheck(f, D.cells, D.median, t, D.review?.get(f.id));
   const section = check?.section;
   $('#overviewPlan').hidden = $('#pumpingLink').hidden = !plan;
   $('#overviewProof').href = '#proof&lang=' + lang;
@@ -312,13 +316,66 @@ function renderOverview(plan) {
 
 // These are the first places to check. Measure the highlighted polygons,
 // not the bounding boxes, and never convert their area into water savings.
+// The same plot selector drives the 2025 outline and the later observations.
+function renderRecheck() {
+  const heat = recheckTotals(D.review,'heat'), green = recheckTotals(D.review,'green');
+  $('#laterTest').textContent = t('laterTest',{total:D.review.size});
+  $('#laterRules').textContent = t('laterRules',{missingGreen:green.omitted});
+  $('#laterLimit').textContent = t('laterLimit',{...heat,clear:recheckTotals(D.review,'heat',.5).hits});
+  $('#laterGreen').textContent = t('laterGreen',green);
+  function scores() {
+    const r = $('#minLead').checked ? recheckTotals(D.review,'heat',.5) : heat;
+    $('#laterScores').innerHTML = [['laterModel',r.hits],['laterArea',r.largest],['laterDense',r.densest]].map(([label,count]) =>
+      `<div>${t(label)}</div><span aria-hidden="true"><i style="width:${100*count/r.n}%"></i></span><b dir="ltr">${count} / ${r.n}</b>`).join('');
+  }
+  scores();
+  $('#minLead').onchange = () => {
+    scores();
+    D.kind = 'heat';
+    renderReadings(Number($('#recheckSite').value));
+  };
+}
+
+function renderReadings(id) {
+  const review = D.review.get(id), {row,pick} = review;
+  const kind = D.kind, thermal = kind === 'heat', result = review[kind];
+  const strict = thermal && $('#minLead').checked;
+  const farm = t(id === 53 ? 'exampleLabel' : 'farm',{id}), side = t(row.side);
+  $('#recheckSite').value = id;
+  $('#otherSite').textContent = t(id === 259 ? 'laterBack' : 'laterMiss');
+  for (const b of document.querySelectorAll('#laterMode button')) b.setAttribute('aria-pressed',String(kind === b.dataset.kind));
+  const format = new Intl.DateTimeFormat(lang+'-GB-u-nu-latn',{month:'short',day:'numeric',timeZone:'UTC'});
+  const dates = D.data[kind].map(({date}) =>
+    `<th scope="col"><time datetime="${date}">${format.format(new Date(date))}</time></th>`);
+  const body = D.data.order.map((name,i) => {
+    if (!row.count[i]) return '';
+    const values = row[kind].map((reading,d) => {
+      const v = reading[i][0], win = result.days[d].winner === i && (!strict || result.days[d].lead >= .5);
+      return `<td${win ? ' class="winner"' : ''}><bdi>${v == null ? '—' : v.toFixed(thermal?1:2)}</bdi></td>`;
+    });
+    return `<tr${pick === i ? ' class="suggested"' : ''}><th scope="row">${t(name)}</th>${values.join('')}</tr>`;
+  });
+  $('#laterTable').innerHTML = `<caption>${t('laterHead',{farm,side})}</caption>
+    <thead><tr><th scope="col">2026</th>${dates.join('')}</tr></thead><tbody>${body.join('')}</tbody>`;
+  $('#laterLegend').textContent = t(strict ? 'laterHalf' : thermal ? 'laterHeatKey' : 'laterGreenKey')+' '+t('laterKey');
+  $('#laterResult').textContent = thermal ? laterAdvice(review,t)
+    : result.complete ? t('laterSummary',{side,hits:result.matches}) : t('laterCloud');
+  $('#laterField').href = fieldLink(lang,id) + (id === 53 ? '&example=1' : '');
+  $('#laterField').textContent = t('fieldChoose')+' · '+t('farm',{id});
+  if (part() === 'recheck') remember();
+}
+
 function renderImpact(plan) {
   const result = plan && D.meta?.eta_year && !D.meta.sample && inspectionFootprint(D.farms, D.cells);
+  $('#recheck').hidden = $('#laterOpen').hidden = !D.review;
+  $('#laterUnavailable').hidden = !result || !!D.review || D.meta?.eta_year !== 2025;
+  if (D.review) $('#scopeHint').textContent = t('laterScope');
   $('#firstPass').hidden = $('#focusField').hidden = $('#focusRecord').hidden = !result;
   if (!result) return;
   const {sites, first, whole, share} = result;
   const options = $('#focusSite'), grid = $('#focusSites');
-  const current = Number(options.value) || plan.example?.id;
+  const requested = part() === 'recheck' && Number(new URLSearchParams(location.hash.slice(1)).get('farm'));
+  const current = D.review?.has(requested) ? requested : Number(options.value) || plan.example?.id;
   $('#areaComparison').innerHTML = t('scopeCoverage', {n:sites.length, of:plan.of, first:first.toFixed(1),
     whole:whole.toFixed(1), share:Math.round(share)});
   $('#scopeRule').textContent = t('scopeEligible', RULES.confidence.high) + ' ' + sectionMethod(t);
@@ -331,15 +388,31 @@ function renderImpact(plan) {
     const button = document.createElement('button');
     button.type = 'button';
     button.value = f.id;
+    const wider = checkWholeSite(D.review?.get(f.id));
     button.title = t('farm',{id:f.id});
+    if (wider) button.title += ' · '+t('fieldGeneral');
     button.setAttribute('aria-label',button.title);
     button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 100 60">
       <polygon class="plot" points="${project(f.outline)}"/>
-      <polygon class="first" points="${project(polygon)}"/></svg>`;
+      <polygon class="first${wider ? ' wider' : ''}" points="${project(polygon)}"/></svg>`;
     return button;
   });
   grid.replaceChildren(...buttons);
-  options.replaceChildren(...buttons.map(button => new Option(button.title,button.value)));
+  options.replaceChildren(...buttons.map(button => new Option(t('farm',{id:button.value}),button.value)));
+  if (D.review) {
+    renderRecheck();
+    const select = $('#recheckSite');
+    select.replaceChildren(...buttons.map(b => new Option(t(b.value === '53' ? 'exampleLabel' : 'farm',{id:b.value}),b.value)));
+    select.onchange = () => choose(select.selectedIndex);
+    $('#otherSite').onclick = () => {
+      D.kind = 'heat';
+      choose(sites.findIndex(x => x.farm.id === (select.value === '259' ? 53 : 259)));
+    };
+    for (const b of document.querySelectorAll('#laterMode button')) b.onclick = () => {
+      D.kind = b.dataset.kind;
+      renderReadings(Number(select.value));
+    };
+  }
   function choose(index) {
     const {farm, section, ha} = sites[index];
     const id = farm.id;
@@ -348,8 +421,14 @@ function renderImpact(plan) {
       button.setAttribute('aria-pressed',String(index===i));
       button.tabIndex = index===i ? 0 : -1;
     });
-    $('#focusNote').textContent = t('focusNote',{id,side:t(section.side), p:section.p,
-      first:ha.toFixed(2), whole:farm.area_ha.toFixed(2), year:D.meta.eta_year});
+    const review = D.review?.get(id);
+    const args = {id,side:t(section.side),p:section.p,first:ha.toFixed(2),ha:ha.toFixed(2),
+      whole:farm.area_ha.toFixed(2),total:farm.area_ha.toFixed(2),year:D.meta.eta_year};
+    $('#focusNote').textContent = checkWholeSite(review) ? t('laterPlot',args)+' '+t('laterStop') : t('focusNote',args);
+    if (review) {
+      $('#laterOpen').href = `#recheck&lang=${lang}&farm=${id}`;
+      renderReadings(id);
+    }
     const link = mapLink(`&farm=${id}&grower=1`);
     $('#focusOpen').href = link + '&shape=1';
     $('#focusOpen').textContent = t('proofInspect', {id});
@@ -376,6 +455,23 @@ function renderImpact(plan) {
   choose(Math.max(0,sites.findIndex(x => x.farm.id === current)));
 }
 
+function renderLossBaseline(plan) {
+  const el = $('#benchmark');
+  const baseline = lossBaseline(plan);
+  el.hidden = true;
+  el.replaceChildren();
+  if (!baseline?.added.length) return;
+  const {common, added, dropped} = baseline;
+  const ids = items => list(items.map(f => String(f.id)));
+  el.innerHTML = `<div><h3>${t('lossQuestion')}</h3>
+      <p class="take">${t('lossAnswer', {common, n:plan.n, raw:baseline.share, share:plan.share})}</p>
+    </div><div><p>${t('lossSwitch',{in:ids(added),out:ids(dropped),need:RULES.needPerPalm})}</p>
+      ${added.map((f,i) => `<a class="link" href="${pairLink(lang,f.id,dropped[i].id,plan.n,true)}">${t('lossPair',{a:f.id,b:dropped[i].id})}</a>`).join('')}
+      <p class="cap">${t('lossLimit')}</p>
+    </div>`;
+  el.hidden = false;
+}
+
 // Use the default survey budget throughout Proof, including the sensitivity tests.
 // The outlines share a metre scale. The bars below them share a separate volume scale.
 function renderProofCase(plan, section) {
@@ -383,6 +479,7 @@ function renderProofCase(plan, section) {
   el.hidden = true;
   pilot.hidden = true;
   el.replaceChildren();
+  renderLossBaseline(D.meta && !D.meta.sample ? plan : null);
   if (!plan || !D.meta || D.meta.sample) return;
   const {n, count, of, share, area, example, extra, rank, size} = plan;
   if (n > 1 && count > n && share > area) {
@@ -424,7 +521,9 @@ function renderProofCase(plan, section) {
       ${section ? `<p>${t('proofGrower', {side: t(section.side), p: section.p, year: D.meta.eta_year})}</p>` : ''}
       <p class="cap">${t('proofField')}</p>
       <div class="proofActions"><a class="btn" href="${link(example)}">${t('proofInspect', {id})}</a>
-        <a class="link" id="proofPlan" href="${planLink('planner', n)}">${t('proofPlan')}</a></div>
+        <a class="link" id="proofPlan" href="${planLink('planner', n)}">${t('proofPlan')}</a>
+        <a class="link" href="#feedback&lang=${lang}">${t('userLink')}</a>
+        ${D.review ? `<a class="link" id="proofLater" href="#recheck&lang=${lang}">${t('laterCases')}</a>` : ''}</div>
     </div>
     <figure><div class="proofFarms">${sites.map(sketch).join('')}</div>
       <figcaption class="cap">${t('proofScale', {need: RULES.needPerPalm})}</figcaption>
@@ -437,7 +536,7 @@ const isPlanSection = p => ['planner','field','cost'].includes(p);
 const planLink = (section = 'planner', n = D.plan.n) => `#${section}&lang=${lang}&visits=${n}`;
 const siteLink = (f, record = false) => mapLink(`&farm=${f.id}&visits=${D.plan.n}${record ? '&record=1' : ''}`);
 function firstCheck(f) {
-  return inspectionCheck(f, D.cells, D.median, t).text;
+  return inspectionCheck(f, D.cells, D.median, t, D.review?.get(f.id)).text;
 }
 
 function renderPlan(budget) {
@@ -501,9 +600,10 @@ function renderPlan(budget) {
   }).join('');
   $('#impactCost').href = $('#goCost').href = planLink('cost');
   renderCosts();
-  $('#fieldSummary').textContent = t('fieldSummary', {union: n + extra.length});
-  $('#extraSites').innerHTML = extra.length ? `<p>${t('otherSites')}</p>` + extra.map(f =>
-    `<a href="${siteLink(f, true)}">${t('farm', {id: f.id})}</a>`).join('') : '';
+  $('#fieldSummary').textContent = t(lossBaseline(plan)?.comparison ? 'fieldThird' : 'fieldSummary',
+    {n, union: n + extra.length});
+  $('#extraSites div').innerHTML = checklistSites(plan).map(f =>
+    `<a href="${fieldLink(lang,f.id,n)}&sheet=1">${t('farm', {id:f.id})}</a>`).join('');
   renderPlanMap();
   if ($('#field').open) renderOutcomes();
 }
@@ -649,12 +749,16 @@ function renderOutcomes() {
   try {
     results = fieldResults(D.plan, f => JSON.parse(localStorage.getItem(visitKeyFor(f))), liwaToday(), D.cells);
   } catch { el.textContent = t('fieldBlocked'); return; }
-  const {model, area, flagged, paired, lower, wellPaired, wellLower} = results;
-  el.textContent = '';
-  if (model.done || area.done) {
-    el.innerHTML = [['byModel', model], ['byArea', area]].map(([key, tally]) =>
-      `<div><b>${t(key)}</b><span class="num">${t('fieldTally', tally)}</span></div>`).join('');
-  } else if (!flagged) el.textContent = t('fieldEmpty');
+  const {all, pilot, flagged, paired, lower, wellPaired, wellLower} = results;
+  const sites = checklistSites(D.plan);
+  document.querySelectorAll('#extraSites a').forEach((link,i) => {
+    link.textContent = t('farm', {id:sites[i].id}) + (pilot.completed.has(sites[i]) ? ' ✓' : '');
+  });
+  const row = (key, tally) => `<div><b>${t(key)}</b><span class="num">${t('fieldTally', tally)}</span></div>`;
+  el.innerHTML = `<b class="num">${t('paperProgress', pilot)}</b>` +
+    (pilot.model ? row('byModel', pilot.model) + row('byArea', pilot.area) : '') +
+    (pilot.loss ? row('byLoss', pilot.loss) : '') +
+    (all.done ? row('allChecks', all) : `<p>${t('fieldEmpty')}</p>`);
   if (flagged) el.append(t('flagged', {n: flagged}));
   if (results.zones.n) {
     const p = document.createElement('p');
@@ -694,14 +798,16 @@ function printOutline(f) {
   const scale = Math.min(96/((e-w)*k), 48/(n-s));
   const point = ([x,y]) => [50+(x-(w+e)/2)*k*scale,25-(y-(n+s)/2)*scale];
   const polygon = ring => ring.map(point).join(' ');
-  const area = firstCheckArea(f,D.cells);
+  const area = !checkWholeSite(D.review?.get(f.id)) && firstCheckArea(f,D.cells);
   return `<svg aria-hidden="true" viewBox="0 0 100 50"><polygon points="${polygon(f.outline)}" fill="none" stroke="black" stroke-width="2"/>
     ${area ? '<polygon points="'+polygon(area.polygon)+'" fill="#12202a"/>' : ''}</svg>`;
 }
+function checklistSites(plan) {
+  return [...plan.top, ...plan.extra].sort((a,b) => a.id - b.id);
+}
 function printSheet(compare) {
-  const {top, extra} = D.plan;
   // Hide strategy membership, rank and different prompts from the comparison checklist.
-  const sites = compare ? [...top, ...extra].sort((a, b) => a.id - b.id) : top;
+  const sites = compare ? checklistSites(D.plan) : D.plan.top;
   const rows = sites.map(f => `<tr><td>${compare ? f.id : `<a href="${fieldLink(lang,f.id,D.plan.n)}">${f.id}</a>${printOutline(f)}`}</td>
     <td dir="ltr">${f.center[1].toFixed(5)},<br>${f.center[0].toFixed(5)}</td>${compare ? '' : '<td>' + firstCheck(f) + '</td>'}<td></td></tr>`).join('');
   const headers = compare ? ['siteId','printLocation','fieldPrompt'] : ['siteId','printLocation','printCheck','printNotes'];
@@ -851,6 +957,14 @@ const spy = new IntersectionObserver(es => {
 function jump(smooth) {
   const p = part(), el = p && document.getElementById(p);
   if (!el) return;
+  if (p === 'recheck') {
+    if (!D.review) return ($('#firstPass').hidden ? $('#impact') : $('#laterUnavailable')).scrollIntoView({block:'center'});
+    const id = Number(new URLSearchParams(location.hash.slice(1)).get('farm'));
+    if (D.review.has(id) && Number($('#recheckSite').value) !== id) {
+      $('#recheckSite').value = id;
+      $('#recheckSite').onchange();
+    } else remember();
+  }
   if (el.tagName === 'DETAILS') el.open = true;                    // #sources opens the sources and methods
   el.scrollIntoView({block: 'start', behavior: smooth === true && !still.matches ? 'smooth' : 'instant'});
 }
@@ -903,8 +1017,9 @@ addEventListener('hashchange', () => {
 
 (async () => {
   const get = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [meta, farms, checks, cells] = await Promise.all(['meta', 'farms', 'checks', 'cells'].map(name => get('data/' + name + '.json')));
-  Object.assign(D, {meta, farms: farms || [], checks, cells});
+  const [meta, farms, checks, cells, data] = await Promise.all(['meta', 'farms', 'checks', 'cells', 'recheck'].map(name => get('data/' + name + '.json')));
+  Object.assign(D, {meta, farms: farms || [], checks, cells, data});
+  D.review = recheckIndex(meta,D.farms,cells,data);
   D.farms.forEach(f => { f.depth = depthMmOf(f); });
   render(); remember();
   if (document.fonts && part()) await document.fonts.ready;

@@ -60,8 +60,9 @@ function compare() {
   document.querySelectorAll('#pair th[scope=col]').forEach((th,i)=>th.textContent = nameFor(sites[i]));
   $('#rows').innerHTML = [
     ['pairWater',rates],['pairDensity',density],['pairArea',sites.map(f=>f.area_ha.toFixed(2))],
-    ['pairTotal',sites.map(f=>f.eta_m3)],['pairGap',sites.map(f=>f.beyond_m3)]
-  ].map(([key,values])=>`<tr><th scope="row">${t(key)}</th>${values.map(v =>
+    ['pairPalms',sites.map(f=>f.palms)],['pairTotal',sites.map(f=>f.eta_m3)],
+    ['pairUse',sites.map(f=>f.palms * RULES.needPerPalm)],['pairGap',sites.map(f=>f.beyond_m3)]
+  ].map(([key,values])=>`<tr><th scope="row">${t(key,{need:RULES.needPerPalm})}</th>${values.map(v =>
     '<td>'+(v==null?'—':typeof v==='string'?v:fmt(v))+'</td>').join('')}</tr>`).join('');
   $('#methodText').textContent = t('pairMethod',{need:RULES.needPerPalm});
   $('#source').textContent = t('sourceLine',{years:[...new Set([meta.image_years?.[0],meta.image_years?.at(-1)])].join('–'),year:meta.eta_year});

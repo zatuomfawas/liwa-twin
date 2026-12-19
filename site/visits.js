@@ -29,7 +29,10 @@ function visitEditor(visit, language) {
     <label><span data-t="promptSource"></span><select name="promptSource">
       <option value="noSource" data-t="noSource"></option><option value="mapPrompt" data-t="mapPrompt"></option>
       <option value="otherPrompt" data-t="otherPrompt"></option>
+      <option value="paperPrompt" data-t="paperPrompt"></option>
     </select></label>
+    <p id="paperHelp" data-t="paperHelp" hidden></p>
+    <p id="paperOther" data-t="paperOther" hidden></p>
     <label><span data-t="observation"></span><select name="observation">
       <option value="unknown" data-t="unknown"></option><option value="wetSoil" data-t="wetSoil"></option>
       <option value="growth" data-t="growth"></option><option value="equipment" data-t="equipment"></option>
@@ -72,10 +75,11 @@ function visitEditor(visit, language) {
   const $ = selector => document.querySelector(selector);
   const fields = [...visit.querySelectorAll('[name]')], drafts = new Map();
   const t = (key, args) => words(language())(key, args);
-  let visitKey, hasSection = false, storageOK = true;
+  let visitKey, hasSection = false, storageOK = true, currentSheet, savedSheet;
   const defaults = {result: 'pending', boundary: 'unchecked', observation: 'unknown', meterSource: 'unconfirmed',
     promptSource: 'noSource', issueZone: 'zoneUnknown', repair: 'unreported', conditions: 'notChecked'};
   function fillVisit(data) {
+    savedSheet = data?.sheet || null;
     for (const el of fields) el.value = data?.[el.name] ?? defaults[el.name] ?? '';
   }
   function refreshRecord() {
@@ -91,8 +95,10 @@ function visitEditor(visit, language) {
   addEventListener('pageshow', e => { if (e.persisted) refreshRecord(); });
   addEventListener('storage', e => { if (e.key === visitKey || e.key === null) refreshRecord(); });
 
-  function renderVisit(f, section) {
+  function renderVisit(f, section, plan) {
     hasSection = !!section;
+    currentSheet = plan && (plan.top.includes(f) || plan.extra.includes(f)) ? checklistKey(plan) : null;
+    visit.querySelector('[value=paperPrompt]').disabled = !currentSheet;
     const key = visitKeyFor(f);
     if (visitKey !== key) {
       visitKey = key;
@@ -106,9 +112,13 @@ function visitEditor(visit, language) {
     }
     updateVisit();
   }
-  function updateVisit(save = false) {
+  function updateVisit(save = false, sourceChanged = false) {
     const lang = language();
     const data = Object.fromEntries(fields.map(el => [el.name, el.value]));
+    if (sourceChanged) savedSheet = data.promptSource === 'paperPrompt' ? currentSheet : null;
+    if (data.promptSource === 'paperPrompt') data.sheet = savedSheet;
+    $('#paperHelp').hidden = data.promptSource !== 'paperPrompt';
+    $('#paperOther').hidden = !data.sheet || data.sheet === currentSheet;
     $('#zoneQuestion').hidden = !hasSection || data.result !== 'issue';
     if (data.result !== 'issue' && save) {
       data.issueZone = 'zoneUnknown';
@@ -125,13 +135,15 @@ function visitEditor(visit, language) {
     $('#warning').hidden = !disputed(data);
     $('#report').disabled = !periods;
     if (save) {
-      drafts.set(visitKey, data);
-      try { localStorage.setItem(visitKey, JSON.stringify(data)); storageOK = true; }
-      catch { storageOK = false; }
+      try {
+        localStorage.setItem(visitKey, JSON.stringify(data));
+        drafts.delete(visitKey);
+        storageOK = true;
+      } catch { drafts.set(visitKey, data); storageOK = false; }
     }
     $('#privacy').textContent = t(storageOK ? 'privateNote' : 'localFail');
   }
-  visit.oninput = () => updateVisit(true);
+  visit.oninput = e => updateVisit(true, e.target.name === 'promptSource');
   $('#clearVisit').onclick = () => {
     if (!confirm(t('confirmClear'))) return;
     fillVisit();

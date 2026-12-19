@@ -89,8 +89,11 @@ html:not(.entered) #sheet{bottom:calc(var(--edge-b) + var(--foot-h,48px) + var(-
 :lang(ar) #subline{font:400 var(--t-name)/1.6 var(--text)}
 #effort{margin:var(--s5) 0 0;max-width:34em;font:400 var(--t-body)/var(--l-body) var(--text)}
 #briefEffort{display:none}
-#effortLink{color:var(--on-map);font-size:var(--t-body)}
-@media (max-height:680px){#effortLink{display:none}}
+#proofLinks{display:flex;align-items:center;gap:var(--s4);justify-content:space-between}
+#proofLinks .link{color:var(--on-map);font-size:var(--t-body);text-wrap:balance}
+#proofLinks #laterHome{color:var(--water-on-night)}
+@media(max-width:365px){#proofLinks .link{font-size:var(--t-label)}}
+@media (max-height:680px){#proofLinks{display:none}}
 #effort b{color:var(--water-on-night);white-space:nowrap}
 #effort dl{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--s2) var(--s4);margin-top:var(--s3)}
 #effort dd{display:flex;gap:var(--s3);align-items:center;justify-content:space-between}
@@ -173,11 +176,11 @@ html:not(.entered) #compass{display:none}
 .grower #farmOptions{display:flex;flex-wrap:wrap;column-gap:var(--s4);margin-block-end:var(--s2)}
 .grower #quick dl{display:flex;flex-direction:column}
 .grower #annual{order:1}
-#sectionJump{color:var(--water-ink);margin-inline-end:var(--s3)}
+#sectionJump,#cardLater{color:var(--water-ink);margin-inline-end:var(--s3)}
 #visit #usage:not(:empty){color:var(--water-ink);border-block:1px solid var(--rule);padding-block:var(--s3)}
 #visit #usage.error{color:var(--palm)}
 #usageSummary{color:var(--water-ink);font:400 var(--t-label)/var(--l-label) var(--text)}
-#card.peek :is(#sectionJump,#usageSummary),#card.compact #usageSummary{display:none}
+#card.peek :is(#sectionJump,#cardLater,#usageSummary),#card.compact #usageSummary{display:none}
 #cPeer{margin-block:var(--s2);color:var(--water-ink);text-wrap:pretty}
 #card:is(.compact,.point,.peek) #cPeer,.grower #quick #qRankV,.grower #quick #visitJump{display:none}
 /* the footer: what you are looking at in one paragraph (only before you go in), then the credits in a line;
@@ -564,7 +567,10 @@ html:not(.entered) #compass{display:none}
       </div>
       <figure id="effort" hidden>
         <figcaption></figcaption><dl class="num"></dl><p id="briefEffort"></p>
-        <a class="link" id="effortLink" href="about.html#proof" hidden></a>
+        <div id="proofLinks">
+          <a class="link" id="effortLink" href="about.html#proof" hidden></a>
+          <a class="link" id="laterHome" href="about.html#recheck" hidden></a>
+        </div>
       </figure>
     </div>
     <div id="startFind" hidden>
@@ -668,6 +674,7 @@ html:not(.entered) #compass{display:none}
     <dl>
       <div id="cLook"><dt data-t="doL"></dt><dd><b id="cLookT"></b><span id="cLookN"></span>
         <button type="button" class="link" id="sectionJump" aria-controls="shape" data-t="sectionMap" hidden></button>
+        <a class="link" id="cardLater" hidden href="about.html#recheck"></a>
         <button type="button" class="link" id="visitJump" aria-controls="visit" data-t="fieldStep"></button></dd></div>
       <div id="annual" hidden>
         <dt id="annualLabel"></dt><dd class="num" id="annualLoss"></dd>
@@ -734,6 +741,7 @@ const mapData = Promise.all(['meta','farms'].map(name =>
 // Read the palms and water grid once, sharing them with the 3D map.
 const palmFile = fetch('data/palms.bin').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
 const cellFile = fetch('data/cells.json').then(r => r.ok ? r.json() : null).catch(() => null);
+const laterFile = fetch('data/recheck.json').then(r => r.ok ? r.json() : null).catch(() => null);
 const entry = new URLSearchParams(location.hash.slice(1));
 if (!['farm','palm','show','demo'].some(key => entry.has(key))) {
   Promise.all([mapData, palmFile, cellFile]).then(([[meta,farms],bin,cells]) =>
@@ -746,6 +754,9 @@ function openingResult(lang, plan) {
   const t = words(lang);
   document.getElementById('subline').textContent = t('planIntro', {all: fmt(plan.of)});
   figure.querySelector('figcaption').innerHTML = t('reach', {visits: visitCount(lang, plan.n)});
+  const later = document.getElementById('laterHome');
+  later.href = 'about.html#recheck&lang='+lang+'&farm=53';
+  later.textContent = t('laterHome');
   const proof = document.getElementById('effortLink');
   proof.hidden = plan.count <= plan.n;
   proof.textContent = t('effortLink', {visits: visitCount(lang, plan.count)});
@@ -783,6 +794,9 @@ function openingResult(lang, plan) {
   mapData.then(([meta, farms]) => {
     if (window.twin?.S.plan || !farms || !meta || meta.sample) return;
     openingResult(root.lang, inspectionPlan(farms, Number(params.get('visits'))));
+  });
+  Promise.all([mapData,cellFile,laterFile]).then(([[meta,farms],cells,data]) => {
+    if (farms && recheckIndex(meta,farms,cells,data)) document.getElementById('laterHome').hidden = false;
   });
   const unavailable = () => {
     const notice = document.getElementById('notice');

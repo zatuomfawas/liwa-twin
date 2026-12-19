@@ -212,17 +212,48 @@
 #focusSites svg{display:block;width:96%;max-height:58px;pointer-events:none;direction:ltr}
 #focusSites .plot{fill:#354a54;stroke:#a9b4bb;stroke-width:1;vector-effect:non-scaling-stroke}
 #focusSites .first{fill:var(--water-on-night)}
+#focusSites .wider{fill:var(--palm)}
 .focusFooter,.impactActions{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s5)}
 .focusFooter{margin-top:var(--s4);justify-content:space-between;column-gap:var(--s2)}
-#focusSite{font:400 var(--t-read)/1.3 var(--text);color:var(--on-map);background:var(--night);border:1px solid var(--on-map-2);
+#focusSite,#recheckSite{font:400 var(--t-read)/1.3 var(--text);color:var(--on-map);background:var(--night);border:1px solid var(--on-map-2);
   min-height:var(--tap);border-radius:0;padding-inline:var(--s3);max-width:100%}
 #focusNote{font:400 var(--t-body)/var(--l-body) var(--text)}
 #impact .more,#impact .link{font-size:var(--t-body)}
 #impact .more{margin-top:0}
 #impact .more p{max-width:36em}
+#recheck{grid-column:1/-1;display:grid;grid-template-columns:inherit;gap:inherit;border-top:1px solid var(--rule);
+  padding-top:var(--s6);scroll-margin-top:calc(var(--tap)*2 + var(--s3))}
+#recheck .focusFooter{margin:0}
+#laterScores{margin-block:var(--s4);display:grid;gap:var(--s2) var(--s3);grid-template-columns:auto 1fr auto;
+  align-items:center;font-size:var(--t-body);font-variant-numeric:tabular-nums}
+#laterScores span{display:block;height:9px;background:var(--rule)}
+#laterScores i{display:block;height:100%;background:var(--water-on-night)}
+#laterScores span:not(:first-of-type) i{background:var(--on-map-2)}
+#laterGate{display:flex;align-items:center;gap:var(--s2);cursor:pointer;min-height:var(--tap);font-size:var(--t-body)}
+#minLead{flex:none;width:19px;height:19px;accent-color:var(--water-on-night)}
+#laterLimit{margin-top:var(--s1)}
+#laterScores b:not(:first-of-type){color:var(--on-map)}
+#laterScores b{font-size:var(--t-read)}
+#laterMode{display:flex;gap:var(--s5);margin-block:var(--s2) var(--s4);border-bottom:1px solid var(--rule)}
+#laterMode button{font-size:var(--t-body);min-height:var(--tap);color:var(--on-map-2)}
+#laterMode button:hover{color:var(--on-map)}
+#laterMode [aria-pressed=true]{color:var(--water-on-night);box-shadow:inset 0 -2px currentColor}
+#laterTable{width:100%;border-collapse:collapse;font:400 var(--t-body)/1.4 var(--text);font-variant-numeric:tabular-nums}
+#laterTable caption{text-align:start;font-size:var(--t-read);margin-bottom:var(--s2)}
+#laterTable :is(th,td){padding:var(--s2) 2px;text-align:center;font-weight:400;border-bottom:1px solid var(--rule)}
+#laterTable thead th{font-size:var(--t-label);line-height:1.25;color:var(--on-map-2)}
+#laterTable th:first-child{text-align:start;padding-inline-start:var(--s2);width:30%}
+#laterTable tr.suggested{color:var(--water-on-night);background:rgba(146,230,242,.09)}
+#laterTable .winner{font-weight:700;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+#laterResult,#laterExplain{margin-top:var(--s4)}
+@media(max-width:430px){
+  #laterTable th:first-child{padding-inline-start:2px}
+  #laterTable time{display:inline-block;max-width:3.3em}
+  #laterTable thead th{vertical-align:bottom}
+}
 #impactResult{grid-column:1 / -1;border-top:1px solid var(--rule);padding-top:var(--s5)}
 #impact .bin:has(#firstPass[hidden]) #impactResult{grid-column:auto;display:block;padding:0;border:0}
-#firstPass[hidden]+#impactResult #verified{margin-top:var(--s5)}
+#firstPass[hidden]~#impactResult #verified{margin-top:var(--s5)}
 .impactActions{margin-top:var(--s1)}
 @media(max-width:950px){
   #impact .bin,#impactResult{grid-template-columns:minmax(0,1fr);row-gap:var(--s5)}
@@ -381,6 +412,10 @@ details.methods>summary{min-height:calc(var(--tap) + var(--s3));font:400 var(--t
 #proofCase figcaption{max-width:none;text-align:center}
 #proofPilot p{margin-top:var(--s3);max-width:30em}
 #proofPilot .link{font-size:var(--t-body)}
+#benchmark{scroll-margin-top:calc(var(--tap) + var(--s6));row-gap:var(--s4)}
+#benchmark h3{font-size:var(--t-name);line-height:1.35}
+#benchmark p{margin-top:var(--s3);max-width:33em}
+#benchmark .link{display:inline-flex;align-items:center;min-height:var(--tap);margin-inline-end:var(--s4);font-size:var(--t-body)}
 #proof table{margin-top:var(--s3)}
 #proof .block h3{line-height:1.4}
 
@@ -546,12 +581,15 @@ td a{display:inline-flex;min-height:var(--tap);min-width:var(--tap);align-items:
   .printPlan #fieldSheet{display:block}
   #fieldSheet h1{font:400 20pt/1.2 var(--display);margin-bottom:8pt}
   #fieldSheet p{margin-bottom:6pt}
-  #fieldSheet table{width:100%;border-collapse:collapse;table-layout:fixed;margin:10pt 0}
+  #fieldSheet table{width:100%;border-collapse:collapse;table-layout:fixed;margin:8pt 0;font:400 10pt/1.25 var(--text)}
   #fieldSheet tr{break-inside:avoid}
   #fieldSheet th,#fieldSheet td{border:1px solid var(--ink-2);padding:4pt;text-align:start;vertical-align:top}
   #fieldSheet th:first-child{width:12%}
   #fieldSheet th:nth-child(2){width:19%}
-  #fieldSheet th:nth-child(3){width:32%}
+  #fieldSheet th:nth-child(3):not(:last-child){width:32%}
+  #fieldSheet td:last-child{height:13mm}
+  #fieldSheet td[dir=ltr]{font-variant-numeric:tabular-nums}
+  #fieldSheet th{font-weight:700}
   #fieldSheet a{color:inherit}
   #fieldSheet svg{display:block;width:100%;height:26pt;margin-top:2pt}
 }
@@ -750,7 +788,7 @@ html{scroll-behavior:smooth}
         <h2 id="impactH" data-t="impactH" tabindex="-1"></h2>
         <h3 data-t="groundwaterH"></h3>
         <p data-t="overviewUse"></p>
-        <p class="cap"><a data-t="groundwaterSource" href="https://www.ead.gov.ae/-/media/Project/EAD/EAD/Biodiversity/ADSOE-2024.pdf#page=48"></a></p>
+        <p class="cap"><a data-t="groundwaterSource" href="https://www.ead.gov.ae/-/media/Project/EAD/EAD/Biodiversity/ADSOE-2024.pdf#page=48"></a> · <a data-t="liwaSource" href="https://www.ead.gov.ae/-/media/Project/EAD/EAD/Documents/Resources/Soil-Salinity-Management-Plan.pdf#page=50"></a></p>
         <h3 data-t="soilH"></h3>
         <p data-t="soilReason"></p>
         <p class="cap"><a data-t="soilSource" href="https://www.fao.org/4/T0667E/t0667e0b.htm"></a></p>
@@ -771,12 +809,47 @@ html{scroll-behavior:smooth}
           <a class="link" id="focusOpen" href="index.html"></a>
         </div>
         <p id="focusNote" aria-live="polite"></p>
+        <a class="link" id="laterOpen" data-t="laterOpen" href="#recheck" hidden></a>
+        <p class="cap" id="laterUnavailable" data-t="laterUnavailable" hidden></p>
         <details class="more">
           <summary data-t="scopeMethod"></summary>
           <p id="scopeRule"></p>
           <p data-t="scopeLimits"></p>
         </details>
       </div>
+      <section id="recheck" aria-labelledby="laterH" hidden>
+        <div>
+          <h3 id="laterH" data-t="laterH"></h3>
+          <p id="laterTest"></p>
+          <div id="laterScores" aria-live="polite" aria-atomic="true"></div>
+          <label id="laterGate"><input type="checkbox" id="minLead"><span data-t="laterStrict"></span></label>
+          <p class="cap" id="laterLimit"></p>
+          <p id="laterExplain" data-t="laterExplain"></p>
+          <details class="more">
+            <summary data-t="laterMore"></summary>
+            <p id="laterRules"></p>
+            <p id="laterGreen"></p>
+            <p class="cap" data-t="laterSources"></p>
+            <a class="link" data-t="laterMethod" href="https://github.com/zatuomfawas/liwa-twin/blob/main/docs/recheck.md"></a>
+          </details>
+        </div>
+        <div id="laterViewer">
+          <div class="focusFooter">
+            <label for="recheckSite" class="vh" data-t="chooseFocus"></label>
+            <select id="recheckSite"></select>
+            <button class="link" type="button" id="otherSite"></button>
+          </div>
+          <div role="group" id="laterMode" aria-labelledby="laterChoice">
+            <span id="laterChoice" class="vh" data-t="laterChoice"></span>
+            <button type="button" data-kind="heat" data-t="laterHeat" aria-pressed="true"></button>
+            <button type="button" data-kind="green" data-t="laterNDVI" aria-pressed="false"></button>
+          </div>
+          <table id="laterTable" aria-describedby="laterLegend"></table>
+          <p class="cap" id="laterLegend"></p>
+          <p id="laterResult" role="status"></p>
+          <a class="link" id="laterField" href="field.html"></a>
+        </div>
+      </section>
       <div id="impactResult">
         <div>
           <h3 data-t="pumpingH"></h3>
@@ -840,6 +913,7 @@ html{scroll-behavior:smooth}
     <p class="pcap wrap"><span class="pc"><span id="capProof"></span> <span data-t="picCredit"></span></span></p>
     <div class="bin wrap">
       <div class="proofPair" id="proofCase" hidden></div>
+      <div class="proofPair block" id="benchmark" hidden></div>
       <div class="proofPair" id="proofBody">
         <div class="block" id="palmProof"></div>
         <div id="otherChecks"></div>
@@ -979,8 +1053,8 @@ html{scroll-behavior:smooth}
           <p data-t="compareNote"></p>
           <p id="fieldSummary"></p>
           <button type="button" class="link" id="printComparison" data-t="fieldPrint"></button>
-          <div id="extraSites"></div>
           <p data-t="fieldWhy"></p>
+          <details id="extraSites"><summary data-t="otherSites"></summary><div></div></details>
           <div id="outcomes"></div>
           <p class="cap" data-t="fieldPrivate"></p>
         </details>

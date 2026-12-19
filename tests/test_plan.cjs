@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const farms = require('../site/data/farms.json');
 const source = fs.readFileSync(require.resolve('../site/shared.js'), 'utf8');
-const {inspectionPlan, shortlistTest, words, rankCopy, visitCount, siteGeoJSON, farmScenario, needWhatIf, RULES, TX} =
-  vm.runInNewContext(source + '\n({inspectionPlan, shortlistTest, words, rankCopy, visitCount, siteGeoJSON, farmScenario, needWhatIf, RULES, TX})');
+const {inspectionPlan, lossBaseline, shortlistTest, words, rankCopy, visitCount, siteGeoJSON, farmScenario, needWhatIf, RULES, TX} =
+  vm.runInNewContext(source + '\n({inspectionPlan, lossBaseline, shortlistTest, words, rankCopy, visitCount, siteGeoJSON, farmScenario, needWhatIf, RULES, TX})');
 
 // Missing data are ineligible. Measured zeros are eligible for the two baselines.
 const site = (area_ha, beyond_m3) => ({area_ha, beyond_m3});
@@ -27,6 +27,14 @@ assert.equal(same.example, undefined);
 assert.equal(same.extra.length, 0);
 
 const plan = inspectionPlan(farms);
+const byLoss = lossBaseline(plan);
+assert.equal(byLoss.share, 37.6);
+assert.equal(byLoss.volume, 3087944);
+assert.equal(byLoss.common, 8);
+assert.deepEqual(Array.from(byLoss.added,f=>f.id),[122,293]);
+assert.deepEqual(Array.from(byLoss.dropped,f=>f.id),[146,59]);
+assert.equal(lossBaseline(one), null);
+assert.equal(lossBaseline(null), null);
 const byArea = farms.filter(f => f.beyond_m3 != null).sort((a, b) => b.area_ha - a.area_ha);
 const sum = rows => rows.reduce((total, f) => total + f.beyond_m3, 0);
 assert.equal(plan.n, 10);
@@ -89,6 +97,14 @@ assert.equal(visitCount('ar', 10), '10 زيارات');
 assert.equal(visitCount('ar', 15), '15 زيارة');
 for (let n = 1; n <= plan.max; n++) {
   const x = inspectionPlan(farms, n);
+  const comparison = lossBaseline(x);
+  assert.equal(comparison.common + comparison.added.length, n);
+  assert.equal(comparison.added.length, comparison.dropped.length);
+  assert.ok(comparison.volume <= x.volume);
+  const unadjusted = [...byArea].sort((a,b)=>b.eta_m3-a.eta_m3 || a.id-b.id).slice(0,n);
+  const union = new Set([...x.top,...x.largest]);
+  const distinct = [x.top,x.largest].every(list => unadjusted.some(f=>!list.includes(f)));
+  assert.equal(Boolean(comparison.comparison), distinct && unadjusted.every(f=>union.has(f)));
   const trial = shortlistTest(farms, x);
   assert.equal(trial.kept, x.top.filter(f => trial.site(f).kept === trial.tests).length);
   assert.ok(x.top.every(f => trial.site(f).kept >= 1));

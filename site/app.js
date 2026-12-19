@@ -201,12 +201,13 @@ const liwa = () => S.meta?.center || CONFIG.liwa;
 /* ---------- load the data (if the files are missing you still get the land) ---------- */
 async function loadData() {
   try {
-    const [[meta, farms], bin, checks, cells, context] = await Promise.all([
+    const [[meta, farms], bin, checks, cells, context, later] = await Promise.all([
       mapData,
       palmFile,
       fetch('data/checks.json').then(r => r.ok ? r.json() : null).catch(() => null),   // hand counts: optional
       cellFile,
-      fetch('data/palm-context.json').then(r => r.ok ? r.json() : null).catch(() => null)]);
+      fetch('data/palm-context.json').then(r => r.ok ? r.json() : null).catch(() => null),
+      laterFile]);
     if (!meta || !farms || !bin) throw new Error('missing');
     const f = new Float32Array(bin), n = f.length / 4;
     if (!Number.isInteger(n) || n !== meta.palms || farms.length !== meta.farms) throw new Error('inconsistent export');
@@ -231,6 +232,7 @@ async function loadData() {
     // made once: a new object each frame would make deck.gl rebuild every light on every frame
     S.palmData = {length: n, attributes: {getPosition: {value: S.pos, size: 3}, getFilterValue: {value: S.dist, size: 1}}};
     S.checks = checks; S.cells = cells;
+    S.review = recheckIndex(meta,farms,cells,later);
     S.context = indexPalmContext(context, S.farm, meta.eta_year);
     S.outside = S.farm.reduce((sum, fi) => sum + (fi === -1), 0);
     S.plan = inspectionPlan(farms, CONFIG.top);
@@ -1036,7 +1038,11 @@ function oasisMedian() {
 }
 /* the label opens on the one thing to check first, from the same rule, in plain words, and why */
 function renderLook(f) {
-  const med = oasisMedian(), {key, section, text} = inspectionCheck(f, S.cells, med, t);
+  const review = S.review?.get(f.id);
+  const med = oasisMedian(), {key, section, text} = inspectionCheck(f, S.cells, med, t, review);
+  $('#cardLater').hidden = !review;
+  $('#cardLater').href = 'about.html#recheck&lang='+lang+'&farm='+f.id;
+  $('#cardLater').textContent = t('laterLink');
   $('#cLookT').textContent = text;
   $('#sectionJump').hidden = !section;
   $('#cLookRule').hidden = !key;
@@ -1048,6 +1054,11 @@ function renderLook(f) {
   const cm = mm => { const v = mm / 10; return Math.abs(v) >= 10 ? fmt(v) : v.toFixed(1); };
   $('#cLookN').textContent = section ? t('sectionWhy', {year: S.meta.eta_year, p: section.p})
     : t('doRule', {why: t('why' + key.slice(4))});
+  if (review) {
+    const side = t(section.side);
+    const counts = review.heat.complete ? t('laterFew',{side,hits:review.heat.matches}) : t('laterMissing');
+    $('#cLookN').textContent = t('laterMap',{year:S.meta.eta_year,side,p:section.p})+' '+counts;
+  }
   $('#cLookRule').textContent = t('lookRule', {dense: CONFIG.denseFrom, d: fmt(dense), med: cm(med), cm: cm(f.depth)});
   if (section) $('#cLookRule').textContent += ' ' + sectionMethod(t);
 }
@@ -1104,7 +1115,7 @@ function renderBoundary(f) {
   const xy = (x, y) => project(x, y).map(v => v.toFixed(1));
   const label = t('shapeLabel', {id: f.id}), section = checkSection(f, S.cells);
   $('#shapeSection').hidden = !section;
-  if (section) $('#shapeSection').textContent = t('sectionKey', {side: t(section.side)});
+  if (section) $('#shapeSection').textContent = t(checkWholeSite(S.review?.get(f.id)) ? 'laterMark' : 'sectionKey', {side:t(section.side)});
   const paths = neighbors.map(g => {
     const index = S.farms.indexOf(g);
     return `<path data-index="${index}" class="${g === f ? 'chosen' : ''}" d="M${g.outline.map(p => xy(...p)).join(' ')}Z"><title>${esc(t('farm', {id: g.id}))}</title></path>`;
@@ -1167,7 +1178,7 @@ const visit = $('#visit'), editor = visitEditor(visit, () => lang);
 function renderVisit(f) {
   $('#visitReturn').textContent = t(S.grower ? 'farmPlan' : 'returnPlan');
   $('#walkSite').href = fieldLink(lang, f.id, S.plan?.n);
-  editor.select(f, checkSection(f, S.cells));
+  editor.select(f, checkSection(f, S.cells), S.plan);
 }
 function startVisit() {
   setPanel('card', true);
@@ -1196,7 +1207,7 @@ $('#report').onclick = () => {
   const section = checkSection(f, S.cells);
   svg.innerHTML = `<polygon points="${f.outline.map(p => point(...p)).join(' ')}" fill="#12202a"/>${sectionOverlay(f, section, point)}<g fill="#f5cf5f">${dots}</g>`;
   doc.body.append(svg);
-  if (section) add('p', t('shapeLabel', {id: f.id}) + ' · ' + t('sectionKey', {side: t(section.side)}));
+  if (section) add('p', t('shapeLabel', {id: f.id}) + ' · ' + t(checkWholeSite(S.review?.get(f.id)) ? 'laterMark' : 'sectionKey', {side:t(section.side)}));
   add('p', t('sourceLine', {years: [...new Set([S.meta.image_years?.[0], S.meta.image_years?.at(-1)])].join('–'), year: S.meta.eta_year || '—'}));
   if (!$('#cLook').hidden) add('h2', $('#cLookT').textContent);
   add('p', $('#cLookN').textContent);
@@ -1521,13 +1532,11 @@ $('#findForm').onsubmit = async e => {
   e.preventDefault();
   const q = $('#findQ').value.trim(); if (!q || !S.n) return;
   const request = ++findRequest;
-  // a number, in Latin or Arabic digits, with or without the word "farm"
-  const num = q.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/^(farm|المزرعة|مزرعة)\s*/i, '');
-  const point = /^(?:p|palm|نخلة)\s*(\d+)$/i.exec(num);
-  if (point) { openPalm(Number(point[1]) - 1); return; }
-  if (/^\d+$/.test(num)) {
-    const fi = S.farms.findIndex(f => f.id === +num);
-    if (fi < 0) findMsg(t('findNone', {q: num, max: S.farms.length})); else openFarm(fi);
+  const id = mapIdentifier(q);
+  if (id?.palm != null) { openPalm(id.palm - 1); return; }
+  if (id?.farm != null) {
+    const fi = S.farms.findIndex(f => f.id === id.farm);
+    if (fi < 0) findMsg(t('findNone', {q: id.farm, max: S.farms.length})); else openFarm(fi);
     return;
   }
   const coords = coordinatePair(q);
@@ -1754,7 +1763,7 @@ const tourTimes = [5200, 6800, 7200, 10600];
 function renderStory() {
   const {step, site, paused} = S.story, plan = S.plan, pos = S.trial.site(site);
   const info = {...rankCopy(lang, pos), volume: fmt(site.beyond_m3), depth: fmt(site.depth / 10)};
-  const check = inspectionCheck(site, S.cells, oasisMedian(), t);
+  const check = inspectionCheck(site, S.cells, oasisMedian(), t, S.review?.get(site.id));
   const slides = [
     [t('tourStart'), t('tourSites', {palms: fmt(S.n), all: fmt(plan.of), visits: visitCount(lang, plan.n)})],
     [t('tourPlan', {share: plan.share}), t('tourGap', {area: plan.area, need: CONFIG.needPerPalm})],

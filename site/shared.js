@@ -38,8 +38,8 @@ const TINTS = [[300, [38, 150, 178, 150]], [600, [52, 182, 206, 190]], [900, [86
 const TX = {
   en: {
     issueZone: 'Where did you confirm the problem?', zoneUnknown: 'Location not recorded',
-    zoneInside: 'In the suggested area', zoneElse: 'Elsewhere on this site',
-    zoneResults: 'Map-guided checks with confirmed boundaries ({n}) · issue in suggested area {inside} · elsewhere {other} · location unrecorded {unknown} · no issue {clear}',
+    zoneInside: 'In the area flagged for 2025', zoneElse: 'Elsewhere on this site',
+    zoneResults: 'Map-guided checks with confirmed boundaries ({n}) · issue in flagged area {inside} · elsewhere {other} · location unrecorded {unknown} · no issue {clear}',
     fieldFilm: 'Field demo · 53s', filmLabel: 'Watch the 53-second field demo in English',
     shortMap: 'Explore in 3D', shortTour: '3D tour',
     pairTitle: "Compare farms",
@@ -61,6 +61,8 @@ const TX = {
     pairArea: "Mapped area (ha)",
     pairDensity: "Possible palms per hectare",
     pairGap: "Modeled gap (m³)",
+    pairPalms: "Possible palms",
+    pairUse: "Assumed use at {need} m³ per palm (m³)",
     pairCheck: "Check Farm {id}",
     pairReason: "These are satellite estimates of evaporation and plant water use. They cannot measure pumping, groundwater levels or waste. Check crops, soil and salt flushing with the grower.",
     pairHow: "How to read this comparison",
@@ -95,7 +97,7 @@ const TX = {
     costAED: "AED",
     costChosen: "Current shortlist",
     costSize: "Largest first, same coverage target",
-    costTrial: "Test both lists, shared sites once",
+    costTrial: "Test rankings, shared sites once",
     costFoot: "Setup counts once per plan. The target is the same share of the modeled gap. Estimates exclude repairs, new meters and follow-up visits.",
     costFit: "Plan {n} visits",
     costFits: "This budget covers {n} of {max} sites with a positive gap.",
@@ -191,9 +193,9 @@ const TX = {
     findAgain: 'Find another farm', farmPlan: 'Plan inspections across Liwa',
     examplePair: 'Farm {first} covers {small} ha with a modeled gap of {high} m³. Farm {second} covers {large} ha with {low} m³. Only the second is on the size-based list.',
     areaLink: 'Compare Farm {id}',
-    fieldPrint: 'Print both lists as one checklist', fieldTitle: 'Liwa Twin · Field comparison',
-    fieldCheck: 'Check boundaries, crops, irrigation and salt flushing. Record the issue and any fix on the visit date. Use one well meter per plot. Take dated readings before, on and after the visit. Compare weather, crops, irrigated area and salinity.',
-    fieldPrompt: 'Boundary, issue, action, meter source, dates and m³, conditions',
+    fieldPrint: 'Print one unranked checklist', fieldTitle: 'Liwa Twin · Field comparison',
+    fieldCheck: 'Check boundaries, crops, irrigation and salt flushing. Mark an issue, all-clear or follow-up. For repairs, log the action and dated readings from one well meter before, on and after the visit. Check for changes in weather, crops, area and salinity.',
+    fieldPrompt: 'Date, boundary confirmed, outcome, action and well readings (m³)',
     gapPlan: 'Take the shortlist into the field', caseStart: 'First check for Farm {id}.',
     visitCount: '{n} visits', visitSingle: '1 visit',
     prioritize: 'Why Farm {id}?',
@@ -222,8 +224,15 @@ const TX = {
     changeH: 'Which visits change?', change: 'The two lists overlap at {common} of {n} sites. Farm {id} moves from number {size} by area to number {rank} by water gap.',
     noChange: 'Both methods select the same sites. The order of visits can differ.',
     caseLink: 'Inspect Farm {id}',
-    fieldH: 'Test the shortlist in the field', fieldSummary: 'Check all {union} sites across the two lists once. Use the same checklist at each visit. Count a shared site in both lists.',
-    fieldWhy: 'Count dated visits where the grower confirms the boundary and reports an issue or an all-clear. Compare the two lists once both are complete. Check for changes in weather, crops and salinity before interpreting meter readings.',
+    fieldH: 'Test the shortlist in the field', fieldSummary: 'Visit the {union} sites on the size and gap lists once each. Use the same checks everywhere. Each result counts in every list containing that site.',
+    fieldWhy: 'Give inspectors only the printed checklist. After the visits, select “Paper checklist” in each record. Confirm the boundary, date and outcome with the grower. Results by strategy appear once every site has a result.',
+    byLoss: 'Highest total loss to air first',
+    fieldThird: 'Test three ways to choose {n} visits by checking {union} sites once each. The same sheet covers the largest farms, the highest total loss to air and the highest gap after allowing for palms.',
+    paperPrompt: 'Paper checklist',
+    paperHelp: 'Use only if the inspector saw neither rankings nor map advice before recording the outcome.',
+    paperProgress: 'Paper checklist · {done} of {n} sites complete',
+    allChecks: 'All visits on these sites, including paper checks',
+    paperOther: 'This record belongs to a different checklist. Editing the notes will keep that assignment.',
     fieldRates: 'Daily use fell in {lower} of {done} meter records with readings before and after a visit. A change alone cannot prove savings.',
     fieldWells: 'Among wells serving a single plot, {lower} of {done} showed lower daily pumping after the visit.',
     fieldNoWells: 'No before-and-after readings yet from wells serving a single confirmed plot.',
@@ -231,7 +240,7 @@ const TX = {
     fieldEmpty: 'No completed visits recorded on this device for these sites.',
     fieldTally: '{done} of {n} reviewed · {issues} with an issue',
     fieldBlocked: 'This browser cannot read inspection records.',
-    otherSites: 'Also visit these sites to test the size comparison',
+    otherSites: 'Enter results from the printed sheet',
     printPlan: 'Print field sheet', printTitle: 'Liwa Twin · Inspection plan', printLocation: 'Latitude, longitude', printCheck: 'Check first', printNotes: 'Date, meter (m³) and findings',
     siteId: 'Map ID', fieldStep: 'Record a visit', sharePlan: 'Copy plan link',
     frozen: 'Share of the revised gap covered by the original {n} visits',
@@ -309,7 +318,40 @@ const TX = {
     managerQuote: '“this would help speed up routine checks and show where I actually am losing water”',
     managerAttribution: 'A farm manager on how the prototype could help',
     scopeH: 'How much ground should a grower check first?',
-    scopeCoverage: 'Liwa Twin suggests a starting area on <b>{n} of {of} sites</b> with full water data. Those first checks cover <b>{share}%</b> of the land on those sites, <b>{first} of {whole} hectares</b>.',
+    scopeCoverage: 'The 2025 model flags a starting area on <b>{n} of {of} sites</b> with full water data. Those first checks cover <b>{share}%</b> of the land on those sites, <b>{first} of {whole} hectares</b>.',
+    laterH: 'What did the 2026 images show?',
+    laterTest: 'Evaporation can cool the ground. We took all {total} inspection areas from the 2025 model and checked four later Landsat images. How often did each method pick the coolest section on at least three dates?',
+    laterModel: '2025 suggestion', laterArea: 'Largest section', laterDense: 'Densest palms',
+    laterStrict: 'Require a 0.5 °C lead for all three methods',
+    laterHalf: 'Underlines mark a section at least 0.5 °C cooler than every other eligible section.',
+    laterScope: 'Blue marks where to start. Gold marks a 2025 suggestion that needs a whole-site check. North is up. Each outline has its own scale.',
+    laterLimit: 'One site lacked enough readings. With the larger margin, Liwa Twin’s count falls from {hits} to {clear} of {n}.',
+    laterExplain: 'Shade, crops and soil can also explain a cool patch. These images cannot confirm a leak or measure pumping.',
+    laterMore: 'How we compared the sections',
+    laterRules: 'We compared eligible sections inside each outline by estimated loss to air, mapped area and detected palms per hectare. We excluded {missingGreen} sites from the greenness test for incomplete coverage. Ties after rounding never count. The 0.5 °C cutoff tests sensitivity. Landsat senses heat over roughly 100 m, so nearby sections can overlap.',
+    laterGreen: 'On four separate Sentinel-2 dates, the suggested area was greenest at least three times at {hits} of {n} sites. Higher NDVI usually means more green vegetation. Neither test verifies the visit ranking or water savings.',
+    laterSources: 'USGS Landsat · Contains modified Copernicus Sentinel data 2026',
+    laterMethod: 'Review the data and method', laterOpen: 'Check this area against 2026', laterCases: 'Compare a match and a miss in 2026',
+    laterMiss: 'See a miss · Farm 259', laterBack: 'Back to Farm 53',
+    laterHeat: 'Surface °C', laterNDVI: 'Greenness', laterChoice: 'Choose a satellite measurement',
+    laterCount: 'The {side} was coolest on {hits} of 4 dates in 2026. The lead reached 0.5 °C on {clear} of 4.',
+    laterFew: 'The {side} was coolest on {hits} of 4 dates in 2026.',
+    laterMap: 'In {year}, estimated loss to air in the {side} was {p}% above average. Thermal readings span roughly 100 m.',
+    laterWider: 'Check the whole site. The 2025 pattern did not repeat consistently.',
+    laterSmall: 'Small differences may reflect sensor limits. Compare the ground cover and irrigation lines on both sides.',
+    laterCompare: 'Compare crops, shade and irrigation lines before drawing conclusions.',
+    laterMissing: 'Too few clear readings in 2026. Check the whole site.',
+    laterSummary: 'In 2026 the {side} was greenest on {hits} of 4 dates. More vegetation can also explain higher water loss.',
+    laterCloud: 'Incomplete coverage. This site is excluded from the greenness comparison.',
+    laterHead: '{farm} · {side} flagged in 2025',
+    laterHeatKey: 'Mean surface temperature (°C). Underlined values mark the coolest section on each date.',
+    laterGreenKey: 'Mean vegetation index (NDVI). Underlined values mark the greenest section on each date.',
+    laterKey: 'Blue row = 2025 suggestion. No underline for ties or missing data. A dash means too few valid pixels.',
+    laterPlot: 'In {year}, estimated loss to air in the {side} was {p}% above average across this farm. The highlighted area covers {ha} of {total} ha.',
+    laterStop: 'Check across the site before choosing a section.',
+    laterMark: 'Light blue marks the {side} flagged in 2025. Check the whole site.',
+    laterLink: 'See the 2026 readings',
+    laterUnavailable: 'The 2026 check is unavailable. Reload to try again. The 2025 suggestions are still available above.',
     scopeHint: 'Choose a farm. Blue marks where to start. North is up. Each outline has its own scale.',
     chooseFocus: 'Choose a farm',
     focusNote: 'Start in the {side}, on {first} of {whole} hectares. In {year}, estimated water loss to air there was {p}% above Farm {id}’s average.',
@@ -318,7 +360,8 @@ const TX = {
     scopeLimits: 'We count only the part of the suggested quarter inside the mapped farm. The rest may still need checking. This percentage measures land area. Time and water savings remain unmeasured.',
     impactStatus: 'Our first field test is still ahead. No grower has acted on a suggestion yet, so water savings remain unverified.',
     recordFarm: 'Record a visit to Farm {id}',
-    overviewUse: 'Fresh groundwater beneath the Liwa Crescent sustains date farms. Wildlife in remote parts of Abu Dhabi also depends on groundwater. Excess pumping can make that water saltier.',
+    overviewUse: 'Liwa’s date farms draw on groundwater. Wildlife in remote parts of Abu Dhabi also depends on it. A survey in Liwa North rated irrigation water use per hectare as high. Excess pumping can make groundwater saltier.',
+    liwaSource: 'Liwa North survey, Table 15',
     groundwaterH: 'What’s at risk?',
     groundwaterSource: 'Environment Agency – Abu Dhabi, 2024, pp. 94–95',
     soilH: 'What can a grower do?',
@@ -394,7 +437,7 @@ const TX = {
     // the about page, read in order: what it does, where the numbers come from, why believe them, what to do, the limits
     abLead: 'How many inspections cover <b><bdi>{share}%</bdi></b> of the estimated water loss above palm needs?',
     targetNote: 'Each block represents one inspection. Confirming water savings takes well meter readings.',
-    effortLink: 'See why choosing by size takes {visits}',
+    effortLink: 'Why size takes {visits}', laterHome: 'Test against 2026 imagery',
     seeProof: 'See the evidence',
     qHow: 'How do we rank the farms?', qProof: 'What changes in the field?', qAct: 'Where should we inspect?', qLimits: 'What needs a field check?',
     navLimits: 'Limits', skip: 'Skip to the explanation',
@@ -460,15 +503,20 @@ const TX = {
     proofLead: 'Liwa Twin helps growers decide where to check irrigation. Here’s how we tested the estimates behind those decisions.',
     proofQuestion: 'What do {visits} cover?',
     proofCoverage: 'Across {of} sites, Liwa Twin’s shortlist covers <b><bdi>{share}%</bdi></b> of the estimated water loss above palm needs. The {n} largest sites cover <bdi>{area}%</bdi>. Going by size takes <b>{match}</b> to match Liwa Twin.',
-    proofFarm: 'Why Farm {id} makes the list',
+    proofFarm: 'An example from Farm {id}',
     proofRank: 'Farm {id} ranks <b>{size} by area</b> and <b>{rank} by water gap</b>. A team going by size would skip it and visit Farm {other} instead.',
     proofGrower: 'The grower can start in the {side}. In {year}, estimated water loss there was {p}% above the farm average.',
     proofField: 'Check for leaks on site. If you repair one, compare well readings to see whether groundwater pumping fell.',
     proofArea: '{ha} ha', proofInspect: 'Inspect Farm {id}', proofPlan: 'Compare visit plans',
     proofScale: 'Outlines share one scale. Bars show the annual water gap in m³, the estimated loss to air above an assumed {need} m³ per palm.',
     proofTable: 'View hand counts and method',
+    lossQuestion: 'Would satellite water loss alone pick the same farms?',
+    lossAnswer: '<b>{common} of {n}</b> sites match. Ranking by total loss to air covers {raw}% of the modeled gap. Allowing for palm use raises that to {share}%.',
+    lossSwitch: 'Farms {in} enter the list and {out} leave. We subtract {need} m³ a year for each detected palm, so a site with more palms gets a larger deduction.',
+    lossLimit: 'Ranking by the gap maximizes that measure by design. Whether it finds more irrigation issues is still untested.',
+    lossPair: 'Compare Farms {a} and {b}',
     proofPilotH: 'Would these visits find more problems?',
-    proofPilot: 'The lists share {common} farms. A team can test both by visiting {union} sites once each. Use the same checklist and compare confirmed irrigation issues per visit. Water savings still need meter evidence.',
+    proofPilot: 'The size and gap lists share {common} farms. A team can test both by visiting {union} sites once each. Use the same checklist and compare confirmed irrigation issues per visit. Water savings still need meter evidence.',
     proofPilotLink: 'Open the field test',
     palmsTake: 'Across {k} earlier outlines, Liwa Twin detected <b><bdi>{found}%</bdi></b> of the hand-count total. The average difference per site was <bdi>{off}%</bdi>.',
     needStable: 'All <b>{n} sites</b> stay on the list across {tests} assumptions, from {lo} to {hi} m³ per palm per year.',
@@ -534,8 +582,8 @@ const TX = {
     sourcesOpen: 'All sources', sourcesClose: 'Hide sources', sourcesBtn: 'Sources', showDetails: 'Show details', hideDetails: 'Hide details'},
   ar: {
     issueZone: 'أين تأكّدت من المشكلة؟', zoneUnknown: 'لم يُسجّل المكان',
-    zoneInside: 'داخل المنطقة المقترحة', zoneElse: 'في مكان آخر من الموقع',
-    zoneResults: 'فحوص بتوجيه الخريطة ضمن حدود مؤكّدة ({n}) · مشكلة داخل المنطقة المقترحة {inside} · خارجها {other} · مكان غير مسجّل {unknown} · بلا مشكلة {clear}',
+    zoneInside: 'داخل المنطقة المحدّدة لعام 2025', zoneElse: 'في مكان آخر من الموقع',
+    zoneResults: 'فحوص بتوجيه الخريطة ضمن حدود مؤكّدة ({n}) · مشكلة داخل المنطقة المحدّدة {inside} · خارجها {other} · مكان غير مسجّل {unknown} · بلا مشكلة {clear}',
     fieldFilm: 'عرض ميداني · 53 ث', filmLabel: 'شاهد العرض الميداني بالإنجليزية في 53 ثانية',
     shortMap: 'استكشف الخريطة', shortTour: 'جولة ثلاثية الأبعاد',
     pairTitle: "قارن المزارع",
@@ -557,6 +605,8 @@ const TX = {
     pairArea: "المساحة المقدّرة (هكتار)",
     pairDensity: "النخيل المحتمل لكل هكتار",
     pairGap: "الفجوة المقدّرة (م³)",
+    pairPalms: "عدد النخيل المحتمل",
+    pairUse: "الاستهلاك المفترض بمعدل {need} م³ لكل نخلة (م³)",
     pairCheck: "افحص المزرعة {id}",
     pairReason: "تقديرات فضائية للتبخّر ونتح النبات. لا تقيس الضخّ أو منسوب المياه الجوفية أو الهدر. تحقّق مع المزارع من المحاصيل والتربة وغسل الأملاح.",
     pairHow: "كيف تقرأ المقارنة؟",
@@ -591,7 +641,7 @@ const TX = {
     costAED: "درهم",
     costChosen: "القائمة الحالية",
     costSize: "الأكبر أولاً لنفس التغطية المستهدفة",
-    costTrial: "اختبار القائمتين دون تكرار",
+    costTrial: "اختبار طرق الترتيب دون تكرار",
     costFoot: "تشمل كل خطة التجهيز مرة واحدة. الهدف تغطية الحصة نفسها من الفجوة المقدّرة. لا تشمل التكاليف الإصلاحات أو العدّادات الجديدة أو زيارات المتابعة.",
     costFit: "خطّط لـ {n} زيارة",
     costFits: "تكفي الميزانية لفحص {n} من أصل {max} موقعاً بفجوة موجبة.",
@@ -687,9 +737,9 @@ const TX = {
     findAgain: 'ابحث عن مزرعة أخرى', farmPlan: 'خطّط لزيارات في أنحاء ليوا',
     examplePair: 'مساحة المزرعة {first} هي {small} هكتار وفجوتها المقدّرة {high} م³. مساحة المزرعة {second} هي {large} هكتار وفجوتها {low} م³. تظهر الثانية فقط في قائمة المساحة.',
     areaLink: 'قارن بالمزرعة {id}',
-    fieldPrint: 'اطبع القائمتين في استمارة واحدة', fieldTitle: 'توأم ليوا · المقارنة الميدانية',
-    fieldCheck: 'تحقّق من الحدود والمحاصيل والري وغسل الأملاح. دوّن المشكلة وأي إصلاح يوم الزيارة. استخدم عدّاد بئر لكل قطعة وسجّل قراءات مؤرّخة قبل الزيارة ويومها وبعدها. قارن الطقس والمحاصيل والمساحة المرويّة والملوحة.',
-    fieldPrompt: 'الحدود والمشكلة والإجراء ومصدر المياه والتواريخ والقراءات (م³) والظروف',
+    fieldPrint: 'اطبع استمارة موحّدة دون ترتيب بالأولوية', fieldTitle: 'توأم ليوا · المقارنة الميدانية',
+    fieldCheck: 'تحقّق من الحدود والمحاصيل والري وغسل الأملاح. دوّن وجود مشكلة أو عدمها أو الحاجة للمتابعة. عند الإصلاح سجّل الإجراء وقراءات مؤرّخة لعدّاد البئر نفسه قبل الزيارة ويومها وبعدها. قارن الطقس والمحاصيل والمساحة والملوحة.',
+    fieldPrompt: 'التاريخ وتأكيد الحدود والنتيجة والإجراء وقراءات عدّاد البئر (م³)',
     gapPlan: 'خذ قائمة الأولويات إلى الميدان', caseStart: 'الفحص الأول للمزرعة {id}.',
     visitCount: '{n} {unit}', visitSingle: 'زيارة واحدة',
     prioritize: 'لماذا المزرعة {id}؟',
@@ -718,8 +768,15 @@ const TX = {
     changeH: 'أيّ الزيارات تتغيّر؟', change: 'تشترك القائمتان في {common} من أصل {n}. ترتيب المزرعة {id} حسب الفجوة {rank} وحسب المساحة {size}.',
     noChange: 'المواقع نفسها في القائمتين، وقد يختلف ترتيب الزيارات.',
     caseLink: 'افحص المزرعة {id}',
-    fieldH: 'اختبر القائمة ميدانياً', fieldSummary: 'زُر كل موقع من المواقع الـ{union} في القائمتين مرة واحدة. استخدم قائمة الفحص نفسها واحتسب نتيجة الموقع المشترك في القائمتين.',
-    fieldWhy: 'نحتسب الزيارات المؤرّخة التي أكّد فيها المزارع الحدود ووجود مشكلة أو عدمها. قارن القائمتين بعد اكتمال الزيارات. راعِ تغيّر الطقس والمحاصيل والملوحة عند تفسير القراءات.',
+    fieldH: 'اختبر القائمة ميدانياً', fieldSummary: 'زُر كل موقع من المواقع الـ{union} في قائمتي المساحة والفجوة مرة واحدة. استخدم الفحوص نفسها واحتسب النتيجة في كل قائمة تضمّ الموقع.',
+    fieldWhy: 'أعطِ المفتشين الاستمارة المطبوعة فقط. بعد الزيارات اختر «استمارة ورقية» في كل سجلّ. تأكّد مع المزارع من الحدود والتاريخ والنتيجة. تظهر المقارنة بين طرق الاختيار بعد اكتمال نتائج كل مواقع الاستمارة.',
+    byLoss: 'الأعلى في إجمالي الفقد في الهواء أولاً',
+    fieldThird: 'اختبر ثلاث طرق لاختيار {n} زيارات بفحص {union} موقعاً مرة واحدة. تشمل الاستمارة المزارع الأكبر مساحة والأعلى في إجمالي الفقد في الهواء والأعلى في الفجوة بعد احتساب حاجة النخيل.',
+    paperPrompt: 'استمارة ورقية',
+    paperHelp: 'اختر هذا الخيار فقط إذا سجّل المفتش النتيجة قبل الاطّلاع على الترتيب أو توصيات الخريطة.',
+    paperProgress: 'الاستمارة الورقية · اكتمل فحص {done} من {n} موقعاً',
+    allChecks: 'كل الزيارات في هذه المواقع بما فيها الفحوص الورقية',
+    paperOther: 'هذا السجلّ تابع لاستمارة أخرى. تعديل الملاحظات لا يغيّر الاستمارة.',
     fieldRates: 'عدد السجلات التي تشمل قراءات قبل الزيارة وبعدها {done}. انخفض الاستهلاك اليومي في {lower} منها. لا يكفي هذا التغيّر وحده لإثبات التوفير.',
     fieldWells: 'عدد الآبار التي تخدم كلّ منها قطعة واحدة وتتوفّر لها قراءات للفترتين {done}. انخفض الضخّ اليومي بعد الزيارة في {lower} منها.',
     fieldNoWells: 'لا تتوفّر بعد قراءات قبل الزيارة وبعدها لبئر تخدم قطعة واحدة مؤكّدة الحدود.',
@@ -727,7 +784,7 @@ const TX = {
     fieldEmpty: 'لم تُسجّل زيارات مكتملة لهذه المواقع على هذا الجهاز.',
     fieldTally: 'تم فحص {done} من {n} · رُصدت مشكلة في {issues}',
     fieldBlocked: 'تعذّرت قراءة سجلات الفحص في هذا المتصفح.',
-    otherSites: 'زُر هذه المواقع أيضاً لاختبار المقارنة حسب المساحة',
+    otherSites: 'أدخل النتائج من الاستمارة المطبوعة',
     printPlan: 'اطبع ورقة الزيارات', printTitle: 'توأم ليوا · خطة الفحص', printLocation: 'خط العرض، خط الطول', printCheck: 'افحص أولاً', printNotes: 'التاريخ والعدّاد (م³) والملاحظات',
     siteId: 'رقم الخريطة', fieldStep: 'سجّل زيارة', sharePlan: 'انسخ رابط الخطة',
     frozen: 'حصّة كلّ قائمة من الفجوة المعدّلة عند تثبيت الزيارات الأصلية وعددها {n}',
@@ -804,7 +861,40 @@ const TX = {
     managerQuote: '«سيساعدني هذا على تسريع الفحوصات الدورية ومعرفة أين أفقد المياه فعلاً»',
     managerAttribution: 'مدير مزرعة يصف الفائدة المتوقعة من النموذج الأوّلي (ترجمة عن الإنجليزية)',
     scopeH: 'ما مساحة الأرض التي يبدأ المزارع بفحصها؟',
-    scopeCoverage: 'يحدّد توأم ليوا من أين يبدأ الفحص في <b>{n} من أصل {of} موقعاً</b> مكتمل البيانات. تبلغ مساحة مناطق الفحص الأولى <b>{first} من أصل {whole} هكتاراً</b>، أي <b>{share}٪</b> من المساحة المرسومة لهذه المواقع الـ{n}.',
+    scopeCoverage: 'يقترح نموذج 2025 منطقة لبدء الفحص في <b>{n} من أصل {of} موقعاً</b> مكتمل البيانات. تبلغ مساحة مناطق الفحص الأولى <b>{first} من أصل {whole} هكتاراً</b>، أي <b>{share}٪</b> من المساحة المرسومة لهذه المواقع الـ{n}.',
+    laterH: 'ماذا أظهرت صور 2026؟',
+    laterTest: 'قد يبرّد التبخّر سطح الأرض. فحصنا أربع صور لاحقة من لاندسات للمواقع الـ{total} التي حدّدها نموذج 2025. في كم موقعاً اختارت كل طريقة المنطقة الأبرد في ثلاثة تواريخ على الأقل؟',
+    laterModel: 'اقتراح 2025', laterArea: 'المنطقة الأكبر', laterDense: 'أعلى كثافة نخيل',
+    laterStrict: 'اشترط فارق نصف درجة مئوية للطرق الثلاث',
+    laterHalf: 'يشير الخط أسفل الرقم إلى منطقة أبرد من كل منطقة مؤهّلة أخرى بنصف درجة مئوية على الأقل.',
+    laterScope: 'الأزرق يبيّن أين تبدأ الفحص. الذهبي يبيّن اقتراحاً من 2025 يستدعي فحص الموقع بأكمله. الشمال إلى الأعلى ولكل مزرعة مقياس رسم خاص.',
+    laterLimit: 'لم تتوفّر قراءات كافية لموقع واحد. مع زيادة الفارق المطلوب تتراجع نتيجة توأم ليوا من {hits} إلى {clear} من أصل {n}.',
+    laterExplain: 'قد يفسّر الظلّ أو المحاصيل أو التربة انخفاض الحرارة أيضاً. لا تؤكّد الصور وجود تسرّب ولا تقيس حجم الضخّ.',
+    laterMore: 'كيف قارنّا المناطق؟',
+    laterRules: 'قارنّا المناطق المؤهّلة داخل كل مزرعة بحسب الفقد المقدّر في الهواء والمساحة وعدد النخيل المرصود في الهكتار. استبعدنا موقعين من اختبار الخضرة لنقص التغطية. لا نحتسب التعادل بعد التقريب. استخدمنا فارق نصف درجة لاختبار حساسية النتيجة. يقيس لاندسات الحرارة على نطاق يقارب 100 متر، لذلك قد تتداخل القراءات بين المناطق المتجاورة.',
+    laterGreen: 'في أربع صور أخرى من سنتينل 2، كانت المنطقة المقترحة الأكثر خضرة ثلاث مرّات على الأقل في {hits} من أصل {n} موقعاً. يشير ارتفاع مؤشر NDVI عادة إلى زيادة الغطاء النباتي الأخضر. لا يثبت أيّ من الاختبارين صحّة ترتيب الزيارات أو توفير المياه.',
+    laterSources: 'لاندسات من هيئة المسح الجيولوجي الأمريكية · تتضمّن بيانات كوبرنيكوس سنتينل معدّلة لعام 2026',
+    laterMethod: 'راجع البيانات والمنهجية', laterOpen: 'قارن المنطقة ببيانات 2026', laterCases: 'قارن بين حالة تطابق وحالة اختلاف في 2026',
+    laterMiss: 'شاهد الاختلاف في المزرعة 259', laterBack: 'عُد إلى المزرعة 53',
+    laterHeat: 'حرارة السطح (°م)', laterNDVI: 'الخضرة', laterChoice: 'اختر قياس القمر الاصطناعي',
+    laterCount: 'في 2026 كانت منطقة {side} الأبرد في {hits} من أصل 4 تواريخ، وبلغ الفارق نصف درجة مئوية أو أكثر في {clear} منها.',
+    laterFew: 'في 2026 كانت منطقة {side} الأبرد في {hits} من أصل 4 تواريخ.',
+    laterMap: 'في {year} تجاوز الفقد المقدّر في الهواء في {side} المتوسّط بنسبة {p}٪. تغطّي القراءات الحرارية نحو 100 متر.',
+    laterWider: 'افحص الموقع بأكمله. لم يتكرّر نمط 2025 بانتظام.',
+    laterSmall: 'قد تعكس الفروق الصغيرة حدود دقّة المستشعر. قارن الغطاء الأرضي وخطوط الريّ على الجانبين.',
+    laterCompare: 'قارن المحاصيل والظلّ وخطوط الريّ قبل استخلاص النتائج.',
+    laterMissing: 'قراءات 2026 الواضحة غير كافية. افحص الموقع بأكمله.',
+    laterSummary: 'في 2026 كانت منطقة {side} الأكثر خضرة في {hits} من أصل 4 تواريخ. قد تفسّر كثافة النبات أيضاً زيادة فقد المياه.',
+    laterCloud: 'التغطية ناقصة. استبعدنا هذا الموقع من مقارنة الخضرة.',
+    laterHead: '{farm} · حدّدنا منطقة {side} في 2025',
+    laterHeatKey: 'متوسّط حرارة السطح بالدرجة المئوية. يشير الخط أسفل الرقم إلى المنطقة الأبرد في ذلك التاريخ.',
+    laterGreenKey: 'متوسّط مؤشر الغطاء النباتي (NDVI). يشير الخط أسفل الرقم إلى المنطقة الأكثر خضرة في ذلك التاريخ.',
+    laterKey: 'الصفّ الأزرق هو اقتراح 2025. لا نضع خطاً عند التعادل أو نقص البيانات. تعني الشرطة أن عدد الخلايا الصالحة غير كافٍ.',
+    laterPlot: 'في {year} تجاوز فقد المياه المقدّر في الهواء في {side} متوسّط المزرعة بنسبة {p}٪. تشمل المنطقة الملوّنة {ha} من أصل {total} هكتاراً.',
+    laterStop: 'افحص الموقع بأكمله قبل اختيار منطقة.',
+    laterMark: 'يشير الأزرق الفاتح إلى جهة {side} التي حدّدناها في 2025. افحص الموقع بأكمله.',
+    laterLink: 'اطّلع على قراءات 2026',
+    laterUnavailable: 'تعذّر تحميل قراءات 2026. أعد تحميل الصفحة للمحاولة مجدّداً. لا تزال اقتراحات 2025 متاحة أعلاه.',
     scopeHint: 'اختر مزرعة. يبيّن اللون الأزرق أين تبدأ الفحص. الشمال إلى الأعلى ولكل مزرعة مقياس رسم خاص.',
     chooseFocus: 'اختر مزرعة',
     focusNote: 'ابدأ في {side} بفحص {first} من أصل {whole} هكتاراً. في عام {year} تجاوز فقد المياه المقدّر في الهواء هناك متوسط المزرعة {id} بنسبة {p}٪.',
@@ -813,7 +903,8 @@ const TX = {
     scopeLimits: 'نحسب فقط مساحة الجزء من الربع المقترح الذي يقع داخل حدود المزرعة المرسومة. قد تحتاج بقية المزرعة إلى الفحص أيضاً. تقيس النسبة مساحة الأرض، ولم نقس بعد مقدار التوفير في الوقت أو المياه.',
     impactStatus: 'الاختبار الميداني الأول هو الخطوة التالية. لم يتّخذ أيّ مزارع إجراءً بناءً على اقتراح من توأم ليوا بعد، لذا لم نتحقّق من أيّ توفير في المياه.',
     recordFarm: 'سجّل زيارة للمزرعة {id}',
-    overviewUse: 'تروي المياه الجوفية العذبة تحت هلال ليوا مزارع النخيل. وتعتمد الحياة الفطرية في المناطق النائية من إمارة أبوظبي على المياه الجوفية أيضاً. وقد يرفع الضخّ المفرط ملوحتها.',
+    overviewUse: 'تعتمد مزارع النخيل في ليوا على المياه الجوفية، وكذلك الحياة الفطرية في المناطق النائية من إمارة أبوظبي. وصنّفت دراسة في شمال ليوا استهلاك مياه الري لكل هكتار بأنه مرتفع. وقد يزيد الضخّ المفرط ملوحة المياه الجوفية.',
+    liwaSource: 'دراسة شمال ليوا، الجدول 15',
     groundwaterH: 'ما الذي يتهدّده الخطر؟',
     groundwaterSource: 'هيئة البيئة – أبوظبي، 2024، ص 94–95',
     soilH: 'ماذا يمكن للمزارع أن يفعل؟',
@@ -882,7 +973,7 @@ const TX = {
     backMap: 'العودة إلى الخريطة',
     abLead: 'كم زيارة تغطّي <b><bdi>{share}٪</bdi></b> من فقد المياه المقدّر فوق حاجة النخيل؟',
     targetNote: 'كل مستطيل يمثّل زيارة ميدانية. إثبات التوفير يتطلّب قراءات عدّادات الآبار.',
-    effortLink: 'لماذا يتطلّب الاختيار حسب المساحة {visits}؟',
+    effortLink: 'لماذا تتطلّب المساحة {visits}؟', laterHome: 'اختبر النتيجة بصور 2026',
     seeProof: 'اطّلع على الأدلة',
     qHow: 'كيف نرتّب المزارع؟', qProof: 'ما الذي يتغيّر في الميدان؟', qAct: 'أين نبدأ الفحص؟', qLimits: 'ما الذي يحتاج إلى فحص ميداني؟',
     navLimits: 'الحدود', skip: 'انتقل إلى النص',
@@ -947,13 +1038,18 @@ const TX = {
     proofLead: 'يساعد توأم ليوا المزارعين على تحديد أين يبدؤون فحص الري. هكذا اختبرنا التقديرات التي يستند إليها القرار.',
     proofQuestion: 'ماذا تغطّي {visits}؟',
     proofCoverage: 'تغطّي قائمة توأم ليوا <b><bdi>{share}٪</bdi></b> من الفقد المقدّر فوق حاجة النخيل في {of} موقعاً. وتغطّي أكبر {n} مزارع <bdi>{area}٪</bdi>. ولبلوغ حصة توأم ليوا بالاعتماد على المساحة يلزم إجراء <b>{match}</b>.',
-    proofFarm: 'لماذا نختار المزرعة {id}؟',
+    proofFarm: 'مثال من المزرعة {id}',
     proofRank: 'تحتلّ المزرعة {id} المرتبة <b>{size} حسب المساحة</b> والمرتبة <b>{rank} حسب فجوة المياه</b>. لو اعتمد الفريق على المساحة وحدها لزار المزرعة {other} بدلاً منها.',
     proofGrower: 'يمكن للمزارع أن يبدأ الفحص في جهة {side}. في عام {year} تجاوز الفقد المقدّر هناك متوسّط المزرعة بنسبة <bdi>{p}٪</bdi>.',
     proofField: 'تحقّق من وجود تسرّب ميدانياً. إذا أصلحته، فقارن قراءات عدّاد البئر لمعرفة هل انخفض ضخّ المياه الجوفية.',
     proofArea: '{ha} هكتار', proofInspect: 'افحص المزرعة {id}', proofPlan: 'قارن خطط الزيارات',
     proofScale: 'رسمنا حدود المزرعتين بالمقياس نفسه. تبيّن الأشرطة فجوة المياه السنوية بالمتر المكعّب، وهي الفقد المقدّر في الهواء فوق حاجة مفترضة تبلغ {need} م³ لكل نخلة.',
     proofTable: 'اعرض الأعداد اليدوية وطريقة العدّ',
+    lossQuestion: 'هل يكفي تقدير الفقد بالأقمار الاصطناعية لاختيار المزارع نفسها؟',
+    lossAnswer: 'تتطابق <b>{common} من {n}</b> مواقع. يغطي الترتيب حسب إجمالي الفقد في الهواء {raw}٪ من الفجوة المقدّرة. وترتفع النسبة إلى {share}٪ عند احتساب حاجة النخيل.',
+    lossSwitch: 'تدخل المزرعتان {in} القائمة وتخرج منها المزرعتان {out}. كلما زاد عدد النخيل زاد ما نخصمه من الفقد، بواقع {need} م³ لكل نخلة مرصودة سنوياً.',
+    lossLimit: 'يضمن الترتيب حسب الفجوة أعلى تغطية لها بحكم طريقة الحساب. لم نختبر بعد ما إذا كان يكشف مشكلات ريّ أكثر.',
+    lossPair: 'قارن المزرعتين {a} و{b}',
     proofPilotH: 'هل تكشف هذه الزيارات مشكلات أكثر؟',
     proofPilot: 'تشترك القائمتان في {common} مزارع، فيكفي فحص {union} موقعاً مرة واحدة لاختبارهما. استخدم استمارة موحّدة وقارن عدد مشكلات الري المؤكّدة لكل زيارة. ولا يزال إثبات التوفير يتطلّب قراءات العدّادات.',
     proofPilotLink: 'افتح الاختبار الميداني',
@@ -1074,6 +1170,21 @@ function inspectionPlan(farms, budget = RULES.top) {
     of: measured.length, p: +(n / measured.length * 100).toFixed(1),
     share: +(volume / total * 100).toFixed(1), area: +(sum(largest) / total * 100).toFixed(1),
     random: +(100 * n / measured.length).toFixed(1)};
+}
+
+// Is the palm adjustment changing the decision? Hold coverage and visit count fixed.
+function lossBaseline(plan) {
+  if (!plan || plan.byArea.some(f => !Number.isFinite(f.eta_m3))) return null;
+  const sites = [...plan.byArea].sort((a,b) => b.eta_m3 - a.eta_m3 || a.id - b.id).slice(0, plan.n);
+  const added = plan.top.filter(f => !sites.includes(f));
+  const dropped = sites.filter(f => !plan.top.includes(f));
+  const volume = sites.reduce((sum,f) => sum + Math.max(0, f.beyond_m3), 0);
+  // No extra site visits. The same sheet can test a third distinct list only
+  // if every additional ID from total loss is already on the area list.
+  const onSheet = dropped.length > 0 && dropped.every(f => plan.extra.includes(f)) &&
+    sites.some(f => !plan.largest.includes(f));
+  return {added, dropped, common: plan.n - added.length, volume, share: +(volume / plan.total * 100).toFixed(1),
+    comparison: onSheet ? sites : null};
 }
 
 // Keep the budget fixed and rerank after changing only the annual palm-use assumption.
@@ -1197,9 +1308,16 @@ function meterText(lang, periods, source, comparison) {
   return [rates, change, source === 'sharedWell' && t('sharedLimit'), t('rateLimit')].filter(Boolean).join(' ');
 }
 
+// A different visit budget or a new ranking must not silently reuse a paper test.
+function checklistKey(plan) {
+  if (!plan) return null;
+  const ids = sites => sites.map(f => f.id).join(',');
+  return [plan.n, plan.total, ids(plan.top), ids(plan.largest)].join(':');
+}
+
 // A site shared by the strategies contributes to both tallies but only one metered comparison.
 function fieldResults(plan, read, today = liwaToday(), cells = null) {
-  const results = new Map();
+  const results = new Map(), paper = new Map(), sheet = checklistKey(plan);
   const repairs = [];
   const zones = {n:0, inside:0, other:0, unknown:0, clear:0};
   let flagged = 0, paired = 0, lower = 0, wellPaired = 0, wellLower = 0;
@@ -1214,6 +1332,7 @@ function fieldResults(plan, read, today = liwaToday(), cells = null) {
     const periods = meterPeriods(record, today);
     if (!reviewed || !periods) continue;
     results.set(f, record.result);
+    if (record.promptSource === 'paperPrompt' && record.sheet === sheet) paper.set(f, record.result);
     // GPS is never evidence of an issue. Only the grower can report where it was found.
     if (record.promptSource === 'mapPrompt' && checkSection(f,cells)) {
       zones.n++;
@@ -1231,15 +1350,23 @@ function fieldResults(plan, read, today = liwaToday(), cells = null) {
         if (periods.after < periods.before) wellLower++;
         const comparison = repairComparison(record, periods);
         if (comparison) {
-          const prompt = ['mapPrompt', 'otherPrompt'].includes(record.promptSource) ? record.promptSource : 'noSource';
+          const prompt = ['mapPrompt', 'otherPrompt', 'paperPrompt'].includes(record.promptSource) ? record.promptSource : 'noSource';
           repairs.push({id:f.id, prompt, ...comparison});
         }
       }
     }
   }
-  const tally = sites => ({n: sites.length, done: sites.filter(f => results.has(f)).length,
-    issues: sites.filter(f => results.get(f) === 'issue').length});
-  return {model: tally(plan.top), area: tally(plan.largest), flagged, paired, lower, wellPaired, wellLower, repairs, zones};
+  const tally = (sites, records = results) => ({n: sites.length, done: sites.filter(f => records.has(f)).length,
+    issues: sites.filter(f => records.get(f) === 'issue').length});
+  const all = tally([...plan.top, ...plan.extra]);
+  const pilot = {n: all.n, done: paper.size, completed: new Set(paper.keys())};
+  if (paper.size === all.n) {
+    pilot.model = tally(plan.top, paper);
+    pilot.area = tally(plan.largest, paper);
+    const third = lossBaseline(plan)?.comparison;
+    if (third) pilot.loss = tally(third, paper);
+  }
+  return {all, pilot, model: tally(plan.top), area: tally(plan.largest), flagged, paired, lower, wellPaired, wellLower, repairs, zones};
 }
 
 /* Where a farm stands among the RULES.similar farms closest to it in palms a hectare, by water lost above need
@@ -1362,19 +1489,20 @@ function clipRing(ring, ax, ay, bx, by) {
 // outline. A quarter of the bounding box can contain much more or less
 // than a quarter of an irregular site. The local metre factors cancel
 // in the area ratio. Shift to the first vertex to avoid cancellation.
+function ringArea(ring) {
+  if (ring.length < 3) return 0;
+  const [x0,y0] = ring[0];
+  return Math.abs(ring.reduce((sum, [x,y], i) => {
+    const [a,b] = ring[(i+1) % ring.length];
+    return sum + (x-x0)*(b-y0) - (y-y0)*(a-x0);
+  }, 0)) / 2;
+}
+
 function firstCheckArea(farm, cells) {
   const section = checkSection(farm, cells);
   if (!section || !farm.outline?.length || !(farm.area_ha > 0)) return null;
   const polygon = clipRing(farm.outline, ...section.box);
-  function area(ring) {
-    if (ring.length < 3) return 0;
-    const [x0,y0] = ring[0];
-    return Math.abs(ring.reduce((sum, [x,y], i) => {
-      const [a,b] = ring[(i+1) % ring.length];
-      return sum + (x-x0)*(b-y0) - (y-y0)*(a-x0);
-    }, 0)) / 2;
-  }
-  const fraction = area(polygon) / area(farm.outline);
+  const fraction = ringArea(polygon) / ringArea(farm.outline);
   if (!(fraction > 0 && fraction <= 1)) return null;
   return {farm, section, polygon, ha:farm.area_ha * fraction};
 }
@@ -1387,11 +1515,92 @@ function inspectionFootprint(farms, cells) {
   return {sites, whole, first, share:100 * first / whole};
 }
 
-function inspectionCheck(f, cells, med, t) {
+// Compare the 2025 suggestion with later observations. Keep checkSection and the visit
+// ranking independent of this data. Dates with ties never count as unique matches.
+function scoreObservations(readings, kind, pick) {
+  const days = readings.map(row => {
+    const values = row.flatMap((r, i) => r ? [{i, v:r[0]}] : []);
+    if (values.some(x => x.v == null)) return {incomplete:true};
+    values.sort((a,b) => kind === 'heat' ? a.v-b.v : b.v-a.v);
+    const [a,b] = values;
+    return {winner:a.v === b.v ? null : a.i, lead:Math.round(Math.abs(a.v-b.v)*100)/100};
+  });
+  if (days.some(d => d.incomplete)) return {days, complete:false};
+  const matches = i => days.filter(d => d.winner === i).length;
+  const clear = days.filter(d => d.winner === pick && d.lead >= .5).length;
+  return {days, complete:true, matches:matches(pick), clear};
+}
+
+// This optional data release must describe exactly the same directions and qualifying
+// quarters as the current export. A partial file must never silently improve the score.
+function recheckIndex(meta, farms, cells, data) {
+  if (!cells || meta?.sample || meta?.eta_year !== 2025 || data?.year !== 2025 ||
+      !Array.isArray(data.order) || data.order.join() !== 'nw,ne,sw,se' ||
+      !Array.isArray(data.sites) || data.sites.length !== 49) return null;
+  const kinds = ['heat','green'];
+  const four = a => Array.isArray(a) && a.length === 4;
+  const months = ['02','05','08','11'];
+  if (kinds.some(k => !four(data[k]) || data[k].some((s,i) =>
+      !/^2026-\d\d-\d\d$/.test(s?.date) || s.date.slice(5,7) !== months[i] || !Number.isFinite(Date.parse(s.date))))) return null;
+  const original = farms.filter(f => checkSection(f,cells));
+  if (original.length !== data.sites.length) return null;
+  const index = new Map();
+  for (const f of original) {
+    const row = data.sites.find(s => s?.id === f.id);
+    if (!row || row.side !== checkSection(f,cells).side || !four(row.count)) return null;
+    const sections = sectionReadings(f,cells);
+    if (sections.some((s,i) => row.count[i] !== (s.mean == null ? 0 : s.count))) return null;
+    if (!four(row.palms) || row.palms.some(v => !Number.isInteger(v) || v < 0) ||
+        row.palms.reduce((a,b)=>a+b,0) !== f.palms) return null;
+    // Match the area calculation on the inspection sheet. The local projection factor
+    // is constant within a farm, so cancels for both the area and density comparisons.
+    const area = sections.map(q => q.mean == null ? 0 : ringArea(clipRing(f.outline,...q.box)));
+    if (area.some((a,i) => row.count[i] && !a)) return null;
+    const firstMax = values => values.indexOf(Math.max(...values));
+    const pick = data.order.indexOf(row.side), largest = firstMax(area);
+    const densest = firstMax(area.map((a,i) => a ? row.palms[i]/a : -1));
+    const result = {row,pick,largest,densest};
+    for (const k of kinds) {
+      const valid = (r,i) => {
+        if (!row.count[i]) return r === null;
+        if (!Array.isArray(r) || r.length !== 3) return false;
+        const [v,n,total] = r;
+        if (!Number.isInteger(n) || !Number.isInteger(total) || n < 0 || total < n) return false;
+        if (n < Math.max(.8*total, k === 'heat' ? 9 : 80)) return v === null;
+        return Number.isFinite(v) && (k === 'heat' ? v >= -100 && v <= 100 : Math.abs(v) <= 1);
+      };
+      if (!four(row[k]) || !row[k].every(d => four(d) && d.every(valid))) return null;
+      result[k] = scoreObservations(row[k],k,pick);
+    }
+    index.set(f.id,result);
+  }
+  return index;
+}
+
+function recheckTotals(index, kind, minLead = 0) {
+  const all = [...index.values()].filter(r => r[kind].complete);
+  const count = key => all.filter(r => r[kind].days.filter(
+    day => day.winner === r[key] && day.lead >= minLead).length >= 3).length;
+  return {n:all.length, hits:count('pick'), largest:count('largest'), densest:count('densest'), omitted:index.size-all.length};
+}
+
+function checkWholeSite(review) {
+  return !!review && (!review.heat.complete || review.heat.matches < 3);
+}
+
+function laterAdvice(review,t) {
+  const {heat, row} = review;
+  if (!heat.complete) return t('laterMissing');
+  const result = t(heat.matches ? 'laterCount' : 'laterFew',{side:t(row.side), hits:heat.matches, clear:heat.clear});
+  return result + ' ' + t(checkWholeSite(review) ? 'laterWider' : heat.clear < 3 ? 'laterSmall' : 'laterCompare');
+}
+
+function inspectionCheck(f, cells, med, t, review) {
   const key = lookKey(f, confidence(f), med, RULES.denseFrom);
   const section = checkSection(f, cells);
   const action = key ? t('do' + key.slice(4)) : t(f.beyond_m3 == null ? 'missingAction' : 'zeroAction');
-  const text = section ? t('startSection', {side: t(section.side)}) + ' ' + action : action;
+  const first = checkWholeSite(review) ? t('laterStop') : section && t('startSection', {side:t(section.side)});
+  const text = first ? first + ' ' + action : action;
   return {key, section, text, action};
 }
 
